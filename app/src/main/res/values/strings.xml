@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChampCalc</string>
+    <string name="nav_calc">計算</string>
+    <string name="nav_party">パーティ</string>
+    <string name="format_singles">シングル</string>
+    <string name="format_doubles">ダブル</string>
+    <string name="regulation_md">レギュレーション M-D</string>
+</resources>

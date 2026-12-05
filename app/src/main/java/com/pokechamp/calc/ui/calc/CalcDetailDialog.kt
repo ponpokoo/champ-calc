@@ -1,0 +1,809 @@
+package com.pokechamp.calc.ui.calc
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.CalculationTraceLine
+import com.pokechamp.calc.domain.model.DamageResult
+import com.pokechamp.calc.domain.model.GimmickState
+import com.pokechamp.calc.domain.model.ItemData
+import com.pokechamp.calc.domain.model.KoVerdict
+import com.pokechamp.calc.domain.model.MoveCategory
+import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.NatureModifier
+import com.pokechamp.calc.domain.model.StatType
+import com.pokechamp.calc.ui.components.EffectiveTypeRow
+import com.pokechamp.calc.ui.components.ItemSpriteIcon
+import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
+import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
+import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.toVisualKey
+import java.util.Locale
+
+/**
+ * Rich Detail Result Dialog opened by tapping the Bottom Floating Result Bar:
+ * - Attacker & Defender sprites, types, actual stats, abilities, items, move badge
+ * - Normal Damage Result + HP/Damage bar + 16 color-coded rolls grid
+ * - Simultaneous Critical Hit Result + Crimson bar (`calculateWithCrit`)
+ * - Active Conditions summary
+ * - Actions: 計算過程 (Trace Dialog), 保存, シェア, 閉じる
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CalcDetailDialog(
+    attacker: BattleSide,
+    defender: BattleSide,
+    move: MoveData,
+    result: DamageResult,
+    critResult: DamageResult?,
+    activeConditionTags: List<String>,
+    allAbilities: List<AbilityData>,
+    allItems: List<ItemData>,
+    recentlySaved: Boolean,
+    onSave: () -> Unit,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val semantics = LocalBattleSemanticColors.current
+    val sectionTones = LocalSectionToneScheme.current
+    var showTraceDialog by remember { mutableStateOf(false) }
+
+    val atkStats = StatCalculator.calculateAll(attacker)
+    val defStats = StatCalculator.calculateAll(defender)
+    val atkStatType = when {
+        move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
+        move.category == MoveCategory.SPECIAL -> StatType.SPA
+        else -> StatType.ATK
+    }
+    val defStatType = when {
+        move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
+        move.category == MoveCategory.SPECIAL -> StatType.SPD
+        else -> StatType.DEF
+    }
+
+    val atkAbility = allAbilities.firstOrNull { it.id == attacker.abilityId }?.nameJa ?: "なし"
+    val defAbility = allAbilities.firstOrNull { it.id == defender.abilityId }?.nameJa ?: "なし"
+    val atkItem = allItems.firstOrNull { it.id == attacker.itemId }
+    val defItem = allItems.firstOrNull { it.id == defender.itemId }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 680.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header: Matchup Overview (Move type pill moved inside Move summary card)
+                Text(
+                    text = "ダメージ詳細",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Attacker -> Defender Summary Strip
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        SideMiniSummaryCard(
+                            roleLabel = "攻撃",
+                            accentColor = sectionTones.attack.accent,
+                            bgColor = sectionTones.attack.cardContainer,
+                            side = attacker,
+                            statLine = "${statLabelJa(atkStatType)} ${atkStats[atkStatType]} (×${natureText(attacker.nature.modifierFor(atkStatType))})",
+                            abilityName = atkAbility,
+                            item = atkItem,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SideMiniSummaryCard(
+                            roleLabel = "防御",
+                            accentColor = sectionTones.defense.accent,
+                            bgColor = sectionTones.defense.cardContainer,
+                            side = defender,
+                            statLine = "HP ${defStats.hp}・${statLabelJa(defStatType)} ${defStats[defStatType]} (×${natureText(defender.nature.modifierFor(defStatType))})",
+                            abilityName = defAbility,
+                            item = defItem,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Move summary card: [Move Type Pill] Move Name + Category/Power ... Effectiveness Badge
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TypePillBadge(type = move.type.toVisualKey(), compact = false)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    text = move.nameJa,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${move.category.labelJa}・威力 ${result.finalMovePower}",
+                                    style = ExpressiveTextStyles.microNumeric,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            val multLabel = when {
+                                result.typeEffectivenessQuarter == 0 -> "無効"
+                                result.typeEffectivenessQuarter == 1 -> "0.25倍"
+                                result.typeEffectivenessQuarter == 2 -> "0.5倍"
+                                result.typeEffectivenessQuarter == 4 -> "等倍"
+                                result.typeEffectivenessQuarter == 8 -> "抜群 2倍"
+                                else -> "抜群 4倍"
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = if (result.typeEffectivenessQuarter >= 8) {
+                                    semantics.guaranteedKo.container
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                }
+                            ) {
+                                Text(
+                                    text = multLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (result.typeEffectivenessQuarter >= 8) {
+                                        semantics.guaranteedKo.onContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Normal Hit Result Block
+                    val normalTone = when {
+                        result.koVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
+                        result.koVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
+                        result.hitsToKoMax <= 2 -> semantics.twoHitKo
+                        else -> semantics.safeSurvive
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = normalTone.container.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, normalTone.accent.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val primaryPrefix = if (result.isCritApplied) "計算結果(急所): " else "通常: "
+                                Text(
+                                    text = "$primaryPrefix${result.koSummaryJa}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Black,
+                                    color = normalTone.onContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = String.format(
+                                        Locale.JAPAN,
+                                        "%.1f%% 〜 %.1f%%",
+                                        result.minPercent,
+                                        result.maxPercent
+                                    ),
+                                    style = ExpressiveTextStyles.statNumeric,
+                                    fontWeight = FontWeight.Black,
+                                    color = normalTone.onContainer,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+
+                            DetailDamageBar(
+                                minDamage = result.minDamage,
+                                maxDamage = result.maxDamage,
+                                startHp = result.defenderStartHpRange.maxHp,
+                                maxHp = result.defenderMaxHp,
+                                barColor = normalTone.accent
+                            )
+
+                            Text(
+                                text = "ダメージ ${result.minDamage} 〜 ${result.maxDamage} / 開始HP ${result.defenderStartHpRange.maxHp} (最大 ${result.defenderMaxHp})",
+                                style = ExpressiveTextStyles.microNumeric,
+                                color = normalTone.onContainer.copy(alpha = 0.88f)
+                            )
+
+                            // 16 Color-Coded Rolls Grid (2 rows x 8 columns)
+                            if (result.rolls.isNotEmpty()) {
+                                val startHp = result.defenderStartHpRange.maxHp
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = "16乱数（赤字＝撃破）",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    result.rolls.toList().chunked(8).forEach { rowRolls ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            rowRolls.forEach { roll ->
+                                                val isKo = roll >= startHp
+                                                Surface(
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = if (isKo) {
+                                                        semantics.guaranteedKo.container
+                                                    } else {
+                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = "$roll",
+                                                        style = ExpressiveTextStyles.microNumeric,
+                                                        fontWeight = if (isKo) FontWeight.Black else FontWeight.SemiBold,
+                                                        color = if (isKo) {
+                                                            semantics.guaranteedKo.onContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 1,
+                                                        modifier = Modifier.padding(vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Critical Hit Simultaneous Result Block
+                    if (critResult != null) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = semantics.guaranteedKo.container.copy(alpha = 0.42f),
+                            border = BorderStroke(1.dp, semantics.guaranteedKo.accent.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "急所: ${critResult.koSummaryJa}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Black,
+                                        color = semantics.guaranteedKo.onContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = String.format(
+                                            Locale.JAPAN,
+                                            "%.1f%% 〜 %.1f%%",
+                                            critResult.minPercent,
+                                            critResult.maxPercent
+                                        ),
+                                        style = ExpressiveTextStyles.statNumeric,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = semantics.guaranteedKo.onContainer,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                DetailDamageBar(
+                                    minDamage = critResult.minDamage,
+                                    maxDamage = critResult.maxDamage,
+                                    startHp = critResult.defenderStartHpRange.maxHp,
+                                    maxHp = critResult.defenderMaxHp,
+                                    barColor = semantics.guaranteedKo.accent
+                                )
+                                Text(
+                                    text = "急所ダメージ ${critResult.minDamage} 〜 ${critResult.maxDamage} (壁・不利ランク無視)",
+                                    style = ExpressiveTextStyles.microNumeric,
+                                    color = semantics.guaranteedKo.onContainer.copy(alpha = 0.88f)
+                                )
+                            }
+                        }
+                    }
+
+                    // Active Conditions Summary
+                    if (activeConditionTags.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "適用中の条件",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                activeConditionTags.forEach { tag ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                    ) {
+                                        Text(
+                                            text = tag,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Bottom Action Buttons: Row 1 = 計算過程 / 保存 / シェア, Row 2 = 閉じる (zero wrap on 360dp!)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = { showTraceDialog = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "計算過程",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onSave,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (recentlySaved) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "保存",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onShare,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "シェア",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = onDismiss,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "閉じる",
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showTraceDialog) {
+        CalcTraceDialog(
+            normalTrace = result.traceLines,
+            critTrace = critResult?.traceLines.orEmpty(),
+            onDismiss = { showTraceDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun SideMiniSummaryCard(
+    roleLabel: String,
+    accentColor: androidx.compose.ui.graphics.Color,
+    bgColor: androidx.compose.ui.graphics.Color,
+    side: BattleSide,
+    statLine: String,
+    abilityName: String,
+    item: ItemData?,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = bgColor
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            // Top Row: Independent Role Pill + Effective Types (supports custom & typeless)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor
+                ) {
+                    Text(
+                        text = roleLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.surface,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+                EffectiveTypeRow(
+                    types = side.effectiveTypes,
+                    compact = true
+                )
+            }
+
+            // Pokemon Sprite + Large Bold Name
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PokemonSpriteIcon(
+                    species = side.species,
+                    isMegaEvolved = side.gimmick is GimmickState.MegaEvolved || side.species.isMega,
+                    size = 40.dp
+                )
+                Text(
+                    text = side.species.nameJa,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Readable Stat Line
+            Text(
+                text = statLine,
+                style = ExpressiveTextStyles.microNumeric,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // Ability & Item cleanly separated
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "特性: $abilityName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (item != null) {
+                        ItemSpriteIcon(itemId = item.id, category = item.category, size = 14.dp)
+                    }
+                    Text(
+                        text = "道具: ${item?.nameJa ?: "なし"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailDamageBar(
+    minDamage: Int,
+    maxDamage: Int,
+    startHp: Int,
+    maxHp: Int,
+    barColor: androidx.compose.ui.graphics.Color
+) {
+    val safeMax = maxHp.coerceAtLeast(1).toFloat()
+    val remMaxFrac = ((startHp - minDamage).coerceAtLeast(0) / safeMax).coerceIn(0f, 1f)
+    val remMinFrac = ((startHp - maxDamage).coerceAtLeast(0) / safeMax).coerceIn(0f, 1f)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+    ) {
+        if (remMaxFrac > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(remMaxFrac)
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(barColor.copy(alpha = 0.42f))
+            )
+        }
+        if (remMinFrac > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(remMinFrac)
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(barColor)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalcTraceDialog(
+    normalTrace: List<CalculationTraceLine>,
+    critTrace: List<CalculationTraceLine>,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 620.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "計算過程ログ (4096スケール厳密演算)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "■ 通常計算",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    TraceLineList(normalTrace)
+
+                    if (critTrace.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "■ 急所計算",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        TraceLineList(critTrace)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Button(onClick = onDismiss) {
+                        Text("閉じる")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TraceLineList(lines: List<CalculationTraceLine>) {
+    if (lines.isEmpty()) {
+        Text(
+            text = "計算ログがありません",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        lines.forEach { line ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (line.isSectionHeader) {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLowest
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = line.tagJa,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    Text(
+                        text = line.detailJa,
+                        style = ExpressiveTextStyles.microNumeric,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun statLabelJa(stat: StatType): String = when (stat) {
+    StatType.HP -> "HP"
+    StatType.ATK -> "攻撃"
+    StatType.DEF -> "防御"
+    StatType.SPA -> "特攻"
+    StatType.SPD -> "特防"
+    StatType.SPE -> "素早さ"
+}
+
+private fun natureText(mod: NatureModifier): String = when (mod) {
+    NatureModifier.UP -> "1.1"
+    NatureModifier.NEUTRAL -> "1.0"
+    NatureModifier.DOWN -> "0.9"
+}

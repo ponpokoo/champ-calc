@@ -1,0 +1,1032 @@
+{
+  "schemaVersion": 1,
+  "regulationId": "M-D",
+  "regulationNameJa": "レギュレーション M-D",
+  "validFrom": "2026-12-02",
+  "validUntil": "2027-03-03",
+  "enabledGimmicks": ["MEGA_EVOLUTION"],
+  "allowedRegulations": ["M-A", "M-B", "M-C", "M-D"],
+  "entries": [
+    {
+      "pokemonId": "heatran",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 2,
+      "metaRankDouble": 2,
+      "signatureMoves": ["magma_storm", "heat_wave", "flash_cannon", "earth_power", "body_press"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "HC特化(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "flash_fire", "defaultItemId": "assault_vest", "formatTag": "BOTH" },
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "flash_fire", "defaultItemId": "choice_specs", "formatTag": "BOTH" },
+        { "id": "hd_calm", "labelJa": "HD耐久(おだやか)", "nature": "CALM", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "flash_fire", "defaultItemId": "leftovers", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "heatran_mega",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 3,
+      "metaRankDouble": 3,
+      "signatureMoves": ["magma_storm", "heat_wave", "flash_cannon", "earth_power", "body_press"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "HC特化(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "water_compaction", "defaultItemId": "heatranite", "formatTag": "BOTH" },
+        { "id": "cs_modest", "labelJa": "CS振り(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "water_compaction", "defaultItemId": "heatranite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "tatsugiri",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 40,
+      "metaRankDouble": 5,
+      "signatureMoves": ["draco_meteor", "muddy_water", "hydro_pump", "icy_wind", "triple_axel"],
+      "removedMoves": ["scald", "ice_beam", "flip_turn"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "commander", "defaultItemId": "choice_scarf", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "tatsugiri_mega",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 25,
+      "metaRankDouble": 8,
+      "signatureMoves": ["draco_meteor", "muddy_water", "hydro_pump", "icy_wind", "triple_axel"],
+      "removedMoves": ["scald", "ice_beam", "flip_turn"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "special_order", "defaultItemId": "tatsugirinite", "formatTag": "BOTH" },
+        { "id": "hc_modest", "labelJa": "HC耐久(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spe": 2 }, "defaultAbilityId": "special_order", "defaultItemId": "tatsugirinite", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "dondozo",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 12,
+      "metaRankDouble": 4,
+      "signatureMoves": ["wave_crash", "order_up", "earthquake", "heavy_slam", "body_press"],
+      "spPresets": [
+        { "id": "hb_impish", "labelJa": "HB特化(わんぱく)", "nature": "IMPISH", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "unaware", "defaultItemId": "leftovers", "formatTag": "SINGLE" },
+        { "id": "as_adamant", "labelJa": "合体AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "unaware", "defaultItemId": "leftovers", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "latias",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 22,
+      "metaRankDouble": 18,
+      "signatureMoves": ["mist_ball", "draco_meteor", "ice_beam", "mystical_fire", "stored_power"],
+      "spPresets": [
+        { "id": "hs_timid", "labelJa": "HS耐久(おくびょう)", "nature": "TIMID", "sp": { "hp": 32, "spa": 2, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "leftovers", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "latias_mega",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 19,
+      "metaRankDouble": 16,
+      "signatureMoves": ["mist_ball", "draco_meteor", "psyshock", "mystical_fire", "stored_power"],
+      "spPresets": [
+        { "id": "hb_bold", "labelJa": "HB瞑想(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spe": 2 }, "defaultAbilityId": "levitate", "defaultItemId": "latiasite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "latios",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 14,
+      "metaRankDouble": 17,
+      "signatureMoves": ["luster_purge", "draco_meteor", "ice_beam", "mystical_fire", "psyshock"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "choice_specs", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "latios_mega",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 16,
+      "metaRankDouble": 19,
+      "signatureMoves": ["luster_purge", "draco_meteor", "earthquake", "mystical_fire", "ice_beam"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "latiosite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "regieleki",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 15,
+      "metaRankDouble": 10,
+      "signatureMoves": ["thunderbolt", "electroweb", "volt_switch", "electro_ball", "thunder_cage"],
+      "spPresets": [
+        { "id": "cs_modest", "labelJa": "CS特化(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "transistor", "defaultItemId": "focus_sash", "formatTag": "BOTH" },
+        { "id": "specs_timid", "labelJa": "眼鏡CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "transistor", "defaultItemId": "choice_specs", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "regidrago",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 26,
+      "metaRankDouble": 13,
+      "signatureMoves": ["dragon_energy", "draco_meteor", "dragon_pulse", "earth_power"],
+      "spPresets": [
+        { "id": "cs_modest", "labelJa": "CS特化(ひかえめ)", "nature": "MODEST", "sp": { "def": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "dragons_maw", "defaultItemId": "choice_scarf", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "registeel",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 34,
+      "metaRankDouble": 28,
+      "signatureMoves": ["body_press", "heavy_slam", "iron_head", "earthquake"],
+      "spPresets": [
+        { "id": "hb_impish", "labelJa": "HB鉄壁(わんぱく)", "nature": "IMPISH", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "clear_body", "defaultItemId": "leftovers", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "regigigas",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 48,
+      "metaRankDouble": 30,
+      "signatureMoves": ["double_edge", "body_slam", "knock_off", "heavy_slam", "drain_punch"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "ASぶっぱ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "slow_start", "defaultItemId": "life_orb", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "cobalion",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 32,
+      "metaRankDouble": 27,
+      "signatureMoves": ["body_press", "sacred_sword", "heavy_slam", "close_combat", "volt_switch"],
+      "spPresets": [
+        { "id": "hs_jolly", "labelJa": "HS高速(ようき)", "nature": "JOLLY", "sp": { "hp": 32, "def": 2, "spe": 32 }, "defaultAbilityId": "justified", "defaultItemId": "rocky_helmet", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "terrakion",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 30,
+      "metaRankDouble": 24,
+      "signatureMoves": ["rock_slide", "close_combat", "stone_edge", "sacred_sword", "earthquake"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "justified", "defaultItemId": "choice_band", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "virizion",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 42,
+      "metaRankDouble": 35,
+      "signatureMoves": ["leaf_blade", "close_combat", "sacred_sword", "giga_drain"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "justified", "defaultItemId": "life_orb", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "porygon_z",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 24,
+      "metaRankDouble": 26,
+      "signatureMoves": ["tri_attack", "hyper_beam", "ice_beam", "shadow_ball", "volt_switch", "self_destruct"],
+      "spPresets": [
+        { "id": "cs_modest", "labelJa": "適応力CS(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "adaptability", "defaultItemId": "choice_specs", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "porygon2",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 17,
+      "metaRankDouble": 15,
+      "signatureMoves": ["tri_attack", "ice_beam", "thunderbolt", "foul_play", "shadow_ball"],
+      "spPresets": [
+        { "id": "hb_bold", "labelJa": "HB輝石(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "download", "defaultItemId": "eviolite", "formatTag": "BOTH" },
+        { "id": "hd_calm", "labelJa": "HD輝石(おだやか)", "nature": "CALM", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "download", "defaultItemId": "eviolite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "flamigo",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 38,
+      "metaRankDouble": 21,
+      "signatureMoves": ["close_combat", "brave_bird", "u_turn", "dual_wingbeat"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "scrappy", "defaultItemId": "choice_scarf", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "lucario",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 28,
+      "metaRankDouble": 29,
+      "signatureMoves": ["close_combat", "bullet_punch", "extreme_speed", "aura_sphere", "flash_cannon"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "inner_focus", "defaultItemId": "focus_sash", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "lucario_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 18,
+      "metaRankDouble": 25,
+      "signatureMoves": ["close_combat", "meteor_mash", "bullet_punch", "extreme_speed", "flash_cannon"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "物理AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "adaptability", "defaultItemId": "lucarionite", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "lucario_mega_z",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 9,
+      "metaRankDouble": 14,
+      "signatureMoves": ["aura_sphere", "flash_cannon", "focus_blast", "vacuum_wave", "shadow_ball"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "aura_guard", "defaultItemId": "lucarionite_z", "formatTag": "BOTH" },
+        { "id": "cs_modest", "labelJa": "CS特化(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "aura_guard", "defaultItemId": "lucarionite_z", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "garchomp",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 1,
+      "metaRankDouble": 11,
+      "signatureMoves": ["earthquake", "scale_shot", "outrage", "dragon_claw", "iron_head", "rock_slide"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "rough_skin", "defaultItemId": "focus_sash", "formatTag": "BOTH" },
+        { "id": "as_adamant", "labelJa": "鉢巻AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "rough_skin", "defaultItemId": "choice_band", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "garchomp_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 29,
+      "metaRankDouble": 31,
+      "signatureMoves": ["earthquake", "scale_shot", "dragon_claw", "fire_blast", "rock_slide"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "sand_force", "defaultItemId": "garchompite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "garchomp_mega_z",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 10,
+      "metaRankDouble": 12,
+      "signatureMoves": ["draco_meteor", "earth_power", "flamethrower", "dragon_pulse", "earthquake"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "特殊CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "garchompite_z", "formatTag": "BOTH" },
+        { "id": "cs_modest", "labelJa": "特殊CS(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "garchompite_z", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "absol",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 45,
+      "metaRankDouble": 46,
+      "signatureMoves": ["night_slash", "sucker_punch", "close_combat", "play_rough"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "justified", "defaultItemId": "focus_sash", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "absol_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 44,
+      "metaRankDouble": 45,
+      "signatureMoves": ["knock_off", "sucker_punch", "close_combat", "play_rough"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "none", "defaultItemId": "absolite", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "absol_mega_z",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 13,
+      "metaRankDouble": 22,
+      "signatureMoves": ["night_slash", "shadow_claw", "sacred_sword", "psycho_cut", "sucker_punch"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "きれあじAS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "sharpness", "defaultItemId": "absolite_z", "formatTag": "BOTH" },
+        { "id": "as_adamant", "labelJa": "火力AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "sharpness", "defaultItemId": "absolite_z", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "baxcalibur",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 11,
+      "metaRankDouble": 20,
+      "signatureMoves": ["glaive_rush", "icicle_spear", "ice_shard", "earthquake", "icicle_crash"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "ダイスAS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "thermal_exchange", "defaultItemId": "loaded_dice", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "baxcalibur_mega",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 8,
+      "metaRankDouble": 16,
+      "signatureMoves": ["glaive_rush", "icicle_crash", "ice_shard", "earthquake", "icicle_spear"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "thermal_exchange", "defaultItemId": "baxcaliburite", "formatTag": "BOTH" },
+        { "id": "ha_adamant", "labelJa": "HA耐久(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spe": 2 }, "defaultAbilityId": "thermal_exchange", "defaultItemId": "baxcaliburite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "salamence",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 31,
+      "metaRankDouble": 28,
+      "signatureMoves": ["draco_meteor", "dual_wingbeat", "earthquake", "flamethrower"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "intimidate", "defaultItemId": "life_orb", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "salamence_mega",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 15,
+      "metaRankDouble": 15,
+      "signatureMoves": ["double_edge", "hyper_voice", "earthquake", "draco_meteor", "facade"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "物理AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "aerilate", "defaultItemId": "salamencite", "formatTag": "BOTH" },
+        { "id": "cs_timid", "labelJa": "特殊CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "aerilate", "defaultItemId": "salamencite", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "golisopod",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 46,
+      "metaRankDouble": 42,
+      "signatureMoves": ["first_impression", "liquidation", "aqua_jet", "leech_life"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAぶっぱ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "def": 2 }, "defaultAbilityId": "none", "defaultItemId": "assault_vest", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "golisopod_mega",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 27,
+      "metaRankDouble": 29,
+      "signatureMoves": ["first_impression", "iron_head", "leech_life", "aqua_jet", "close_combat"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HA特化(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "tough_claws", "defaultItemId": "golisopodite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "excadrill",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 20,
+      "metaRankDouble": 23,
+      "signatureMoves": ["earthquake", "iron_head", "rock_slide", "high_horsepower", "drill_run"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "砂かきAS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "sand_rush", "defaultItemId": "focus_sash", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "excadrill_mega",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 21,
+      "metaRankDouble": 18,
+      "signatureMoves": ["drill_run", "iron_head", "earthquake", "high_horsepower", "rock_slide"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "piercing_drill", "defaultItemId": "excadrillite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "eelektross",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 49,
+      "metaRankDouble": 48,
+      "signatureMoves": ["thunderbolt", "volt_switch", "flamethrower", "giga_drain", "knock_off"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "HCチョッキ(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "levitate", "defaultItemId": "assault_vest", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "eelektross_mega",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 33,
+      "metaRankDouble": 32,
+      "signatureMoves": ["thunderbolt", "wild_charge", "flamethrower", "giga_drain", "drain_punch"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "HC特化(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spe": 2 }, "defaultAbilityId": "eel_ascension", "defaultItemId": "eelektrossite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "raichu",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 47,
+      "metaRankDouble": 33,
+      "signatureMoves": ["fake_out", "thunderbolt", "volt_switch", "electroweb"],
+      "spPresets": [
+        { "id": "hs_timid", "labelJa": "サポートHS(おくびょう)", "nature": "TIMID", "sp": { "hp": 32, "spd": 2, "spe": 32 }, "defaultAbilityId": "lightning_rod", "defaultItemId": "focus_sash", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "raichu_mega_x",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 37,
+      "metaRankDouble": 34,
+      "signatureMoves": ["volt_tackle", "fake_out", "extreme_speed", "play_rough"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "物理AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "lightning_rod", "defaultItemId": "raichunite_x", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "raichu_mega_y",
+      "unlockedInReg": "M-B",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 35,
+      "metaRankDouble": 25,
+      "signatureMoves": ["thunderbolt", "rising_voltage", "surf", "grass_knot", "fake_out"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "特殊CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "lightning_rod", "defaultItemId": "raichunite_y", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "dragonite",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 6,
+      "metaRankDouble": 12,
+      "signatureMoves": ["extreme_speed", "earthquake", "scale_shot", "outrage", "ice_spinner", "fire_punch"],
+      "removedMoves": ["encore"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HA特化(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spe": 2 }, "defaultAbilityId": "multiscale", "defaultItemId": "choice_band", "formatTag": "BOTH" },
+        { "id": "as_adamant", "labelJa": "ASぶっぱ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "multiscale", "defaultItemId": "loaded_dice", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "dragonite_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 11,
+      "metaRankDouble": 14,
+      "signatureMoves": ["draco_meteor", "hurricane", "extreme_speed", "flamethrower", "thunderbolt"],
+      "spPresets": [
+        { "id": "cs_modest", "labelJa": "特殊CS(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "multiscale", "defaultItemId": "dragoniteite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "greninja",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 23,
+      "metaRankDouble": 36,
+      "signatureMoves": ["hydro_pump", "water_shuriken", "dark_pulse", "ice_beam", "u_turn"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "battle_bond", "defaultItemId": "life_orb", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "greninja_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 17,
+      "metaRankDouble": 26,
+      "signatureMoves": ["hydro_pump", "dark_pulse", "ice_beam", "gunk_shot", "water_shuriken"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "protean", "defaultItemId": "greninjite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "charizard",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 41,
+      "metaRankDouble": 37,
+      "signatureMoves": ["heat_wave", "overheat", "air_slash", "solar_beam"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "solar_power", "defaultItemId": "choice_specs", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "charizard_mega_x",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 24,
+      "metaRankDouble": 38,
+      "signatureMoves": ["flare_blitz", "dragon_claw", "outrage", "earthquake"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "tough_claws", "defaultItemId": "charizardite_x", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "charizard_mega_y",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 21,
+      "metaRankDouble": 11,
+      "signatureMoves": ["heat_wave", "overheat", "flamethrower", "solar_beam", "air_slash"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "drought", "defaultItemId": "charizardite_y", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "kangaskhan",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 43,
+      "metaRankDouble": 39,
+      "signatureMoves": ["fake_out", "double_edge", "sucker_punch", "low_kick"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "scrappy", "defaultItemId": "focus_sash", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "kangaskhan_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 13,
+      "metaRankDouble": 9,
+      "signatureMoves": ["fake_out", "double_edge", "sucker_punch", "low_kick", "seismic_toss"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "parental_bond", "defaultItemId": "kangaskhanite", "formatTag": "BOTH" },
+        { "id": "ha_adamant", "labelJa": "HA耐久(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spe": 2 }, "defaultAbilityId": "parental_bond", "defaultItemId": "kangaskhanite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "metagross",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 36,
+      "metaRankDouble": 31,
+      "signatureMoves": ["heavy_slam", "psychic_fangs", "bullet_punch", "stomping_tantrum"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAチョッキ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "clear_body", "defaultItemId": "assault_vest", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "metagross_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 16,
+      "metaRankDouble": 14,
+      "signatureMoves": ["iron_head", "meteor_mash", "bullet_punch", "ice_punch", "stomping_tantrum", "zen_headbutt"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "tough_claws", "defaultItemId": "metagrossite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "mawile",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 50,
+      "metaRankDouble": 49,
+      "signatureMoves": ["play_rough", "iron_head", "sucker_punch"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAぶっぱ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "intimidate", "defaultItemId": "mawilite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "mawile_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 22,
+      "metaRankDouble": 19,
+      "signatureMoves": ["play_rough", "sucker_punch", "iron_head", "knock_off", "fire_punch"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HA特化(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "huge_power", "defaultItemId": "mawilite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gengar",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 26,
+      "metaRankDouble": 35,
+      "signatureMoves": ["shadow_ball", "sludge_bomb", "icy_wind", "focus_blast"],
+      "removedMoves": ["encore"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CS襷(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "cursed_body", "defaultItemId": "focus_sash", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gengar_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 14,
+      "metaRankDouble": 15,
+      "signatureMoves": ["shadow_ball", "sludge_bomb", "icy_wind", "dazzling_gleam"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "shadow_tag", "defaultItemId": "gengarite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gardevoir",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 44,
+      "metaRankDouble": 41,
+      "signatureMoves": ["moonblast", "psychic", "dazzling_gleam", "mystical_fire"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "CSぶっぱ(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "none", "defaultItemId": "choice_scarf", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gardevoir_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 25,
+      "metaRankDouble": 20,
+      "signatureMoves": ["hyper_voice", "psyshock", "psychic", "mystical_fire", "focus_blast"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "スキンハイボCS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "pixilate", "defaultItemId": "gardevoirite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "scizor",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 18,
+      "metaRankDouble": 27,
+      "signatureMoves": ["bullet_punch", "u_turn", "close_combat", "knock_off", "dual_wingbeat"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "鉢巻HA(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "def": 2 }, "defaultAbilityId": "technician", "defaultItemId": "choice_band", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "scizor_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 19,
+      "metaRankDouble": 25,
+      "signatureMoves": ["bullet_punch", "u_turn", "close_combat", "knock_off"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HA耐久(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "def": 2 }, "defaultAbilityId": "technician", "defaultItemId": "scizorite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gyarados",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 27,
+      "metaRankDouble": 23,
+      "signatureMoves": ["waterfall", "earthquake", "ice_fang", "iron_head"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "intimidate", "defaultItemId": "sitrus_berry", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "gyarados_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 23,
+      "metaRankDouble": 28,
+      "signatureMoves": ["waterfall", "crunch", "earthquake", "iron_head"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "mold_breaker", "defaultItemId": "gyaradosite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "tyranitar",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 20,
+      "metaRankDouble": 17,
+      "signatureMoves": ["rock_slide", "knock_off", "crunch", "low_kick", "stone_edge"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAチョッキ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "sand_stream", "defaultItemId": "assault_vest", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "tyranitar_mega",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 25,
+      "metaRankDouble": 24,
+      "signatureMoves": ["rock_slide", "crunch", "low_kick", "stone_edge", "ice_punch"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "竜舞AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "sand_stream", "defaultItemId": "tyranitarite", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "primarina",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 4,
+      "metaRankDouble": 13,
+      "signatureMoves": ["moonblast", "sparkling_aria", "hyper_voice", "aqua_jet", "ice_beam"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "HCチョッキ(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "def": 2 }, "defaultAbilityId": "liquid_voice", "defaultItemId": "assault_vest", "formatTag": "BOTH" },
+        { "id": "hb_bold", "labelJa": "HB耐久(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spa": 2 }, "defaultAbilityId": "torrent", "defaultItemId": "sitrus_berry", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "gholdengo",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 5,
+      "metaRankDouble": 6,
+      "signatureMoves": ["make_it_rain", "shadow_ball", "thunderbolt", "power_gem", "focus_blast"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "スカーフCS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "good_as_gold", "defaultItemId": "choice_scarf", "formatTag": "BOTH" },
+        { "id": "hc_modest", "labelJa": "眼鏡HC(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spe": 2 }, "defaultAbilityId": "good_as_gold", "defaultItemId": "choice_specs", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "archaludon",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 7,
+      "metaRankDouble": 7,
+      "signatureMoves": ["electro_shot", "draco_meteor", "flash_cannon", "foul_play", "dragon_pulse"],
+      "removedMoves": ["body_press"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "チョッキHC(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "stamina", "defaultItemId": "assault_vest", "formatTag": "DOUBLE" },
+        { "id": "cs_timid", "labelJa": "頑丈CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "sturdy", "defaultItemId": "focus_sash", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "hippowdon",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 9,
+      "metaRankDouble": 36,
+      "signatureMoves": ["earthquake", "body_press", "heavy_slam", "rock_slide"],
+      "spPresets": [
+        { "id": "hb_impish", "labelJa": "HBゴツメ(わんぱく)", "nature": "IMPISH", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "sand_stream", "defaultItemId": "rocky_helmet", "formatTag": "SINGLE" },
+        { "id": "hd_careful", "labelJa": "HDオボン(しんちょう)", "nature": "CAREFUL", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "sand_stream", "defaultItemId": "sitrus_berry", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "mimikyu",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 8,
+      "metaRankDouble": 22,
+      "signatureMoves": ["play_rough", "shadow_claw", "shadow_sneak", "drain_punch"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "珠AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "disguise", "defaultItemId": "life_orb", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "rillaboom",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 12,
+      "metaRankDouble": 1,
+      "signatureMoves": ["grassy_glide", "wood_hammer", "fake_out", "high_horsepower", "u_turn"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "チョッキHA(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "grassy_surge", "defaultItemId": "assault_vest", "formatTag": "DOUBLE" },
+        { "id": "band_adamant", "labelJa": "鉢巻AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "grassy_surge", "defaultItemId": "choice_band", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "cinderace",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 16,
+      "metaRankDouble": 30,
+      "signatureMoves": ["pyro_ball", "high_jump_kick", "sucker_punch", "u_turn", "gunk_shot"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "libero", "defaultItemId": "life_orb", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "incineroar",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 33,
+      "metaRankDouble": 5,
+      "signatureMoves": ["fake_out", "flare_blitz", "snarl", "foul_play"],
+      "removedMoves": ["knock_off", "u_turn"],
+      "spPresets": [
+        { "id": "hb_impish", "labelJa": "HBオボン(わんぱく)", "nature": "IMPISH", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "intimidate", "defaultItemId": "sitrus_berry", "formatTag": "DOUBLE" },
+        { "id": "hd_careful", "labelJa": "HDチョッキ(しんちょう)", "nature": "CAREFUL", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "intimidate", "defaultItemId": "assault_vest", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "whimsicott",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 39,
+      "metaRankDouble": 6,
+      "signatureMoves": ["moonblast", "dazzling_gleam", "energy_ball"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "襷CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "prankster", "defaultItemId": "focus_sash", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "sneasler",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 10,
+      "metaRankDouble": 7,
+      "signatureMoves": ["dire_claw", "close_combat", "acrobatics", "fake_out", "throat_chop"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "シードAS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "unburden", "defaultItemId": "grassy_seed", "formatTag": "DOUBLE" },
+        { "id": "as_jolly", "labelJa": "襷AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "unburden", "defaultItemId": "focus_sash", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "amoonguss",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 34,
+      "metaRankDouble": 8,
+      "signatureMoves": ["pollen_puff", "sludge_bomb", "foul_play", "giga_drain"],
+      "spPresets": [
+        { "id": "hb_bold", "labelJa": "HBゴツメ(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "regenerator", "defaultItemId": "rocky_helmet", "formatTag": "DOUBLE" },
+        { "id": "hd_calm", "labelJa": "HDオボン(おだやか)", "nature": "CALM", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "regenerator", "defaultItemId": "sitrus_berry", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "indeedee_f",
+      "unlockedInReg": "M-C",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 48,
+      "metaRankDouble": 12,
+      "signatureMoves": ["psychic", "dazzling_gleam", "expanding_force"],
+      "spPresets": [
+        { "id": "hb_bold", "labelJa": "HBゴツメ(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "psychic_surge", "defaultItemId": "rocky_helmet", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "pelipper",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 38,
+      "metaRankDouble": 14,
+      "signatureMoves": ["hurricane", "weather_ball", "hydro_pump", "muddy_water"],
+      "spPresets": [
+        { "id": "cs_modest", "labelJa": "襷CS(ひかえめ)", "nature": "MODEST", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "drizzle", "defaultItemId": "focus_sash", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "torkoal",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 40,
+      "metaRankDouble": 15,
+      "signatureMoves": ["eruption", "heat_wave", "earth_power", "body_press"],
+      "spPresets": [
+        { "id": "hc_quiet", "labelJa": "トリルHC(れいせい)", "nature": "QUIET", "sp": { "hp": 32, "def": 2, "spa": 32 }, "defaultAbilityId": "drought", "defaultItemId": "charcoal", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "ursaluna",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 21,
+      "metaRankDouble": 13,
+      "signatureMoves": ["facade", "headlong_rush", "earthquake", "drain_punch"],
+      "spPresets": [
+        { "id": "ha_brave", "labelJa": "火炎玉HA(ゆうかん)", "nature": "BRAVE", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "guts", "defaultItemId": "flame_orb", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "ursaluna_bloodmoon",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 7,
+      "metaRankDouble": 9,
+      "signatureMoves": ["blood_moon", "hyper_voice", "earth_power", "vacuum_wave"],
+      "spPresets": [
+        { "id": "hc_modest", "labelJa": "チョッキHC(ひかえめ)", "nature": "MODEST", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "scrappy", "defaultItemId": "assault_vest", "formatTag": "BOTH" },
+        { "id": "hc_quiet", "labelJa": "トリルHC(れいせい)", "nature": "QUIET", "sp": { "hp": 32, "spa": 32, "spd": 2 }, "defaultAbilityId": "scrappy", "defaultItemId": "life_orb", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "kingambit",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 11,
+      "metaRankDouble": 16,
+      "signatureMoves": ["kowtow_cleave", "sucker_punch", "iron_head", "low_kick"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAチョッキ(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "supreme_overlord", "defaultItemId": "assault_vest", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "garganacl",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 19,
+      "metaRankDouble": 29,
+      "signatureMoves": ["salt_cure", "body_press", "heavy_slam", "earthquake"],
+      "spPresets": [
+        { "id": "hd_careful", "labelJa": "HD残飯(しんちょう)", "nature": "CAREFUL", "sp": { "hp": 32, "def": 2, "spd": 32 }, "defaultAbilityId": "purifying_salt", "defaultItemId": "leftovers", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "annihilape",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 23,
+      "metaRankDouble": 17,
+      "signatureMoves": ["rage_fist", "drain_punch", "close_combat", "ice_punch"],
+      "spPresets": [
+        { "id": "ha_adamant", "labelJa": "HAオボン(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 32, "atk": 32, "spd": 2 }, "defaultAbilityId": "defiant", "defaultItemId": "sitrus_berry", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "dusclops",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 50,
+      "metaRankDouble": 24,
+      "signatureMoves": ["night_shade", "poltergeist", "foul_play"],
+      "spPresets": [
+        { "id": "hb_relaxed", "labelJa": "HB輝石(のんき)", "nature": "RELAXED", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "none", "defaultItemId": "eviolite", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "clefairy",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 50,
+      "metaRankDouble": 19,
+      "signatureMoves": ["moonblast", "dazzling_gleam", "icy_wind"],
+      "spPresets": [
+        { "id": "hb_bold", "labelJa": "フレガHB輝石(ずぶとい)", "nature": "BOLD", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "friend_guard", "defaultItemId": "eviolite", "formatTag": "DOUBLE" }
+      ]
+    },
+    {
+      "pokemonId": "ninetales_alola",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 26,
+      "metaRankDouble": 21,
+      "signatureMoves": ["blizzard", "freeze_dry", "moonblast", "icy_wind"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "壁貼りHS(おくびょう)", "nature": "TIMID", "sp": { "hp": 32, "spa": 2, "spe": 32 }, "defaultAbilityId": "snow_warning", "defaultItemId": "focus_sash", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "breloom",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 22,
+      "metaRankDouble": 32,
+      "signatureMoves": ["mach_punch", "bullet_seed", "rock_blast", "close_combat"],
+      "spPresets": [
+        { "id": "as_adamant", "labelJa": "テクニ襷AS(いじっぱり)", "nature": "ADAMANT", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "technician", "defaultItemId": "focus_sash", "formatTag": "SINGLE" }
+      ]
+    },
+    {
+      "pokemonId": "flygon",
+      "unlockedInReg": "M-D",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 41,
+      "metaRankDouble": 43,
+      "signatureMoves": ["earthquake", "dragon_claw", "u_turn", "scale_shot", "rock_slide"],
+      "spPresets": [
+        { "id": "as_jolly", "labelJa": "ASぶっぱ(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "levitate", "defaultItemId": "choice_scarf", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "dragapult",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 12,
+      "metaRankDouble": 18,
+      "signatureMoves": ["dragon_darts", "shadow_ball", "draco_meteor", "u_turn", "flamethrower"],
+      "spPresets": [
+        { "id": "cs_timid", "labelJa": "眼鏡CS(おくびょう)", "nature": "TIMID", "sp": { "hp": 2, "spa": 32, "spe": 32 }, "defaultAbilityId": "infiltrator", "defaultItemId": "choice_specs", "formatTag": "BOTH" },
+        { "id": "as_jolly", "labelJa": "鉢巻AS(ようき)", "nature": "JOLLY", "sp": { "hp": 2, "atk": 32, "spe": 32 }, "defaultAbilityId": "clear_body", "defaultItemId": "choice_band", "formatTag": "BOTH" }
+      ]
+    },
+    {
+      "pokemonId": "corviknight",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 24,
+      "metaRankDouble": 31,
+      "signatureMoves": ["brave_bird", "body_press", "iron_head", "u_turn"],
+      "spPresets": [
+        { "id": "hb_impish", "labelJa": "HBゴツメ(わんぱく)", "nature": "IMPISH", "sp": { "hp": 32, "def": 32, "spd": 2 }, "defaultAbilityId": "none", "defaultItemId": "rocky_helmet", "formatTag": "SINGLE" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,661 @@
+package com.pokechamp.calc.domain.engine
+
+import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderHpInput
+import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.FixedEventType
+import com.pokechamp.calc.domain.model.HpBoundaryMode
+import com.pokechamp.calc.domain.model.KoVerdict
+import com.pokechamp.calc.domain.model.MoveHitRule
+import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.TimelineResult
+import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.TimelineStepOutcome
+
+/**
+ * Exact DP convolution timeline simulator over (hp in 0..maxHp, 3-bit flags) using
+ * DoubleArray ping-pong buffers with zero Monte Carlo approximation.
+ *
+ * State bitmask (3 bits = 8 flag combinations):
+ *   bit 0 (1): Sitrus Berry consumed
+ *   bit 1 (2): Focus Sash / Sturdy consumed
+ *   bit 2 (4): Disguise broken
+ */
+object TimelineSimulator {
+
+    private const val FLAG_BERRY_CONSUMED = 1 shl 0
+    private const val FLAG_SASH_CONSUMED = 1 shl 1
+    private const val FLAG_DISGUISE_BROKEN = 1 shl 2
+    private const val FLAG_COUNT = 8
+
+    private val VAR_2_TO_5_WEIGHTS = doubleArrayOf(0.0, 0.0, 0.35, 0.35, 0.15, 0.15)
+    private val LOADED_DICE_WEIGHTS = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.50, 0.50)
+
+    private data class DefenderSurvivalConfig(
+        val hasSitrusBerry: Boolean,
+        val hasFocusSash: Boolean,
+        val hasSturdy: Boolean,
+        val hasDisguise: Boolean
+    )
+
+    private data class RunSummary(
+        val stepOutcomes: List<TimelineStepOutcome>,
+        val finalKoProbability: Double,
+        val finalKoVerdict: KoVerdict,
+        val remainingHpMin: Int,
+        val remainingHpMax: Int,
+        val remainingPctMin: Int,
+        val remainingPctMax: Int,
+        val sitrusTriggerProbability: Double,
+        val sashTriggerProbability: Double
+    )
+
+    fun simulate(
+        defender: BattleSide,
+        steps: List<TimelineStep>,
+        defenderHpInput: DefenderHpInput = DefenderHpInput(),
+        defenderHasSitrusBerry: Boolean? = null,
+        defenderHasFocusSash: Boolean? = null,
+        defenderHasDisguise: Boolean? = null,
+        sitrusAlreadyConsumed: Boolean? = null
+    ): TimelineResult {
+        val maxHp = StatCalculator.calculateAll(defender).hp
+        val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, maxHp)
+
+        val survival = DefenderSurvivalConfig(
+            hasSitrusBerry = defenderHasSitrusBerry
+                ?: (defender.itemActive && defender.itemId == BattleIds.SITRUS_BERRY),
+            hasFocusSash = defenderHasFocusSash
+                ?: (defender.itemActive && defender.itemId == BattleIds.FOCUS_SASH),
+            hasSturdy = defender.abilityActive && defender.abilityId == BattleIds.STURDY,
+            hasDisguise = defenderHasDisguise
+                ?: (defender.abilityActive && defender.abilityId == BattleIds.DISGUISE)
+        )
+
+        val conservativeRun = runExactDp(
+            defender = defender,
+            maxHp = maxHp,
+            steps = steps,
+            startHpMin = hpRange.maxHp,
+            startHpMax = hpRange.maxHp,
+            survival = survival,
+            sitrusAlreadyConsumed = sitrusAlreadyConsumed
+        )
+
+        val optimisticRun = if (hpRange.hasMultipleCandidates) {
+            runExactDp(
+                defender = defender,
+                maxHp = maxHp,
+                steps = steps,
+                startHpMin = hpRange.minHp,
+                startHpMax = hpRange.minHp,
+                survival = survival,
+                sitrusAlreadyConsumed = sitrusAlreadyConsumed
+            )
+        } else {
+            conservativeRun
+        }
+
+        val selectedRun = when (defenderHpInput.boundaryMode) {
+            HpBoundaryMode.CONSERVATIVE_MAX -> conservativeRun
+            HpBoundaryMode.OPTIMISTIC_MIN -> optimisticRun
+            HpBoundaryMode.UNIFORM_BUCKET -> if (hpRange.hasMultipleCandidates) {
+                runExactDp(
+                    defender = defender,
+                    maxHp = maxHp,
+                    steps = steps,
+                    startHpMin = hpRange.minHp,
+                    startHpMax = hpRange.maxHp,
+                    survival = survival,
+                    sitrusAlreadyConsumed = sitrusAlreadyConsumed
+                )
+            } else {
+                conservativeRun
+            }
+        }
+
+        val divergence = hpRange.hasMultipleCandidates &&
+            HpPercentRangeCalculator.hasBoundaryDivergence(
+                koProbAtMinHp = optimisticRun.finalKoProbability,
+                koProbAtMaxHp = conservativeRun.finalKoProbability,
+                verdictAtMinHp = optimisticRun.finalKoVerdict,
+                verdictAtMaxHp = conservativeRun.finalKoVerdict
+            )
+
+        return TimelineResult(
+            defenderMaxHp = maxHp,
+            startHpRange = hpRange,
+            boundaryMode = defenderHpInput.boundaryMode,
+            stepOutcomes = selectedRun.stepOutcomes,
+            finalKoProbability = selectedRun.finalKoProbability,
+            finalKoVerdict = selectedRun.finalKoVerdict,
+            conservativeKoProbability = conservativeRun.finalKoProbability,
+            optimisticKoProbability = optimisticRun.finalKoProbability,
+            conservativeVerdict = conservativeRun.finalKoVerdict,
+            optimisticVerdict = optimisticRun.finalKoVerdict,
+            hasHpBoundaryDivergence = divergence,
+            remainingHpMin = selectedRun.remainingHpMin,
+            remainingHpMax = selectedRun.remainingHpMax,
+            remainingPctMin = selectedRun.remainingPctMin,
+            remainingPctMax = selectedRun.remainingPctMax,
+            sitrusTriggerProbability = selectedRun.sitrusTriggerProbability,
+            sashTriggerProbability = selectedRun.sashTriggerProbability,
+            totalStepCount = steps.size,
+            enabledStepCount = steps.count { it.enabled }
+        )
+    }
+
+    /**
+     * Computes Champions fixed event HP amount (damage or recovery).
+     */
+    fun fixedEventAmount(
+        event: TimelineStep.FixedEvent,
+        defender: BattleSide,
+        maxHp: Int,
+        field: FieldState = FieldState()
+    ): Int {
+        val hasMagicGuard = defender.abilityActive && defender.abilityId == BattleIds.MAGIC_GUARD
+        val hasBoots = defender.itemActive && defender.itemId == BattleIds.HEAVY_DUTY_BOOTS
+        val grounded = TypeChart.isGrounded(defender, field, moldBreaker = false)
+
+        return when (event.eventType) {
+            FixedEventType.SITRUS_BERRY -> maxOf(1, maxHp / 4)
+            FixedEventType.LEFTOVERS -> maxOf(1, maxHp / 16)
+            FixedEventType.BLACK_SLUDGE -> {
+                if (PokemonType.POISON in defender.effectiveTypes) {
+                    maxOf(1, maxHp / 16)
+                } else {
+                    if (hasMagicGuard) 0 else maxOf(1, maxHp / 8)
+                }
+            }
+            FixedEventType.GRASSY_TERRAIN -> if (grounded) maxOf(1, maxHp / 16) else 0
+            FixedEventType.RECOVER_HALF -> maxOf(1, (maxHp + 1) / 2)
+            FixedEventType.ROCKY_HELMET -> if (hasMagicGuard) 0 else maxOf(1, maxHp / 6)
+            FixedEventType.STEALTH_ROCK -> {
+                if (hasMagicGuard || hasBoots) {
+                    0
+                } else {
+                    val eQuarter = TypeChart.effectivenessQuarter(PokemonType.ROCK, defender.effectiveTypes)
+                    maxOf(1, (maxHp * eQuarter) / 32)
+                }
+            }
+            FixedEventType.SPIKES_1 -> if (hasMagicGuard || hasBoots || !grounded) 0 else maxOf(1, maxHp / 8)
+            FixedEventType.SPIKES_2 -> if (hasMagicGuard || hasBoots || !grounded) 0 else maxOf(1, maxHp / 6)
+            FixedEventType.SPIKES_3 -> if (hasMagicGuard || hasBoots || !grounded) 0 else maxOf(1, maxHp / 4)
+            FixedEventType.SANDSTORM -> {
+                val immune = hasMagicGuard ||
+                    PokemonType.ROCK in defender.effectiveTypes ||
+                    PokemonType.GROUND in defender.effectiveTypes ||
+                    PokemonType.STEEL in defender.effectiveTypes ||
+                    (defender.abilityActive && defender.abilityId in setOf(
+                        BattleIds.OVERCOAT, BattleIds.SAND_FORCE, BattleIds.SAND_RUSH, "sand_veil"
+                    ))
+                if (immune) 0 else maxOf(1, maxHp / 16)
+            }
+            FixedEventType.BURN -> {
+                if (hasMagicGuard) 0
+                else if (defender.abilityActive && defender.abilityId == BattleIds.HEATPROOF) maxOf(1, maxHp / 32)
+                else maxOf(1, maxHp / 16)
+            }
+            FixedEventType.POISON -> {
+                if (defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL) maxOf(1, maxHp / 8)
+                else if (hasMagicGuard) 0
+                else maxOf(1, maxHp / 8)
+            }
+            FixedEventType.SALT_CURE -> {
+                // Champions balance change: 1/16 normally, 1/8 against Water or Steel!
+                if (hasMagicGuard) {
+                    0
+                } else {
+                    val isWaterOrSteel = PokemonType.WATER in defender.effectiveTypes ||
+                        PokemonType.STEEL in defender.effectiveTypes
+                    if (isWaterOrSteel) maxOf(1, maxHp / 8) else maxOf(1, maxHp / 16)
+                }
+            }
+            FixedEventType.LIFE_ORB_RECOIL -> {
+                if (hasMagicGuard || (defender.abilityActive && defender.abilityId == BattleIds.SHEER_FORCE)) 0
+                else maxOf(1, maxHp / 10)
+            }
+            FixedEventType.CUSTOM_PERCENT -> {
+                val pct = event.customValue.coerceIn(0, 100)
+                if (pct == 0) 0 else maxOf(1, (maxHp * pct) / 100)
+            }
+            FixedEventType.CUSTOM_FLAT -> kotlin.math.abs(event.customValue)
+        }
+    }
+
+    private fun runExactDp(
+        defender: BattleSide,
+        maxHp: Int,
+        steps: List<TimelineStep>,
+        startHpMin: Int,
+        startHpMax: Int,
+        survival: DefenderSurvivalConfig,
+        sitrusAlreadyConsumed: Boolean?
+    ): RunSummary {
+        val stateCount = (maxHp + 1) * FLAG_COUNT
+        var curr = DoubleArray(stateCount)
+        var next = DoubleArray(stateCount)
+
+        // Initialize starting distribution
+        val bucketCount = (startHpMax - startHpMin + 1).coerceAtLeast(1)
+        val initProb = 1.0 / bucketCount.toDouble()
+        for (hp in startHpMin..startHpMax) {
+            val berryAlreadyGone = sitrusAlreadyConsumed ?: (hp <= maxHp / 2)
+            val initFlags = if (berryAlreadyGone && survival.hasSitrusBerry) FLAG_BERRY_CONSUMED else 0
+            curr[stateIndex(hp, initFlags)] += initProb
+        }
+
+        val outcomes = ArrayList<TimelineStepOutcome>(steps.size)
+
+        for (step in steps) {
+            if (step.enabled) {
+                when (step) {
+                    is TimelineStep.AttackSnapshot -> {
+                        val swapped = applyAttackStep(
+                            curr = curr,
+                            next = next,
+                            defender = defender,
+                            maxHp = maxHp,
+                            step = step,
+                            survival = survival
+                        )
+                        curr = swapped.first
+                        next = swapped.second
+                    }
+                    is TimelineStep.FixedEvent -> {
+                        val amount = fixedEventAmount(step, defender, maxHp)
+                        val isRecovery = when (step.eventType) {
+                            FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes
+                            FixedEventType.POISON -> defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL
+                            else -> step.effectiveIsRecovery
+                        }
+                        if (isRecovery) {
+                            applyRecovery(
+                                curr = curr,
+                                next = next,
+                                maxHp = maxHp,
+                                amount = amount,
+                                markBerryConsumed = step.eventType == FixedEventType.SITRUS_BERRY
+                            )
+                        } else {
+                            applyFixedDamage(
+                                curr = curr,
+                                next = next,
+                                maxHp = maxHp,
+                                amount = amount,
+                                hasSitrusBerry = survival.hasSitrusBerry
+                            )
+                        }
+                        val tmp = curr
+                        curr = next
+                        next = tmp
+                    }
+                }
+            }
+
+            outcomes.add(
+                summarizeDistribution(
+                    dist = curr,
+                    maxHp = maxHp,
+                    stepId = step.id,
+                    labelJa = when (step) {
+                        is TimelineStep.FixedEvent -> step.effectiveLabelJa
+                        else -> step.labelJa
+                    },
+                    enabled = step.enabled
+                )
+            )
+        }
+
+        val finalSnap = summarizeDistribution(curr, maxHp, "final", "最終", true)
+        return RunSummary(
+            stepOutcomes = outcomes,
+            finalKoProbability = finalSnap.koProbability,
+            finalKoVerdict = finalSnap.koVerdict,
+            remainingHpMin = finalSnap.remainingHpMin,
+            remainingHpMax = finalSnap.remainingHpMax,
+            remainingPctMin = finalSnap.remainingPctMin,
+            remainingPctMax = finalSnap.remainingPctMax,
+            sitrusTriggerProbability = finalSnap.sitrusTriggerProbability,
+            sashTriggerProbability = finalSnap.sashTriggerProbability
+        )
+    }
+
+    private fun applyAttackStep(
+        curr: DoubleArray,
+        next: DoubleArray,
+        defender: BattleSide,
+        maxHp: Int,
+        step: TimelineStep.AttackSnapshot,
+        survival: DefenderSurvivalConfig
+    ): Pair<DoubleArray, DoubleArray> {
+        val comp = DamageCalculator.computeRolls(
+            attacker = step.attacker,
+            defender = defender,
+            move = step.move,
+            field = step.field,
+            referenceDefenderCurrentHp = maxHp
+        )
+
+        // Immune or 0-damage attack causes no state transitions
+        if (comp.typeEffectivenessQuarter == 0 ||
+            (!comp.isHpHalving && comp.rollsAtFullHp[15] == 0 && comp.rollsBelowFullHp[15] == 0)
+        ) {
+            return curr to next
+        }
+
+        // Effective survival flags considering Mold Breaker (bypasses Sturdy & Disguise, NOT Focus Sash)
+        val canUseSashOrSturdy = survival.hasFocusSash || (survival.hasSturdy && !comp.moldBreaker)
+        val canUseDisguise = survival.hasDisguise && !comp.moldBreaker
+
+        var curBuf = curr
+        var nxtBuf = next
+
+        fun doSingleHit(rollsFull: IntArray, rollsBelow: IntArray, isHpHalving: Boolean) {
+            applySingleHit(
+                curr = curBuf,
+                next = nxtBuf,
+                maxHp = maxHp,
+                hasSitrusBerry = survival.hasSitrusBerry,
+                canUseSashOrSturdy = canUseSashOrSturdy,
+                canUseDisguise = canUseDisguise,
+                rollsFullHp = rollsFull,
+                rollsBelowFullHp = rollsBelow,
+                isHpHalving = isHpHalving
+            )
+            val tmp = curBuf
+            curBuf = nxtBuf
+            nxtBuf = tmp
+        }
+
+        // Triple Axel (20 -> 40 -> 60)
+        if (comp.tripleAxelRollsFullHp != null && comp.tripleAxelRollsBelowFullHp != null) {
+            val hits = (step.hitCountOverride ?: step.field.manualHitCount ?: 3).coerceIn(1, 3)
+            for (i in 0 until hits) {
+                doSingleHit(comp.tripleAxelRollsFullHp[i], comp.tripleAxelRollsBelowFullHp[i], false)
+            }
+            return curBuf to nxtBuf
+        }
+
+        // Parental Bond (1.0x -> 0.25x)
+        if (comp.parentalBondSecondHitFullHp != null && comp.parentalBondSecondHitBelowFullHp != null) {
+            doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+            doSingleHit(comp.parentalBondSecondHitFullHp, comp.parentalBondSecondHitBelowFullHp, false)
+            return curBuf to nxtBuf
+        }
+
+        when (step.move.hitRule) {
+            MoveHitRule.SINGLE -> {
+                doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, comp.isHpHalving)
+            }
+            MoveHitRule.FIXED_MULTI -> {
+                val hits = (step.hitCountOverride ?: step.field.manualHitCount ?: step.move.fixedHitCount ?: 2)
+                    .coerceAtLeast(1)
+                repeat(hits) {
+                    doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                }
+            }
+            MoveHitRule.VARIABLE_2_TO_5 -> {
+                val explicitHits = step.hitCountOverride ?: step.field.manualHitCount
+                if (explicitHits != null) {
+                    repeat(explicitHits.coerceIn(1, 5)) {
+                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                    }
+                } else if (step.attacker.abilityActive && step.attacker.abilityId == BattleIds.SKILL_LINK) {
+                    repeat(5) {
+                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                    }
+                } else {
+                    val weights = if (step.attacker.itemActive && step.attacker.itemId == BattleIds.LOADED_DICE) {
+                        LOADED_DICE_WEIGHTS
+                    } else {
+                        VAR_2_TO_5_WEIGHTS
+                    }
+                    val combined = DoubleArray(curBuf.size)
+                    for (hit in 1..5) {
+                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                        val w = weights[hit]
+                        if (w > 0.0) {
+                            for (i in curBuf.indices) {
+                                val p = curBuf[i]
+                                if (p != 0.0) combined[i] += p * w
+                            }
+                        }
+                    }
+                    curBuf = combined
+                }
+            }
+            MoveHitRule.TRIPLE_AXEL_SCALING -> {
+                doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+            }
+        }
+
+        return curBuf to nxtBuf
+    }
+
+    private fun applySingleHit(
+        curr: DoubleArray,
+        next: DoubleArray,
+        maxHp: Int,
+        hasSitrusBerry: Boolean,
+        canUseSashOrSturdy: Boolean,
+        canUseDisguise: Boolean,
+        rollsFullHp: IntArray,
+        rollsBelowFullHp: IntArray,
+        isHpHalving: Boolean
+    ) {
+        next.fill(0.0)
+        val sitrusThreshold = maxHp / 2
+        val sitrusHeal = maxOf(1, maxHp / 4)
+
+        for (idx in curr.indices) {
+            val prob = curr[idx]
+            if (prob == 0.0) continue
+
+            val hp = stateHp(idx)
+            val flags = stateFlags(idx)
+
+            if (hp == 0) {
+                next[idx] += prob
+                continue
+            }
+
+            // Disguise (Mimikyu): absorbs hit and deals 1/8 maxHp damage
+            if (canUseDisguise && (flags and FLAG_DISGUISE_BROKEN) == 0) {
+                val disguiseDmg = maxOf(1, maxHp / 8)
+                var nextHp = maxOf(0, hp - disguiseDmg)
+                var nextFlags = flags or FLAG_DISGUISE_BROKEN
+                if (nextHp > 0 && hasSitrusBerry &&
+                    (nextFlags and FLAG_BERRY_CONSUMED) == 0 && nextHp <= sitrusThreshold
+                ) {
+                    nextHp = minOf(maxHp, nextHp + sitrusHeal)
+                    nextFlags = nextFlags or FLAG_BERRY_CONSUMED
+                }
+                next[stateIndex(nextHp, nextFlags)] += prob
+                continue
+            }
+
+            val isFullHp = hp == maxHp
+            val canSurviveWithSash = isFullHp && canUseSashOrSturdy && (flags and FLAG_SASH_CONSUMED) == 0
+
+            if (isHpHalving) {
+                val dmg = maxOf(1, hp / 2)
+                applyDamageAndTriggers(
+                    next = next,
+                    branchProb = prob,
+                    hp = hp,
+                    flags = flags,
+                    dmg = dmg,
+                    maxHp = maxHp,
+                    canSurviveWithSash = canSurviveWithSash,
+                    hasSitrusBerry = hasSitrusBerry,
+                    sitrusThreshold = sitrusThreshold,
+                    sitrusHeal = sitrusHeal
+                )
+            } else {
+                val rolls = if (isFullHp) rollsFullHp else rollsBelowFullHp
+                val branchProb = prob / 16.0
+                for (r in 0 until 16) {
+                    applyDamageAndTriggers(
+                        next = next,
+                        branchProb = branchProb,
+                        hp = hp,
+                        flags = flags,
+                        dmg = rolls[r],
+                        maxHp = maxHp,
+                        canSurviveWithSash = canSurviveWithSash,
+                        hasSitrusBerry = hasSitrusBerry,
+                        sitrusThreshold = sitrusThreshold,
+                        sitrusHeal = sitrusHeal
+                    )
+                }
+            }
+        }
+    }
+
+    private fun applyDamageAndTriggers(
+        next: DoubleArray,
+        branchProb: Double,
+        hp: Int,
+        flags: Int,
+        dmg: Int,
+        maxHp: Int,
+        canSurviveWithSash: Boolean,
+        hasSitrusBerry: Boolean,
+        sitrusThreshold: Int,
+        sitrusHeal: Int
+    ) {
+        var nextHp = hp - dmg
+        var nextFlags = flags
+
+        if (nextHp <= 0 && canSurviveWithSash) {
+            nextHp = 1
+            nextFlags = nextFlags or FLAG_SASH_CONSUMED
+        } else if (nextHp < 0) {
+            nextHp = 0
+        }
+
+        if (nextHp > 0 && hasSitrusBerry &&
+            (nextFlags and FLAG_BERRY_CONSUMED) == 0 && nextHp <= sitrusThreshold
+        ) {
+            nextHp = minOf(maxHp, nextHp + sitrusHeal)
+            nextFlags = nextFlags or FLAG_BERRY_CONSUMED
+        }
+
+        next[stateIndex(nextHp, nextFlags)] += branchProb
+    }
+
+    private fun applyFixedDamage(
+        curr: DoubleArray,
+        next: DoubleArray,
+        maxHp: Int,
+        amount: Int,
+        hasSitrusBerry: Boolean
+    ) {
+        next.fill(0.0)
+        val sitrusThreshold = maxHp / 2
+        val sitrusHeal = maxOf(1, maxHp / 4)
+
+        for (idx in curr.indices) {
+            val prob = curr[idx]
+            if (prob == 0.0) continue
+
+            val hp = stateHp(idx)
+            val flags = stateFlags(idx)
+
+            if (hp == 0 || amount <= 0) {
+                next[idx] += prob
+                continue
+            }
+
+            var nextHp = maxOf(0, hp - amount)
+            var nextFlags = flags
+
+            if (nextHp > 0 && hasSitrusBerry &&
+                (nextFlags and FLAG_BERRY_CONSUMED) == 0 && nextHp <= sitrusThreshold
+            ) {
+                nextHp = minOf(maxHp, nextHp + sitrusHeal)
+                nextFlags = nextFlags or FLAG_BERRY_CONSUMED
+            }
+
+            next[stateIndex(nextHp, nextFlags)] += prob
+        }
+    }
+
+    private fun applyRecovery(
+        curr: DoubleArray,
+        next: DoubleArray,
+        maxHp: Int,
+        amount: Int,
+        markBerryConsumed: Boolean
+    ) {
+        next.fill(0.0)
+        for (idx in curr.indices) {
+            val prob = curr[idx]
+            if (prob == 0.0) continue
+
+            val hp = stateHp(idx)
+            val flags = stateFlags(idx)
+
+            if (hp == 0) {
+                next[idx] += prob
+                continue
+            }
+
+            val nextHp = minOf(maxHp, hp + amount)
+            val nextFlags = if (markBerryConsumed) flags or FLAG_BERRY_CONSUMED else flags
+            next[stateIndex(nextHp, nextFlags)] += prob
+        }
+    }
+
+    private fun summarizeDistribution(
+        dist: DoubleArray,
+        maxHp: Int,
+        stepId: String,
+        labelJa: String,
+        enabled: Boolean
+    ): TimelineStepOutcome {
+        var koProb = 0.0
+        var sitrusProb = 0.0
+        var sashProb = 0.0
+        var disguiseProb = 0.0
+        var minHp = maxHp
+        var maxHpFound = 0
+
+        for (idx in dist.indices) {
+            val p = dist[idx]
+            if (p <= 1e-15) continue
+            val hp = stateHp(idx)
+            val flags = stateFlags(idx)
+            if (hp == 0) koProb += p
+            if ((flags and FLAG_BERRY_CONSUMED) != 0) sitrusProb += p
+            if ((flags and FLAG_SASH_CONSUMED) != 0) sashProb += p
+            if ((flags and FLAG_DISGUISE_BROKEN) != 0) disguiseProb += p
+            if (hp < minHp) minHp = hp
+            if (hp > maxHpFound) maxHpFound = hp
+        }
+
+        koProb = koProb.coerceIn(0.0, 1.0)
+        val verdict = DamageCalculator.verdictFromProbability(koProb)
+
+        return TimelineStepOutcome(
+            stepId = stepId,
+            labelJa = labelJa,
+            enabled = enabled,
+            koProbability = koProb,
+            koVerdict = verdict,
+            remainingHpMin = minHp,
+            remainingHpMax = maxHpFound,
+            remainingPctMin = HpPercentRangeCalculator.displayPercent(minHp, maxHp),
+            remainingPctMax = HpPercentRangeCalculator.displayPercent(maxHpFound, maxHp),
+            sitrusTriggerProbability = sitrusProb.coerceIn(0.0, 1.0),
+            sashTriggerProbability = sashProb.coerceIn(0.0, 1.0),
+            disguiseBrokenProbability = disguiseProb.coerceIn(0.0, 1.0)
+        )
+    }
+
+    private fun stateIndex(hp: Int, flags: Int): Int = (hp shl 3) or flags
+    private fun stateHp(idx: Int): Int = idx ushr 3
+    private fun stateFlags(idx: Int): Int = idx and 7
+}

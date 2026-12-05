@@ -1,0 +1,969 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.02-md",
+  "abilities": [
+    {
+      "id": "aura_guard",
+      "nameJa": "はどうのぼうご",
+      "nameEn": "Aura Guard",
+      "searchKeys": ["はどうのぼうご", "ハドウノボウゴ", "ぼうご", "aura guard"],
+      "introducedInChampions": true,
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "接触技で受けるダメージを半減する"
+    },
+    {
+      "id": "special_order",
+      "nameJa": "とくじょう",
+      "nameEn": "Special Order",
+      "searchKeys": ["とくじょう", "トクジョウ", "special order"],
+      "introducedInChampions": true,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "場に出るたび特攻ランクが1段階上がる"
+    },
+    {
+      "id": "eel_ascension",
+      "nameJa": "うなぎのぼり",
+      "nameEn": "Eel Ascension",
+      "searchKeys": ["うなぎのぼり", "ウナギノボリ", "うなぎ", "eel ascension"],
+      "introducedInChampions": true,
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "地面技・設置技を無効化し、相手を倒すと最高能力が1段階上がる"
+    },
+    {
+      "id": "piercing_drill",
+      "nameJa": "かんつうドリル",
+      "nameEn": "Piercing Drill",
+      "searchKeys": ["かんつうどりる", "カンツウドリル", "どりる", "piercing drill"],
+      "introducedInChampions": true,
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 1024,
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "接触技で相手のまもるを貫通し1/4のダメージを与える"
+    },
+    {
+      "id": "water_compaction",
+      "nameJa": "みずがため",
+      "nameEn": "Water Compaction",
+      "searchKeys": ["みずがため", "ミズガタメ", "water compaction"],
+      "phase": "NONE",
+      "shortDescJa": "水技を受けると防御ランクが2段階上がる"
+    },
+    {
+      "id": "thermal_exchange",
+      "nameJa": "ねつこうかん",
+      "nameEn": "Thermal Exchange",
+      "searchKeys": ["ねつこうかん", "ネツコウカン", "thermal exchange"],
+      "phase": "NONE",
+      "shortDescJa": "炎技を受けると攻撃+1、やけど状態にならない"
+    },
+    {
+      "id": "technician",
+      "nameJa": "テクニシャン",
+      "nameEn": "Technician",
+      "searchKeys": ["てくにしゃん", "テクニシャン", "てくに", "technician"],
+      "phase": "BASE_POWER",
+      "mod4096": 6144,
+      "shortDescJa": "威力60以下の技の威力を1.5倍にする"
+    },
+    {
+      "id": "sharpness",
+      "nameJa": "きれあじ",
+      "nameEn": "Sharpness",
+      "searchKeys": ["きれあじ", "キレアジ", "sharpness"],
+      "phase": "BASE_POWER",
+      "mod4096": 6144,
+      "shortDescJa": "切る技の威力を1.5倍にする"
+    },
+    {
+      "id": "tough_claws",
+      "nameJa": "かたいツメ",
+      "nameEn": "Tough Claws",
+      "searchKeys": ["かたいため", "かたいつめ", "カタイツメ", "つめ", "tough claws"],
+      "phase": "BASE_POWER",
+      "mod4096": 5325,
+      "shortDescJa": "接触技の威力を1.3倍にする"
+    },
+    {
+      "id": "sheer_force",
+      "nameJa": "ちからずく",
+      "nameEn": "Sheer Force",
+      "searchKeys": ["ちからずく", "チカラズク", "sheer force"],
+      "phase": "BASE_POWER",
+      "mod4096": 5325,
+      "shortDescJa": "追加効果のある技の威力を1.3倍にする（追加効果は消える）"
+    },
+    {
+      "id": "iron_fist",
+      "nameJa": "てつのこぶし",
+      "nameEn": "Iron Fist",
+      "searchKeys": ["てつのこぶし", "テツノコブシ", "こぶし", "iron fist"],
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "shortDescJa": "パンチ技の威力を1.2倍にする"
+    },
+    {
+      "id": "reckless",
+      "nameJa": "すてみ",
+      "nameEn": "Reckless",
+      "searchKeys": ["すてみ", "ステミ", "reckless"],
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "shortDescJa": "反動を受ける技の威力を1.2倍にする"
+    },
+    {
+      "id": "strong_jaw",
+      "nameJa": "がんじょうあご",
+      "nameEn": "Strong Jaw",
+      "searchKeys": ["がんじょうあご", "ガンジョウアゴ", "あご", "strong jaw"],
+      "phase": "BASE_POWER",
+      "mod4096": 6144,
+      "shortDescJa": "牙・噛みつき技の威力を1.5倍にする"
+    },
+    {
+      "id": "mega_launcher",
+      "nameJa": "メガランチャー",
+      "nameEn": "Mega Launcher",
+      "searchKeys": ["めがらんちゃー", "メガランチャー", "mega launcher"],
+      "phase": "BASE_POWER",
+      "mod4096": 6144,
+      "shortDescJa": "波動技の威力を1.5倍にする"
+    },
+    {
+      "id": "sand_force",
+      "nameJa": "すなのちから",
+      "nameEn": "Sand Force",
+      "searchKeys": ["すなのちから", "スナノチカラ", "sand force"],
+      "phase": "BASE_POWER",
+      "mod4096": 5325,
+      "shortDescJa": "砂嵐時、岩・地面・鋼技の威力を1.3倍にする"
+    },
+    {
+      "id": "punk_rock",
+      "nameJa": "パンクロック",
+      "nameEn": "Punk Rock",
+      "searchKeys": ["ぱんくろっく", "パンクロック", "punk rock"],
+      "phase": "BASE_POWER",
+      "mod4096": 5325,
+      "shortDescJa": "音技の威力1.3倍・受ける音技のダメージを半減する"
+    },
+    {
+      "id": "analytic",
+      "nameJa": "アナライズ",
+      "nameEn": "Analytic",
+      "searchKeys": ["あならいず", "アナライズ", "analytic"],
+      "phase": "BASE_POWER",
+      "mod4096": 5325,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "ターンの最後に攻撃すると技の威力が1.3倍になる"
+    },
+    {
+      "id": "aerilate",
+      "nameJa": "スカイスキン",
+      "nameEn": "Aerilate",
+      "searchKeys": ["すかいすきん", "スカイスキン", "aerilate"],
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "shortDescJa": "ノーマル技がひこうタイプになり威力1.2倍"
+    },
+    {
+      "id": "pixilate",
+      "nameJa": "フェアリースキン",
+      "nameEn": "Pixilate",
+      "searchKeys": ["ふぇありーすきん", "フェアリースキン", "pixilate"],
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "shortDescJa": "ノーマル技がフェアリータイプになり威力1.2倍"
+    },
+    {
+      "id": "refrigerate",
+      "nameJa": "フリーズスキン",
+      "nameEn": "Refrigerate",
+      "searchKeys": ["ふりーずすきん", "フリーズスキン", "refrigerate"],
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "shortDescJa": "ノーマル技がこおりタイプになり威力1.2倍"
+    },
+    {
+      "id": "liquid_voice",
+      "nameJa": "うるおいボイス",
+      "nameEn": "Liquid Voice",
+      "searchKeys": ["うるおいぼいす", "ウルオイボイス", "liquid voice"],
+      "phase": "BASE_POWER",
+      "shortDescJa": "音技がみずタイプになる"
+    },
+    {
+      "id": "huge_power",
+      "nameJa": "ちからもち",
+      "nameEn": "Huge Power",
+      "searchKeys": ["ちからもち", "チカラモチ", "huge power"],
+      "phase": "ATK_STAT",
+      "mod4096": 8192,
+      "shortDescJa": "物理攻撃の攻撃実数値が2倍になる"
+    },
+    {
+      "id": "pure_power",
+      "nameJa": "ヨガパワー",
+      "nameEn": "Pure Power",
+      "searchKeys": ["よがぱわー", "ヨガパワー", "pure power"],
+      "phase": "ATK_STAT",
+      "mod4096": 8192,
+      "shortDescJa": "物理攻撃の攻撃実数値が2倍になる"
+    },
+    {
+      "id": "guts",
+      "nameJa": "こんじょう",
+      "nameEn": "Guts",
+      "searchKeys": ["こんじょう", "コンジョウ", "guts"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "requiresManualToggle": false,
+      "shortDescJa": "状態異常のとき攻撃1.5倍・やけどの物理半減を無視"
+    },
+    {
+      "id": "hustle",
+      "nameJa": "はりきり",
+      "nameEn": "Hustle",
+      "searchKeys": ["はりきり", "ハリキリ", "hustle"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "shortDescJa": "攻撃が1.5倍になるが物理技の命中が0.8倍"
+    },
+    {
+      "id": "solar_power",
+      "nameJa": "サンパワー",
+      "nameEn": "Solar Power",
+      "searchKeys": ["さんぱわー", "サンパワー", "solar power"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "shortDescJa": "晴れのとき特攻1.5倍（毎ターンHP1/8減少）"
+    },
+    {
+      "id": "blaze",
+      "nameJa": "もうか",
+      "nameEn": "Blaze",
+      "searchKeys": ["もうか", "モウカ", "blaze"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "HP1/3以下のときほのお技の攻撃・特攻1.5倍"
+    },
+    {
+      "id": "torrent",
+      "nameJa": "げきりゅう",
+      "nameEn": "Torrent",
+      "searchKeys": ["げきりゅう", "ゲキリュウ", "torrent"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "HP1/3以下のときみず技の攻撃・特攻1.5倍"
+    },
+    {
+      "id": "overgrow",
+      "nameJa": "しんりょく",
+      "nameEn": "Overgrow",
+      "searchKeys": ["しんりょく", "シンリョク", "overgrow"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "HP1/3以下のときくさ技の攻撃・特攻1.5倍"
+    },
+    {
+      "id": "swarm",
+      "nameJa": "むしのしらせ",
+      "nameEn": "Swarm",
+      "searchKeys": ["むしのしらせ", "ムシノシラセ", "swarm"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "HP1/3以下のときむし技の攻撃・特攻1.5倍"
+    },
+    {
+      "id": "transistor",
+      "nameJa": "トランジスタ",
+      "nameEn": "Transistor",
+      "searchKeys": ["とらんじすた", "トランジスタ", "transistor"],
+      "phase": "ATK_STAT",
+      "mod4096": 5325,
+      "shortDescJa": "でんき技使用時の攻撃・特攻が1.3倍になる"
+    },
+    {
+      "id": "dragons_maw",
+      "nameJa": "りゅうのあぎと",
+      "nameEn": "Dragon's Maw",
+      "searchKeys": ["りゅうのあぎと", "リュウノアギト", "あぎと", "dragons maw"],
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "shortDescJa": "ドラゴン技使用時の攻撃・特攻が1.5倍になる"
+    },
+    {
+      "id": "slow_start",
+      "nameJa": "スロースタート",
+      "nameEn": "Slow Start",
+      "searchKeys": ["すろーすたーと", "スロースタート", "slow start"],
+      "phase": "ATK_STAT",
+      "mod4096": 2048,
+      "requiresManualToggle": true,
+      "defaultToggleState": true,
+      "shortDescJa": "場に出て5ターンの間、攻撃と素早さが半減する"
+    },
+    {
+      "id": "thick_fat",
+      "nameJa": "あついしぼう",
+      "nameEn": "Thick Fat",
+      "searchKeys": ["あついしぼう", "アツイシボウ", "しぼう", "thick fat"],
+      "phase": "ATK_STAT",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "受けるほのお・こおり技の攻撃・特攻を半減する"
+    },
+    {
+      "id": "purifying_salt",
+      "nameJa": "きよめのしお",
+      "nameEn": "Purifying Salt",
+      "searchKeys": ["きよめのしお", "キヨメノシオ", "しお", "purifying salt"],
+      "phase": "ATK_STAT",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "状態異常無効・受けるゴースト技のダメージを半減する"
+    },
+    {
+      "id": "supreme_overlord",
+      "nameJa": "そうだいしょう",
+      "nameEn": "Supreme Overlord",
+      "searchKeys": ["そうだいしょう", "ソウダイショウ", "supreme overlord"],
+      "phase": "BASE_POWER",
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "倒れた味方の数に応じて技の威力が上がる（1体+10%）"
+    },
+    {
+      "id": "fur_coat",
+      "nameJa": "ファーコート",
+      "nameEn": "Fur Coat",
+      "searchKeys": ["ふぁーこーと", "ファーコート", "fur coat"],
+      "phase": "DEF_STAT",
+      "mod4096": 8192,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "物理技を受けるとき防御が2倍になる"
+    },
+    {
+      "id": "marvel_scale",
+      "nameJa": "ふしぎなうろこ",
+      "nameEn": "Marvel Scale",
+      "searchKeys": ["ふしぎなうろこ", "フシギナウロコ", "うろこ", "marvel scale"],
+      "phase": "DEF_STAT",
+      "mod4096": 6144,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "状態異常のとき防御が1.5倍になる"
+    },
+    {
+      "id": "multiscale",
+      "nameJa": "マルチスケイル",
+      "nameEn": "Multiscale",
+      "searchKeys": ["まるちすけいる", "マルチスケイル", "まるすけ", "multiscale"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "HP満タンのとき受けるダメージを半減する"
+    },
+    {
+      "id": "shadow_shield",
+      "nameJa": "ファントムガード",
+      "nameEn": "Shadow Shield",
+      "searchKeys": ["ふぁんとむがーど", "ファントムガード", "shadow shield"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": false,
+      "shortDescJa": "HP満タンのとき受けるダメージを半減（かたやぶり無効）"
+    },
+    {
+      "id": "ice_scales",
+      "nameJa": "こおりのりんぷん",
+      "nameEn": "Ice Scales",
+      "searchKeys": ["こおりのりんぷん", "コオリノリンプン", "りんぷん", "ice scales"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "特殊技で受けるダメージを半減する"
+    },
+    {
+      "id": "fluffy",
+      "nameJa": "もふもふ",
+      "nameEn": "Fluffy",
+      "searchKeys": ["もふもふ", "モフモフ", "fluffy"],
+      "phase": "FINAL_DAMAGE",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "接触技のダメージ半減、ほのお技のダメージ2倍"
+    },
+    {
+      "id": "friend_guard",
+      "nameJa": "フレンドガード",
+      "nameEn": "Friend Guard",
+      "searchKeys": ["ふれんどがーど", "フレンドガード", "ふれが", "friend guard"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 3072,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "味方が受けるダメージを0.75倍にする（ダブル）"
+    },
+    {
+      "id": "filter",
+      "nameJa": "フィルター",
+      "nameEn": "Filter",
+      "searchKeys": ["ふぃるたー", "フィルター", "filter"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 3072,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "効果ばつぐんのダメージを0.75倍に軽減する"
+    },
+    {
+      "id": "solid_rock",
+      "nameJa": "ハードロック",
+      "nameEn": "Solid Rock",
+      "searchKeys": ["はーどろっく", "ハードロック", "solid rock"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 3072,
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "効果ばつぐんのダメージを0.75倍に軽減する"
+    },
+    {
+      "id": "tinted_lens",
+      "nameJa": "いろめがね",
+      "nameEn": "Tinted Lens",
+      "searchKeys": ["いろめがね", "イロメガネ", "tinted lens"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 8192,
+      "shortDescJa": "効果いまひとつの技のダメージを2倍にする"
+    },
+    {
+      "id": "sniper",
+      "nameJa": "スナイパー",
+      "nameEn": "Sniper",
+      "searchKeys": ["すないぱー", "スナイパー", "sniper"],
+      "phase": "FINAL_DAMAGE",
+      "mod4096": 6144,
+      "shortDescJa": "急所に当たったときのダメージをさらに1.5倍にする"
+    },
+    {
+      "id": "adaptability",
+      "nameJa": "てきおうりょく",
+      "nameEn": "Adaptability",
+      "searchKeys": ["てきおうりょく", "テキオウリョク", "adaptability"],
+      "phase": "STAB",
+      "mod4096": 8192,
+      "shortDescJa": "タイプ一致補正が1.5倍から2.0倍になる"
+    },
+    {
+      "id": "protean",
+      "nameJa": "へんげんじざい",
+      "nameEn": "Protean",
+      "searchKeys": ["へんげんじざい", "ヘンゲンジザイ", "protean"],
+      "phase": "STAB",
+      "shortDescJa": "使う技と同じタイプに変化する（1交代1回）"
+    },
+    {
+      "id": "libero",
+      "nameJa": "リベロ",
+      "nameEn": "Libero",
+      "searchKeys": ["りべろ", "リベロ", "libero"],
+      "phase": "STAB",
+      "shortDescJa": "使う技と同じタイプに変化する（1交代1回）"
+    },
+    {
+      "id": "swift_swim",
+      "nameJa": "すいすい",
+      "nameEn": "Swift Swim",
+      "searchKeys": ["すいすい", "スイスイ", "swift swim"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "shortDescJa": "雨のとき素早さが2倍になる"
+    },
+    {
+      "id": "chlorophyll",
+      "nameJa": "ようりょくそ",
+      "nameEn": "Chlorophyll",
+      "searchKeys": ["ようりょくそ", "ヨウリョクソ", "chlorophyll"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "shortDescJa": "晴れのとき素早さが2倍になる"
+    },
+    {
+      "id": "sand_rush",
+      "nameJa": "すなかき",
+      "nameEn": "Sand Rush",
+      "searchKeys": ["すなかき", "スナカキ", "sand rush"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "shortDescJa": "砂嵐のとき素早さ2倍・砂ダメージ無効"
+    },
+    {
+      "id": "slush_rush",
+      "nameJa": "ゆきかき",
+      "nameEn": "Slush Rush",
+      "searchKeys": ["ゆきかき", "ユキカキ", "slush rush"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "shortDescJa": "雪のとき素早さが2倍になる"
+    },
+    {
+      "id": "surge_surfer",
+      "nameJa": "サーフテール",
+      "nameEn": "Surge Surfer",
+      "searchKeys": ["さーふてーる", "サーフテール", "surge surfer"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "shortDescJa": "エレキフィールド時、素早さが2倍になる"
+    },
+    {
+      "id": "unburden",
+      "nameJa": "かるわざ",
+      "nameEn": "Unburden",
+      "searchKeys": ["かるわざ", "カルワザ", "unburden"],
+      "phase": "SPEED",
+      "mod4096": 8192,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "持ち物を失うと素早さが2倍になる"
+    },
+    {
+      "id": "quick_feet",
+      "nameJa": "はやあし",
+      "nameEn": "Quick Feet",
+      "searchKeys": ["はやあし", "ハヤアシ", "quick feet"],
+      "phase": "SPEED",
+      "mod4096": 6144,
+      "shortDescJa": "状態異常のとき素早さ1.5倍・まひのS半減無効"
+    },
+    {
+      "id": "tablets_of_ruin",
+      "nameJa": "わざわいのおふだ",
+      "nameEn": "Tablets of Ruin",
+      "searchKeys": ["わざわいのおふだ", "おふだ", "tablets of ruin"],
+      "phase": "RUIN_AURA",
+      "mod4096": 3072,
+      "shortDescJa": "場の他ポケモンの攻撃実数値を0.75倍にする"
+    },
+    {
+      "id": "sword_of_ruin",
+      "nameJa": "わざわいのつるぎ",
+      "nameEn": "Sword of Ruin",
+      "searchKeys": ["わざわいのつるぎ", "つるぎ", "sword of ruin"],
+      "phase": "RUIN_AURA",
+      "mod4096": 3072,
+      "shortDescJa": "場の他ポケモンの防御実数値を0.75倍にする"
+    },
+    {
+      "id": "vessel_of_ruin",
+      "nameJa": "わざわいのうつわ",
+      "nameEn": "Vessel of Ruin",
+      "searchKeys": ["わざわいのうつわ", "うつわ", "vessel of ruin"],
+      "phase": "RUIN_AURA",
+      "mod4096": 3072,
+      "shortDescJa": "場の他ポケモンの特攻実数値を0.75倍にする"
+    },
+    {
+      "id": "beads_of_ruin",
+      "nameJa": "わざわいのたま",
+      "nameEn": "Beads of Ruin",
+      "searchKeys": ["わざわいのたま", "たま", "beads of ruin"],
+      "phase": "RUIN_AURA",
+      "mod4096": 3072,
+      "shortDescJa": "場の他ポケモンの特防実数値を0.75倍にする"
+    },
+    {
+      "id": "levitate",
+      "nameJa": "ふゆう",
+      "nameEn": "Levitate",
+      "searchKeys": ["ふゆう", "フユウ", "levitate"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "じめんタイプの攻撃技を無効化する"
+    },
+    {
+      "id": "flash_fire",
+      "nameJa": "もらいび",
+      "nameEn": "Flash Fire",
+      "searchKeys": ["もらいび", "モライビ", "flash fire"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": true,
+      "defaultToggleState": false,
+      "shortDescJa": "ほのお技無効・発動時は自分のほのお技の攻撃・特攻1.5倍"
+    },
+    {
+      "id": "water_absorb",
+      "nameJa": "ちょすい",
+      "nameEn": "Water Absorb",
+      "searchKeys": ["ちょすい", "チョスイ", "water absorb"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "みずタイプの技を無効化しHPを1/4回復する"
+    },
+    {
+      "id": "volt_absorb",
+      "nameJa": "ちくでん",
+      "nameEn": "Volt Absorb",
+      "searchKeys": ["ちくでん", "チクデン", "volt absorb"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "でんきタイプの技を無効化しHPを1/4回復する"
+    },
+    {
+      "id": "storm_drain",
+      "nameJa": "よびみず",
+      "nameEn": "Storm Drain",
+      "searchKeys": ["よびみず", "ヨビミズ", "storm drain"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "みず技を引き寄せて無効化し特攻+1"
+    },
+    {
+      "id": "lightning_rod",
+      "nameJa": "ひらいしん",
+      "nameEn": "Lightning Rod",
+      "searchKeys": ["ひらいしん", "ヒライシン", "lightning rod"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "でんき技を引き寄せて無効化し特攻+1"
+    },
+    {
+      "id": "earth_eater",
+      "nameJa": "どしょく",
+      "nameEn": "Earth Eater",
+      "searchKeys": ["どしょく", "ドショク", "earth eater"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "じめん技を無効化しHPを1/4回復する"
+    },
+    {
+      "id": "sap_sipper",
+      "nameJa": "そうしょく",
+      "nameEn": "Sap Sipper",
+      "searchKeys": ["そうしょく", "ソウショク", "sap sipper"],
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "くさ技を無効化し攻撃+1"
+    },
+    {
+      "id": "skill_link",
+      "nameJa": "スキルリンク",
+      "nameEn": "Skill Link",
+      "searchKeys": ["すきるりんく", "スキルリンク", "skill link"],
+      "phase": "MULTI_HIT",
+      "shortDescJa": "2〜5回連続技が必ず5回当たる"
+    },
+    {
+      "id": "parental_bond",
+      "nameJa": "おやこあい",
+      "nameEn": "Parental Bond",
+      "searchKeys": ["おやこあい", "オヤコアイ", "parental bond"],
+      "phase": "MULTI_HIT",
+      "mod4096": 1024,
+      "shortDescJa": "単体攻撃技が2回攻撃になる（2撃目は0.25倍）"
+    },
+    {
+      "id": "sturdy",
+      "nameJa": "がんじょう",
+      "nameEn": "Sturdy",
+      "searchKeys": ["がんじょう", "ガンジョウ", "sturdy"],
+      "phase": "TIMELINE_SURVIVAL",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "HP満タンのとき致死ダメージをHP1で耐える"
+    },
+    {
+      "id": "disguise",
+      "nameJa": "ばけのかわ",
+      "nameEn": "Disguise",
+      "searchKeys": ["ばけのかわ", "バケノカワ", "disguise"],
+      "phase": "TIMELINE_SURVIVAL",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "攻撃ダメージを1度だけ防ぎ、最大HPの1/8のダメージを受ける"
+    },
+    {
+      "id": "unaware",
+      "nameJa": "てんねん",
+      "nameEn": "Unaware",
+      "searchKeys": ["てんねん", "テンネン", "unaware"],
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "shortDescJa": "相手の攻撃・防御の能力ランク変化を無視して計算する"
+    },
+    {
+      "id": "mold_breaker",
+      "nameJa": "かたやぶり",
+      "nameEn": "Mold Breaker",
+      "searchKeys": ["かたやぶり", "カタヤブリ", "mold breaker"],
+      "phase": "NONE",
+      "shortDescJa": "防御側のダメージ軽減・無効化特性を無視して攻撃する"
+    },
+    {
+      "id": "infiltrator",
+      "nameJa": "すりぬけ",
+      "nameEn": "Infiltrator",
+      "searchKeys": ["すりぬけ", "スリヌケ", "infiltrator"],
+      "phase": "NONE",
+      "shortDescJa": "相手の壁（リフレクター・ひかりのかべ・オーロラベール）を無視する"
+    },
+    {
+      "id": "scrappy",
+      "nameJa": "きもったま",
+      "nameEn": "Scrappy",
+      "searchKeys": ["きもったま", "キモッタマ", "scrappy"],
+      "phase": "NONE",
+      "shortDescJa": "ゴーストタイプにノーマル・かくとう技が当たる"
+    },
+    {
+      "id": "intimidate",
+      "nameJa": "いかく",
+      "nameEn": "Intimidate",
+      "searchKeys": ["いかく", "イカク", "intimidate"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たとき相手の攻撃ランクを1段階下げる"
+    },
+    {
+      "id": "drought",
+      "nameJa": "ひでり",
+      "nameEn": "Drought",
+      "searchKeys": ["ひでり", "ヒデリ", "drought"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たとき天候を晴れにする"
+    },
+    {
+      "id": "drizzle",
+      "nameJa": "あめふらし",
+      "nameEn": "Drizzle",
+      "searchKeys": ["あめふらし", "アメフラシ", "drizzle"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たとき天候を雨にする"
+    },
+    {
+      "id": "sand_stream",
+      "nameJa": "すなおこし",
+      "nameEn": "Sand Stream",
+      "searchKeys": ["すなおこし", "スナオコシ", "sand stream"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たとき天候を砂嵐にする"
+    },
+    {
+      "id": "snow_warning",
+      "nameJa": "ゆきふらし",
+      "nameEn": "Snow Warning",
+      "searchKeys": ["ゆきふらし", "ユキフラシ", "snow warning"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たとき天候を雪にする"
+    },
+    {
+      "id": "grassy_surge",
+      "nameJa": "グラスメイカー",
+      "nameEn": "Grassy Surge",
+      "searchKeys": ["ぐらすめいかー", "グラスメイカー", "grassy surge"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たときグラスフィールドを展開する"
+    },
+    {
+      "id": "psychic_surge",
+      "nameJa": "サイコメイカー",
+      "nameEn": "Psychic Surge",
+      "searchKeys": ["さいこめいかー", "サイコメイカー", "psychic surge"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たときサイコフィールドを展開する"
+    },
+    {
+      "id": "electric_surge",
+      "nameJa": "エレキメイカー",
+      "nameEn": "Electric Surge",
+      "searchKeys": ["えれきめいかー", "エレキメイカー", "electric surge"],
+      "phase": "NONE",
+      "shortDescJa": "場に出たときエレキフィールドを展開する"
+    },
+    {
+      "id": "stamina",
+      "nameJa": "じきゅうりょく",
+      "nameEn": "Stamina",
+      "searchKeys": ["じきゅうりょく", "ジキュウリョク", "stamina"],
+      "phase": "NONE",
+      "shortDescJa": "攻撃を受けるたび防御ランクが1段階上がる"
+    },
+    {
+      "id": "good_as_gold",
+      "nameJa": "おうごんのからだ",
+      "nameEn": "Good as Gold",
+      "searchKeys": ["おうごんのからだ", "オウゴンノカラダ", "good as gold"],
+      "phase": "NONE",
+      "shortDescJa": "相手の変化技を無効化する"
+    },
+    {
+      "id": "prankster",
+      "nameJa": "いたずらごころ",
+      "nameEn": "Prankster",
+      "searchKeys": ["いたずらごころ", "イタズラゴコロ", "prankster"],
+      "phase": "NONE",
+      "shortDescJa": "変化技を優先度+1で出せる"
+    },
+    {
+      "id": "regenerator",
+      "nameJa": "さいせいりょく",
+      "nameEn": "Regenerator",
+      "searchKeys": ["さいせいりょく", "サイセイリョク", "regenerator"],
+      "phase": "NONE",
+      "shortDescJa": "手持ちに戻ると最大HPの1/3回復する"
+    },
+    {
+      "id": "commander",
+      "nameJa": "しれいとう",
+      "nameEn": "Commander",
+      "searchKeys": ["しれいとう", "シレイトウ", "commander"],
+      "phase": "NONE",
+      "shortDescJa": "ダブルで味方ヘイラッシャと合体し全能力ランク+2"
+    },
+    {
+      "id": "download",
+      "nameJa": "ダウンロード",
+      "nameEn": "Download",
+      "searchKeys": ["だうんろーど", "ダウンロード", "download"],
+      "phase": "NONE",
+      "shortDescJa": "相手のB<Dなら攻撃+1、B>=Dなら特攻+1"
+    },
+    {
+      "id": "rough_skin",
+      "nameJa": "さめはだ",
+      "nameEn": "Rough Skin",
+      "searchKeys": ["さめはだ", "サメハダ", "rough skin"],
+      "phase": "NONE",
+      "shortDescJa": "接触技を受けると相手に最大HP1/8ダメージ"
+    },
+    {
+      "id": "flame_body",
+      "nameJa": "ほのおのからだ",
+      "nameEn": "Flame Body",
+      "searchKeys": ["ほのおのからだ", "ホノオノカラダ", "flame body"],
+      "phase": "NONE",
+      "shortDescJa": "接触技を受けると30%でやけどにする"
+    },
+    {
+      "id": "inner_focus",
+      "nameJa": "せいしんりょく",
+      "nameEn": "Inner Focus",
+      "searchKeys": ["せいしんりょく", "セイシンリョク", "inner focus"],
+      "phase": "NONE",
+      "shortDescJa": "ひるまない・いかくを無効化する"
+    },
+    {
+      "id": "clear_body",
+      "nameJa": "クリアボディ",
+      "nameEn": "Clear Body",
+      "searchKeys": ["くりあぼでぃ", "クリアボディ", "clear body"],
+      "phase": "NONE",
+      "shortDescJa": "相手による能力ランク低下を無効化する"
+    },
+    {
+      "id": "justified",
+      "nameJa": "せいぎのこころ",
+      "nameEn": "Justified",
+      "searchKeys": ["せいぎのこころ", "セイギノココロ", "justified"],
+      "phase": "NONE",
+      "shortDescJa": "あく技を受けると攻撃ランクが1段階上がる"
+    },
+    {
+      "id": "magic_guard",
+      "nameJa": "マジックガード",
+      "nameEn": "Magic Guard",
+      "searchKeys": ["まじっくがーど", "マジックガード", "magic guard"],
+      "phase": "NONE",
+      "shortDescJa": "攻撃技以外の定数ダメージを受けない"
+    },
+    {
+      "id": "battle_bond",
+      "nameJa": "きずなへんげ",
+      "nameEn": "Battle Bond",
+      "searchKeys": ["きずなへんげ", "キズナヘンゲ", "battle bond"],
+      "phase": "NONE",
+      "shortDescJa": "相手を倒すと1バトル1度だけ攻撃・特攻・素早さ+1"
+    },
+    {
+      "id": "poison_touch",
+      "nameJa": "どくしゅ",
+      "nameEn": "Poison Touch",
+      "searchKeys": ["どくしゅ", "ドクシュ", "poison touch"],
+      "phase": "NONE",
+      "shortDescJa": "接触技で攻撃すると30%で毒にする"
+    },
+    {
+      "id": "sand_veil",
+      "nameJa": "すながくれ",
+      "nameEn": "Sand Veil",
+      "searchKeys": ["すながくれ", "スナガクレ", "sand veil"],
+      "phase": "NONE",
+      "shortDescJa": "砂嵐時、回避率上昇・砂ダメージ無効"
+    },
+    {
+      "id": "shadow_tag",
+      "nameJa": "かげふみ",
+      "nameEn": "Shadow Tag",
+      "searchKeys": ["かげふみ", "カゲフミ", "shadow tag"],
+      "phase": "NONE",
+      "shortDescJa": "相手を交代できなくする"
+    },
+    {
+      "id": "cursed_body",
+      "nameJa": "のろわれボディ",
+      "nameEn": "Cursed Body",
+      "searchKeys": ["のろわれぼでぃ", "ノロワレボディ", "cursed body"],
+      "phase": "NONE",
+      "shortDescJa": "技を受けると30%でかなしばりにする"
+    },
+    {
+      "id": "defiant",
+      "nameJa": "まけんき",
+      "nameEn": "Defiant",
+      "searchKeys": ["まけんき", "マケンキ", "defiant"],
+      "phase": "NONE",
+      "shortDescJa": "相手に能力を下げられると攻撃ランクが2段階上がる"
+    },
+    {
+      "id": "heavy_metal",
+      "nameJa": "ヘヴィメタル",
+      "nameEn": "Heavy Metal",
+      "searchKeys": ["へヴぃめたる", "へびぃめたる", "ヘヴィメタル", "heavy metal"],
+      "phase": "NONE",
+      "shortDescJa": "自分の体重が2倍になる"
+    },
+    {
+      "id": "light_metal",
+      "nameJa": "ライトメタル",
+      "nameEn": "Light Metal",
+      "searchKeys": ["らいとめたる", "ライトメタル", "light metal"],
+      "phase": "NONE",
+      "shortDescJa": "自分の体重が半分になる"
+    },
+    {
+      "id": "stalwart",
+      "nameJa": "すじがねいり",
+      "nameEn": "Stalwart",
+      "searchKeys": ["すじがねいり", "スジガネイリ", "stalwart"],
+      "phase": "NONE",
+      "shortDescJa": "このゆびとまれ等を無視し、シングルではみがわりを貫通"
+    },
+    {
+      "id": "none",
+      "nameJa": "特性なし",
+      "nameEn": "None",
+      "searchKeys": ["なし", "とくせいなし", "none"],
+      "phase": "NONE",
+      "shortDescJa": "ダメージ計算に影響する特性なし"
+    }
+  ]
+}

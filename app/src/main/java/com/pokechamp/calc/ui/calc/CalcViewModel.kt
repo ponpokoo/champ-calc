@@ -1,0 +1,1093 @@
+package com.pokechamp.calc.ui.calc
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.pokechamp.calc.data.local.CalcHistoryRepository
+import com.pokechamp.calc.data.local.LocalPartyRepository
+import com.pokechamp.calc.data.local.UserPreferencesRepository
+import com.pokechamp.calc.data.master.MasterDataRepository
+import com.pokechamp.calc.data.master.MasterDataSnapshot
+import com.pokechamp.calc.domain.engine.DamageCalculator
+import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.engine.TimelineSimulator
+import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderHpInput
+import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.FixedEventType
+import com.pokechamp.calc.domain.model.GimmickState
+import com.pokechamp.calc.domain.model.ItemData
+import com.pokechamp.calc.domain.model.MoveCategory
+import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.Nature
+import com.pokechamp.calc.domain.model.NatureModifier
+import com.pokechamp.calc.domain.model.PokemonSpecies
+import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatStages
+import com.pokechamp.calc.domain.model.StatType
+import com.pokechamp.calc.domain.model.StatusCondition
+import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.Weather
+import com.pokechamp.calc.ui.party.SavedPokemonUiItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+class CalcViewModel(
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val masterDataRepository: MasterDataRepository,
+    private val calcHistoryRepository: CalcHistoryRepository,
+    private val localPartyRepository: LocalPartyRepository
+) : ViewModel(), CalcScreenCallbacks {
+
+    private val _uiState = MutableStateFlow(CalcUiState(isLoading = true))
+    val uiState: StateFlow<CalcUiState> = _uiState.asStateFlow()
+
+    private val catalogFlow = MutableStateFlow<MasterDataSnapshot?>(null)
+
+    init {
+        viewModelScope.launch {
+            val prefs = runCatching { userPreferencesRepository.preferences.first() }.getOrNull()
+            val catalog = withContext(Dispatchers.Default) { masterDataRepository.load() }
+            catalogFlow.value = catalog
+            initializeWithCatalog(
+                catalog = catalog,
+                initialFormat = if (prefs?.battleFormat == "DOUBLES") BattleFormat.DOUBLES else BattleFormat.SINGLES,
+                recentIds = prefs?.recentPokemonIds.orEmpty()
+            )
+        }
+
+        // Observe saved My Pokemon so "パーティから呼ぶ" inside Attack/Defense cards is always live
+        viewModelScope.launch {
+            combine(
+                localPartyRepository.observeSavedPokemon(),
+                catalogFlow
+            ) { entities, catalog ->
+                if (catalog == null) return@combine emptyList<SavedPokemonUiItem>()
+                entities.map { e ->
+                    SavedPokemonUiItem(
+                        id = e.id,
+                        nickname = e.nickname,
+                        speciesId = e.speciesId,
+                        species = catalog.pokemonById[e.speciesId],
+                        isMegaDefault = e.isMegaDefault,
+                        nature = Nature.fromNameOrNeutral(e.natureName),
+                        spread = StatSpread(
+                            hp = e.spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            atk = e.spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            def = e.spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spa = e.spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spd = e.spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spe = e.spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
+                        ),
+                        abilityId = e.abilityId,
+                        abilityNameJa = e.abilityId?.let { catalog.abilityById[it]?.nameJa },
+                        itemId = e.itemId,
+                        itemNameJa = e.itemId?.let { catalog.itemById[it]?.nameJa },
+                        moveIds = e.moveIds,
+                        moves = e.moveIds.mapNotNull { catalog.moveById[it] }
+                    )
+                }
+            }.collect { savedItems ->
+                _uiState.update { it.copy(savedPokemonList = savedItems) }
+            }
+        }
+    }
+
+    private fun initializeWithCatalog(
+        catalog: MasterDataSnapshot,
+        initialFormat: BattleFormat,
+        recentIds: List<String>
+    ) {
+        val speciesList = catalog.pokemonList
+        val movesList = catalog.movesList
+        val defaultAttackerSpecies = speciesList.firstOrNull { it.id == "garchomp" }
+            ?: speciesList.firstOrNull()
+        val defaultDefenderSpecies = speciesList.firstOrNull { it.id == "heatran" }
+            ?: speciesList.getOrNull(1)
+            ?: defaultAttackerSpecies
+
+        if (defaultAttackerSpecies == null || defaultDefenderSpecies == null || movesList.isEmpty()) {
+            _uiState.update { it.copy(isLoading = false) }
+            return
+        }
+
+        val defaultMove = movesList.firstOrNull { it.id in defaultAttackerSpecies.signatureMoveIds }
+            ?: movesList.firstOrNull { it.id == "earthquake" }
+            ?: movesList.first()
+
+        val initialAttacker = BattleSide(
+            species = defaultAttackerSpecies,
+            nature = Nature.JOLLY,
+            spread = StatSpread(atk = 32, spe = 32, hp = 2),
+            abilityId = defaultAttackerSpecies.abilityIds.firstOrNull()
+        )
+        val initialDefender = BattleSide(
+            species = defaultDefenderSpecies,
+            nature = Nature.SERIOUS,
+            spread = StatSpread(hp = 32),
+            abilityId = defaultDefenderSpecies.abilityIds.firstOrNull()
+        )
+        val quickMoves = resolveQuickMoves(defaultAttackerSpecies, movesList)
+        val defenderQuickMoves = resolveQuickMoves(defaultDefenderSpecies, movesList)
+        val defaultDefenderMove = defenderQuickMoves.firstOrNull() ?: defaultMove
+
+        val baseState = _uiState.value.copy(
+            isLoading = false,
+            attacker = initialAttacker,
+            defender = initialDefender,
+            selectedMove = defaultMove,
+            attackerQuickMoves = quickMoves,
+            defenderMove = defaultDefenderMove,
+            defenderQuickMoves = defenderQuickMoves,
+            field = FieldState(format = initialFormat),
+            defenderHpInput = DefenderHpInput(percent = 100),
+            allSpecies = speciesList,
+            allMoves = movesList,
+            allAbilities = catalog.abilitiesList,
+            allItems = catalog.itemsList,
+            recentPokemonIds = recentIds
+        )
+        _uiState.value = recalculate(baseState)
+    }
+
+    fun loadFromSavedPokemon(item: SavedPokemonUiItem, asAttacker: Boolean) {
+        val current = _uiState.value
+        val species = item.species
+            ?: current.allSpecies.firstOrNull { it.id == item.speciesId }
+            ?: return
+
+        val resolvedAbility = item.abilityId ?: species.abilityIds.firstOrNull()
+        val side = BattleSide(
+            species = species,
+            nature = item.nature,
+            spread = item.spread,
+            abilityId = resolvedAbility,
+            abilityActive = resolvedAbility != null,
+            itemId = item.itemId,
+            itemActive = item.itemId != null,
+            gimmick = if (item.isMegaDefault && species.isMega) {
+                GimmickState.MegaEvolved(species.id, item.itemId.orEmpty())
+            } else {
+                GimmickState.None
+            }
+        )
+
+        if (asAttacker) {
+            val loadedMoves = item.moves.ifEmpty { resolveQuickMoves(species, current.allMoves) }
+            val firstAttackMove = loadedMoves.firstOrNull { it.category != MoveCategory.STATUS }
+                ?: loadedMoves.firstOrNull()
+                ?: current.selectedMove
+            updateAndRecalc {
+                it.copy(
+                    attacker = side,
+                    attackerQuickMoves = loadedMoves,
+                    selectedMove = firstAttackMove ?: it.selectedMove,
+                    partyPickerTargetSide = PartyLoadTargetSide.NONE
+                )
+            }
+        } else {
+            val loadedMoves = item.moves.ifEmpty { resolveQuickMoves(species, current.allMoves) }
+            val firstAttackMove = loadedMoves.firstOrNull { it.category != MoveCategory.STATUS }
+                ?: loadedMoves.firstOrNull()
+                ?: current.defenderMove
+            updateAndRecalc {
+                it.copy(
+                    defender = side,
+                    defenderQuickMoves = loadedMoves,
+                    defenderMove = firstAttackMove ?: it.defenderMove,
+                    partyPickerTargetSide = PartyLoadTargetSide.NONE
+                )
+            }
+        }
+    }
+
+    override fun onOpenPicker(target: CalcPickerTarget) {
+        _uiState.update { it.copy(activePicker = target) }
+    }
+
+    override fun onDismissPicker() {
+        _uiState.update { it.copy(activePicker = CalcPickerTarget.NONE) }
+    }
+
+    override fun onOpenPartyPicker(asAttacker: Boolean) {
+        _uiState.update {
+            it.copy(
+                partyPickerTargetSide = if (asAttacker) PartyLoadTargetSide.ATTACKER else PartyLoadTargetSide.DEFENDER
+            )
+        }
+    }
+
+    override fun onDismissPartyPicker() {
+        _uiState.update { it.copy(partyPickerTargetSide = PartyLoadTargetSide.NONE) }
+    }
+
+    override fun onSelectFromPartyPicker(item: SavedPokemonUiItem) {
+        val target = _uiState.value.partyPickerTargetSide
+        if (target == PartyLoadTargetSide.NONE) return
+        loadFromSavedPokemon(item, asAttacker = target == PartyLoadTargetSide.ATTACKER)
+    }
+
+    override fun onOpenDetailDialog() {
+        _uiState.update { it.copy(isDetailDialogOpen = true) }
+    }
+
+    override fun onDismissDetailDialog() {
+        _uiState.update { it.copy(isDetailDialogOpen = false) }
+    }
+
+    override fun onOpenTypeEditor(asAttacker: Boolean) {
+        _uiState.update {
+            it.copy(
+                typeEditorTarget = if (asAttacker) TypeEditorTarget.ATTACKER else TypeEditorTarget.DEFENDER
+            )
+        }
+    }
+
+    override fun onDismissTypeEditor() {
+        _uiState.update { it.copy(typeEditorTarget = TypeEditorTarget.NONE) }
+    }
+
+    override fun onSetAttackerCustomTypes(customTypes: List<PokemonType>?) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val normalized = customTypes?.distinct()?.take(2)?.takeIf { it != atk.species.types }
+            cur.copy(attacker = atk.copy(customTypes = normalized))
+        }
+    }
+
+    override fun onSetDefenderCustomTypes(customTypes: List<PokemonType>?) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            val normalized = customTypes?.distinct()?.take(2)?.takeIf { it != def.species.types }
+            cur.copy(defender = def.copy(customTypes = normalized))
+        }
+    }
+
+    override fun onToggleShowBothDefenseStats() {
+        _uiState.update { it.copy(showBothDefenseStats = !it.showBothDefenseStats) }
+    }
+
+    override fun onSelectAttackerSpecies(species: PokemonSpecies) {
+        recordRecentPokemon(species.id)
+        updateAndRecalc { cur ->
+            val quickMoves = resolveQuickMoves(species, cur.allMoves)
+            val nextMove = quickMoves.firstOrNull() ?: cur.selectedMove
+            val defaultPreset = species.spPresets.firstOrNull()
+            val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
+            val nextItem = defaultPreset?.defaultItemId
+            val newAttacker = BattleSide(
+                species = species,
+                nature = defaultPreset?.nature ?: Nature.SERIOUS,
+                spread = defaultPreset?.spread ?: StatSpread(atk = 32, spa = 32),
+                abilityId = nextAbility,
+                abilityActive = nextAbility != null,
+                itemId = nextItem,
+                itemActive = nextItem != null,
+                gimmick = if (species.isMega) {
+                    GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
+                } else {
+                    GimmickState.None
+                }
+            )
+            cur.copy(
+                attacker = newAttacker,
+                attackerQuickMoves = quickMoves,
+                selectedMove = nextMove ?: cur.selectedMove,
+                recentPokemonIds = (listOf(species.id) + cur.recentPokemonIds.filterNot { it == species.id }).take(8)
+            )
+        }
+    }
+
+    override fun onSelectDefenderSpecies(species: PokemonSpecies) {
+        recordRecentPokemon(species.id)
+        updateAndRecalc { cur ->
+            val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
+            val defMove = defQuickMoves.firstOrNull() ?: cur.defenderMove
+            val defaultPreset = species.spPresets.firstOrNull()
+            val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
+            val nextItem = defaultPreset?.defaultItemId
+            val newDefender = BattleSide(
+                species = species,
+                nature = defaultPreset?.nature ?: Nature.SERIOUS,
+                spread = defaultPreset?.spread ?: StatSpread(hp = 32),
+                abilityId = nextAbility,
+                abilityActive = nextAbility != null,
+                itemId = nextItem,
+                itemActive = nextItem != null,
+                gimmick = if (species.isMega) {
+                    GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
+                } else {
+                    GimmickState.None
+                }
+            )
+            cur.copy(
+                defender = newDefender,
+                defenderQuickMoves = defQuickMoves,
+                defenderMove = defMove ?: cur.defenderMove,
+                recentPokemonIds = (listOf(species.id) + cur.recentPokemonIds.filterNot { it == species.id }).take(8)
+            )
+        }
+    }
+
+    override fun onSelectMove(move: MoveData) {
+        viewModelScope.launch {
+            runCatching { userPreferencesRepository.recordRecentMove(move.id) }
+        }
+        updateAndRecalc { cur ->
+            cur.copy(
+                selectedMove = move,
+                field = cur.field.copy(manualHitCount = null)
+            )
+        }
+    }
+
+    override fun onSelectAttackerAbility(ability: AbilityData?) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(attacker = atk.copy(abilityId = ability?.id, abilityActive = ability != null))
+        }
+    }
+
+    override fun onSelectDefenderAbility(ability: AbilityData?) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(defender = def.copy(abilityId = ability?.id, abilityActive = ability != null))
+        }
+    }
+
+    override fun onSelectAttackerItem(item: ItemData?) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(attacker = atk.copy(itemId = item?.id, itemActive = item != null))
+        }
+    }
+
+    override fun onSelectDefenderItem(item: ItemData?) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(defender = def.copy(itemId = item?.id, itemActive = item != null))
+        }
+    }
+
+    override fun onToggleAttackerMega(megaFormId: String?) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(attacker = switchMegaSide(atk, megaFormId, cur.allSpecies))
+        }
+    }
+
+    override fun onToggleDefenderMega(megaFormId: String?) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(defender = switchMegaSide(def, megaFormId, cur.allSpecies))
+        }
+    }
+
+    override fun onAttackerSpChange(stat: StatType, sp: Int) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(attacker = atk.copy(spread = atk.spread.withStat(stat, sp)))
+        }
+    }
+
+    override fun onDefenderSpChange(stat: StatType, sp: Int) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(defender = def.copy(spread = def.spread.withStat(stat, sp)))
+        }
+    }
+
+    override fun onSetAttackerActualStat(stat: StatType, targetActualStat: Int) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val currentSign = atk.nature.modifierFor(stat).toSign()
+            val (nextSp, nextSign) = StatCalculator.resolveSpAndNatureForTargetActualStat(
+                species = atk.species,
+                targetActualStat = targetActualStat,
+                currentNatureSign = currentSign,
+                stat = stat
+            )
+            val nextNature = if (stat == StatType.HP || nextSign == currentSign) {
+                atk.nature
+            } else {
+                resolveNatureForStatSign(
+                    currentNature = atk.nature,
+                    stat = stat,
+                    sign = nextSign,
+                    moveCategory = cur.selectedMove?.category
+                )
+            }
+            cur.copy(
+                attacker = atk.copy(
+                    spread = atk.spread.withStat(stat, nextSp),
+                    nature = nextNature
+                )
+            )
+        }
+    }
+
+    override fun onSetDefenderActualStat(stat: StatType, targetActualStat: Int) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            val currentSign = def.nature.modifierFor(stat).toSign()
+            val (nextSp, nextSign) = StatCalculator.resolveSpAndNatureForTargetActualStat(
+                species = def.species,
+                targetActualStat = targetActualStat,
+                currentNatureSign = currentSign,
+                stat = stat
+            )
+            val nextNature = if (stat == StatType.HP || nextSign == currentSign) {
+                def.nature
+            } else {
+                resolveNatureForStatSign(
+                    currentNature = def.nature,
+                    stat = stat,
+                    sign = nextSign,
+                    moveCategory = cur.selectedMove?.category
+                )
+            }
+            cur.copy(
+                defender = def.copy(
+                    spread = def.spread.withStat(stat, nextSp),
+                    nature = nextNature
+                )
+            )
+        }
+    }
+
+    override fun onStepAttackerActualStat(stat: StatType, delta: Int) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val nextSp = StatCalculator.stepSpForActualStatDelta(
+                species = atk.species,
+                currentSp = atk.spread[stat],
+                nature = atk.nature,
+                stat = stat,
+                delta = delta
+            )
+            cur.copy(attacker = atk.copy(spread = atk.spread.withStat(stat, nextSp)))
+        }
+    }
+
+    override fun onStepDefenderActualStat(stat: StatType, delta: Int) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            val nextSp = StatCalculator.stepSpForActualStatDelta(
+                species = def.species,
+                currentSp = def.spread[stat],
+                nature = def.nature,
+                stat = stat,
+                delta = delta
+            )
+            cur.copy(defender = def.copy(spread = def.spread.withStat(stat, nextSp)))
+        }
+    }
+
+    override fun onAttackerNatureSignChange(stat: StatType, sign: Int) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(
+                attacker = atk.copy(
+                    nature = resolveNatureForStatSign(
+                        currentNature = atk.nature,
+                        stat = stat,
+                        sign = sign,
+                        moveCategory = cur.selectedMove?.category
+                    )
+                )
+            )
+        }
+    }
+
+    override fun onDefenderNatureSignChange(stat: StatType, sign: Int) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(
+                defender = def.copy(
+                    nature = resolveNatureForStatSign(
+                        currentNature = def.nature,
+                        stat = stat,
+                        sign = sign,
+                        moveCategory = cur.selectedMove?.category
+                    )
+                )
+            )
+        }
+    }
+
+    override fun onAttackerStageChange(stat: StatType, stage: Int) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            cur.copy(attacker = atk.copy(stages = atk.stages.withStage(stat, stage)))
+        }
+    }
+
+    override fun onDefenderStageChange(stat: StatType, stage: Int) {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(defender = def.copy(stages = def.stages.withStage(stat, stage)))
+        }
+    }
+
+    override fun onToggleAttackerBurn() {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val next = if (atk.status == StatusCondition.BURN) StatusCondition.NONE else StatusCondition.BURN
+            cur.copy(attacker = atk.copy(status = next))
+        }
+    }
+
+    override fun onToggleAttackerParalyzed() {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val next = if (atk.status == StatusCondition.PARALYSIS) StatusCondition.NONE else StatusCondition.PARALYSIS
+            cur.copy(attacker = atk.copy(status = next))
+        }
+    }
+
+    override fun onToggleDefenderParalyzed() {
+        updateAndRecalc { cur ->
+            val def = cur.defender ?: return@updateAndRecalc cur
+            val next = if (def.status == StatusCondition.PARALYSIS) StatusCondition.NONE else StatusCondition.PARALYSIS
+            cur.copy(defender = def.copy(status = next))
+        }
+    }
+
+    override fun onToggleAttackerTailwind() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    attackerSide = cur.field.attackerSide.copy(tailwind = !cur.field.attackerSide.tailwind)
+                )
+            )
+        }
+    }
+
+    override fun onToggleDefenderTailwind() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    defenderSide = cur.field.defenderSide.copy(tailwind = !cur.field.defenderSide.tailwind)
+                )
+            )
+        }
+    }
+
+    override fun onToggleCriticalHit() {
+        updateAndRecalc { cur -> cur.copy(field = cur.field.copy(isCriticalHit = !cur.field.isCriticalHit)) }
+    }
+
+    override fun onToggleHelpingHand() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    attackerSide = cur.field.attackerSide.copy(helpingHand = !cur.field.attackerSide.helpingHand)
+                )
+            )
+        }
+    }
+
+    override fun onToggleSingleTargetOverride() {
+        updateAndRecalc { cur ->
+            cur.copy(field = cur.field.copy(isSingleTargetOverride = !cur.field.isSingleTargetOverride))
+        }
+    }
+
+    override fun onSetManualHitCount(count: Int?) {
+        updateAndRecalc { cur -> cur.copy(field = cur.field.copy(manualHitCount = count)) }
+    }
+
+    override fun onToggleProtectActive() {
+        updateAndRecalc { cur -> cur.copy(field = cur.field.copy(isProtectActive = !cur.field.isProtectActive)) }
+    }
+
+    override fun onDefenderHpPercentChange(percent: Int) {
+        val clamped = percent.coerceIn(1, 100)
+        updateAndRecalc { cur ->
+            cur.copy(defenderHpInput = cur.defenderHpInput.copy(percent = clamped))
+        }
+    }
+
+    override fun onSelectBattleFormat(format: BattleFormat) {
+        viewModelScope.launch {
+            runCatching { userPreferencesRepository.setBattleFormat(format.name) }
+        }
+        updateAndRecalc { cur ->
+            cur.copy(field = cur.field.copy(format = format))
+        }
+    }
+
+    override fun onSelectWeather(weather: Weather) {
+        updateAndRecalc { cur -> cur.copy(field = cur.field.copy(weather = weather)) }
+    }
+
+    override fun onSelectTerrain(terrain: Terrain) {
+        updateAndRecalc { cur -> cur.copy(field = cur.field.copy(terrain = terrain)) }
+    }
+
+    override fun onToggleReflect() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    defenderSide = cur.field.defenderSide.copy(reflect = !cur.field.defenderSide.reflect)
+                )
+            )
+        }
+    }
+
+    override fun onToggleLightScreen() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    defenderSide = cur.field.defenderSide.copy(lightScreen = !cur.field.defenderSide.lightScreen)
+                )
+            )
+        }
+    }
+
+    override fun onToggleAuroraVeil() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    defenderSide = cur.field.defenderSide.copy(auroraVeil = !cur.field.defenderSide.auroraVeil)
+                )
+            )
+        }
+    }
+
+    override fun onToggleFriendGuard() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    defenderSide = cur.field.defenderSide.copy(friendGuard = !cur.field.defenderSide.friendGuard)
+                )
+            )
+        }
+    }
+
+    override fun onToggleBattery() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    attackerSide = cur.field.attackerSide.copy(battery = !cur.field.attackerSide.battery)
+                )
+            )
+        }
+    }
+
+    override fun onTogglePowerSpot() {
+        updateAndRecalc { cur ->
+            cur.copy(
+                field = cur.field.copy(
+                    attackerSide = cur.field.attackerSide.copy(powerSpot = !cur.field.attackerSide.powerSpot)
+                )
+            )
+        }
+    }
+
+    override fun onSwapSides() {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val def = cur.defender ?: return@updateAndRecalc cur
+            val nextAttackerQuickMoves = cur.defenderQuickMoves.ifEmpty {
+                resolveQuickMoves(def.species, cur.allMoves)
+            }
+            val nextSelectedMove = cur.defenderMove
+                ?: nextAttackerQuickMoves.firstOrNull()
+                ?: cur.selectedMove
+            val nextDefenderQuickMoves = cur.attackerQuickMoves.ifEmpty {
+                resolveQuickMoves(atk.species, cur.allMoves)
+            }
+            val nextDefenderMove = cur.selectedMove
+                ?: nextDefenderQuickMoves.firstOrNull()
+            cur.copy(
+                attacker = def,
+                defender = atk,
+                attackerQuickMoves = nextAttackerQuickMoves,
+                selectedMove = nextSelectedMove,
+                defenderQuickMoves = nextDefenderQuickMoves,
+                defenderMove = nextDefenderMove,
+                field = cur.field.copy(manualHitCount = null)
+            )
+        }
+    }
+
+    override fun onResetModifiers() {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val def = cur.defender ?: return@updateAndRecalc cur
+            cur.copy(
+                attacker = atk.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null),
+                defender = def.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null),
+                field = FieldState(format = cur.field.format),
+                defenderHpInput = DefenderHpInput(percent = 100)
+            )
+        }
+    }
+
+    override fun onAddCurrentToQueue() {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val mv = cur.selectedMove ?: return@updateAndRecalc cur
+            val snapshot = TimelineStep.AttackSnapshot(
+                id = UUID.randomUUID().toString(),
+                enabled = true,
+                labelJa = "${atk.species.nameJa} の ${mv.nameJa}",
+                attacker = atk,
+                move = mv,
+                field = cur.field,
+                hitCountOverride = cur.field.manualHitCount
+            )
+            val list = cur.timelineSteps.toMutableList()
+            val liveIndex = list.indexOfFirst { it.id == LIVE_CURRENT_STEP_ID }
+            if (liveIndex >= 0) {
+                list.add(liveIndex, snapshot)
+            } else {
+                list.add(snapshot)
+            }
+            cur.copy(timelineSteps = list)
+        }
+    }
+
+    override fun onToggleFixedEventInQueue(type: FixedEventType) {
+        updateAndRecalc { cur ->
+            val nextSteps = if (type.isSingleInstanceEvent()) {
+                val exists = cur.timelineSteps.any { it is TimelineStep.FixedEvent && it.eventType == type }
+                if (exists) {
+                    cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent && it.eventType == type }
+                } else {
+                    val event = TimelineStep.FixedEvent(
+                        id = UUID.randomUUID().toString(),
+                        enabled = true,
+                        labelJa = type.labelJa,
+                        eventType = type
+                    )
+                    if (type == FixedEventType.STEALTH_ROCK) {
+                        listOf(event) + cur.timelineSteps
+                    } else {
+                        cur.timelineSteps + event
+                    }
+                }
+            } else {
+                // Repeatable per-turn / multi-trigger event: append 1 instance per tap
+                cur.timelineSteps + TimelineStep.FixedEvent(
+                    id = UUID.randomUUID().toString(),
+                    enabled = true,
+                    labelJa = type.labelJa,
+                    eventType = type
+                )
+            }
+            cur.copy(timelineSteps = nextSteps)
+        }
+    }
+
+    override fun onOpenTimelineSheet() {
+        _uiState.update { it.copy(isTimelineSheetOpen = true) }
+    }
+
+    override fun onDismissTimelineSheet() {
+        _uiState.update { it.copy(isTimelineSheetOpen = false) }
+    }
+
+    override fun onMoveTimelineStep(fromIndex: Int, toIndex: Int) {
+        updateAndRecalc { cur ->
+            val list = cur.timelineSteps.toMutableList()
+            if (fromIndex !in list.indices || toIndex !in list.indices) return@updateAndRecalc cur
+            val moved = list.removeAt(fromIndex)
+            list.add(toIndex, moved)
+            cur.copy(timelineSteps = list)
+        }
+    }
+
+    override fun onToggleTimelineStep(stepId: String, enabled: Boolean) {
+        updateAndRecalc { cur ->
+            val updated = cur.timelineSteps.map { step ->
+                if (step.id != stepId) step
+                else when (step) {
+                    is TimelineStep.AttackSnapshot -> step.copy(enabled = enabled)
+                    is TimelineStep.FixedEvent -> step.copy(enabled = enabled)
+                }
+            }
+            cur.copy(timelineSteps = updated)
+        }
+    }
+
+    override fun onRemoveTimelineStep(stepId: String) {
+        updateAndRecalc { cur ->
+            cur.copy(timelineSteps = cur.timelineSteps.filterNot { it.id == stepId })
+        }
+    }
+
+    override fun onClearTimeline() {
+        updateAndRecalc { cur ->
+            cur.copy(timelineSteps = emptyList(), timelineResult = null)
+        }
+    }
+
+    override fun onSaveCurrentResult() {
+        val cur = _uiState.value
+        val atk = cur.attacker ?: return
+        val def = cur.defender ?: return
+        val mv = cur.selectedMove ?: return
+        val res = cur.damageResult ?: return
+        val entity = CalcShareFormatter.buildSingleSavedEntity(
+            attacker = atk,
+            defender = def,
+            move = mv,
+            field = cur.field,
+            defenderHpPercent = cur.defenderHpInput.percent,
+            result = res,
+            allAbilities = cur.allAbilities,
+            allItems = cur.allItems
+        )
+        viewModelScope.launch {
+            calcHistoryRepository.saveResult(entity)
+            _uiState.update { it.copy(recentlySaved = true) }
+            delay(1800L)
+            _uiState.update { it.copy(recentlySaved = false) }
+        }
+    }
+
+    override fun onSaveTimelineResult() {
+        val cur = _uiState.value
+        val atk = cur.attacker ?: return
+        val def = cur.defender ?: return
+        val mv = cur.selectedMove ?: return
+        val tlResult = cur.timelineResult ?: return
+        if (cur.timelineSteps.isEmpty()) return
+        val entity = CalcShareFormatter.buildTimelineSavedEntity(
+            fallbackAttacker = atk,
+            defender = def,
+            fallbackMove = mv,
+            field = cur.field,
+            defenderHpPercent = cur.defenderHpInput.percent,
+            steps = cur.timelineSteps,
+            result = tlResult
+        )
+        viewModelScope.launch {
+            calcHistoryRepository.saveResult(entity)
+        }
+    }
+
+    override fun buildCurrentShareText(): String? {
+        val cur = _uiState.value
+        val atk = cur.attacker ?: return null
+        val def = cur.defender ?: return null
+        val mv = cur.selectedMove ?: return null
+        val res = cur.damageResult ?: return null
+        return CalcShareFormatter.buildSingleShareText(
+            attacker = atk,
+            defender = def,
+            move = mv,
+            field = cur.field,
+            defenderHpPercent = cur.defenderHpInput.percent,
+            result = res,
+            allAbilities = cur.allAbilities,
+            allItems = cur.allItems
+        )
+    }
+
+    override fun buildTimelineShareText(): String? {
+        val cur = _uiState.value
+        val def = cur.defender ?: return null
+        val tlResult = cur.timelineResult ?: return null
+        if (cur.timelineSteps.isEmpty()) return null
+        return CalcShareFormatter.buildTimelineShareText(
+            defender = def,
+            steps = cur.timelineSteps,
+            defenderHpPercent = cur.defenderHpInput.percent,
+            result = tlResult
+        )
+    }
+
+    private fun updateAndRecalc(transform: (CalcUiState) -> CalcUiState) {
+        _uiState.update { cur -> recalculate(transform(cur)) }
+    }
+
+    private fun buildLiveStep(
+        attacker: BattleSide,
+        move: MoveData,
+        field: FieldState,
+        enabled: Boolean
+    ): TimelineStep.AttackSnapshot = TimelineStep.AttackSnapshot(
+        id = LIVE_CURRENT_STEP_ID,
+        enabled = enabled,
+        labelJa = "${attacker.species.nameJa} の ${move.nameJa}",
+        attacker = attacker,
+        move = move,
+        field = field,
+        hitCountOverride = field.manualHitCount
+    )
+
+    private fun recalculate(state: CalcUiState): CalcUiState {
+        val atk = state.attacker ?: return state
+        val def = state.defender ?: return state
+        val mv = state.selectedMove ?: return state
+
+        val (normalResult, critResult) = DamageCalculator.calculateWithCrit(
+            attacker = atk,
+            defender = def,
+            move = mv,
+            field = state.field,
+            defenderHpInput = state.defenderHpInput
+        )
+        val syncedSteps = if (state.timelineSteps.isEmpty()) {
+            listOf(buildLiveStep(atk, mv, state.field, enabled = true))
+        } else {
+            state.timelineSteps.map { step ->
+                if (step.id == LIVE_CURRENT_STEP_ID) {
+                    buildLiveStep(atk, mv, state.field, enabled = step.enabled)
+                } else {
+                    step
+                }
+            }
+        }
+        val timelineResult = TimelineSimulator.simulate(
+            defender = def,
+            steps = syncedSteps,
+            defenderHpInput = state.defenderHpInput
+        )
+        return state.copy(
+            timelineSteps = syncedSteps,
+            damageResult = normalResult,
+            critDamageResult = critResult,
+            timelineResult = timelineResult
+        )
+    }
+
+    private fun switchMegaSide(
+        side: BattleSide,
+        megaFormId: String?,
+        allSpecies: List<PokemonSpecies>
+    ): BattleSide {
+        if (megaFormId == null) {
+            val baseSpecies = allSpecies.firstOrNull { it.id == side.species.baseSpeciesId } ?: return side
+            val nextAbility = baseSpecies.abilityIds.firstOrNull()
+            return side.copy(
+                species = baseSpecies,
+                abilityId = nextAbility,
+                abilityActive = nextAbility != null,
+                itemId = null,
+                itemActive = false,
+                gimmick = GimmickState.None,
+                customTypes = null
+            )
+        }
+        val link = side.species.megaForms.firstOrNull { it.megaPokemonId == megaFormId }
+        val megaSpecies = allSpecies.firstOrNull { it.id == megaFormId } ?: return side
+        val nextAbility = megaSpecies.abilityIds.firstOrNull()
+        val nextItem = link?.requiredItemId ?: side.itemId
+        return side.copy(
+            species = megaSpecies,
+            abilityId = nextAbility,
+            abilityActive = nextAbility != null,
+            itemId = nextItem,
+            itemActive = nextItem != null,
+            gimmick = GimmickState.MegaEvolved(
+                megaPokemonId = megaSpecies.id,
+                megaStoneItemId = link?.requiredItemId.orEmpty()
+            ),
+            customTypes = null
+        )
+    }
+
+    private fun resolveQuickMoves(species: PokemonSpecies, allMoves: List<MoveData>): List<MoveData> {
+        val byId = allMoves.associateBy { it.id }
+        val sig = species.signatureMoveIds.mapNotNull { byId[it] }.filter { it.category != MoveCategory.STATUS }
+        if (sig.isNotEmpty()) return sig.take(4)
+        return allMoves.filter { it.type in species.types && it.category != MoveCategory.STATUS }
+            .sortedByDescending { it.basePower }
+            .take(4)
+    }
+
+    private fun resolveNatureForStatSign(
+        currentNature: Nature,
+        stat: StatType,
+        sign: Int,
+        moveCategory: MoveCategory?
+    ): Nature {
+        if (stat == StatType.HP) return currentNature
+        return when {
+            sign == 0 -> {
+                if (currentNature.boosted != stat && currentNature.lowered != stat) {
+                    currentNature
+                } else {
+                    Nature.SERIOUS
+                }
+            }
+            sign > 0 -> {
+                if (currentNature.boosted == stat) return currentNature
+                val preservedLowered = currentNature.lowered?.takeIf { it != stat }
+                if (preservedLowered != null) {
+                    Nature.entries.firstOrNull { it.boosted == stat && it.lowered == preservedLowered }
+                        ?: Nature.forBoostedStat(stat)
+                } else if (stat == StatType.SPE) {
+                    if (moveCategory == MoveCategory.PHYSICAL) Nature.JOLLY else Nature.TIMID
+                } else {
+                    Nature.forBoostedStat(stat)
+                }
+            }
+            else -> {
+                if (currentNature.lowered == stat) return currentNature
+                val preservedBoosted = currentNature.boosted?.takeIf { it != stat }
+                if (preservedBoosted != null) {
+                    Nature.entries.firstOrNull { it.boosted == preservedBoosted && it.lowered == stat }
+                        ?: defaultLoweredNature(stat, moveCategory)
+                } else {
+                    defaultLoweredNature(stat, moveCategory)
+                }
+            }
+        }
+    }
+
+    private fun defaultLoweredNature(stat: StatType, moveCategory: MoveCategory?): Nature = when (stat) {
+        StatType.ATK -> Nature.BOLD
+        StatType.DEF -> Nature.LONELY
+        StatType.SPA -> Nature.ADAMANT
+        StatType.SPD -> Nature.NAUGHTY
+        StatType.SPE -> if (moveCategory == MoveCategory.SPECIAL) Nature.QUIET else Nature.BRAVE
+        StatType.HP -> Nature.SERIOUS
+    }
+
+    private fun NatureModifier.toSign(): Int = when (this) {
+        NatureModifier.UP -> 1
+        NatureModifier.NEUTRAL -> 0
+        NatureModifier.DOWN -> -1
+    }
+
+    private fun recordRecentPokemon(speciesId: String) {
+        viewModelScope.launch {
+            runCatching { userPreferencesRepository.recordRecentPokemon(speciesId) }
+        }
+    }
+
+    class Factory(
+        private val userPreferencesRepository: UserPreferencesRepository,
+        private val masterDataRepository: MasterDataRepository,
+        private val calcHistoryRepository: CalcHistoryRepository,
+        private val localPartyRepository: LocalPartyRepository
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return CalcViewModel(
+                userPreferencesRepository = userPreferencesRepository,
+                masterDataRepository = masterDataRepository,
+                calcHistoryRepository = calcHistoryRepository,
+                localPartyRepository = localPartyRepository
+            ) as T
+        }
+    }
+}

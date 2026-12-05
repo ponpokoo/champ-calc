@@ -1,0 +1,43 @@
+# Gradle & Android build outputs
+.gradle/
+/build/
+app/build/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+bin/
+gen/
+out/
+
+# Local machine configuration & signing secrets
+local.properties
+*.keystore
+*.jks
+
+# Android Studio / IntelliJ personal files
+*.iml
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/tasks.xml
+/.idea/shelf/
+/.idea/deploymentTargetSelector.xml
+/.idea/misc.xml
+
+# Packages & compiled artifacts
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

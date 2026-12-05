@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Expressive starburst outer badge -->
+    <path
+        android:fillColor="#DCE1FF"
+        android:pathData="M54,24 L61.5,34.5 L74.5,33.5 L73.5,46.5 L84,54 L73.5,61.5 L74.5,74.5 L61.5,73.5 L54,84 L46.5,73.5 L33.5,74.5 L34.5,61.5 L24,54 L34.5,46.5 L33.5,33.5 L46.5,34.5 Z" />
+    <!-- Inner battle ring -->
+    <path
+        android:fillColor="#3555C8"
+        android:pathData="M54,36 A18,18 0 1,1 53.99,36 Z" />
+    <!-- Electric coral lightning/calc bar -->
+    <path
+        android:fillColor="#FFB1C4"
+        android:pathData="M56.5,40 L45,55.5 L53,55.5 L51.5,68 L63,52.5 L55,52.5 Z" />
+</vector>

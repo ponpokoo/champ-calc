@@ -1,0 +1,264 @@
+package com.pokechamp.calc.ui.navigation
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pokechamp.calc.R
+import com.pokechamp.calc.data.local.CalcHistoryRepository
+import com.pokechamp.calc.data.local.LocalPartyRepository
+import com.pokechamp.calc.data.local.ThemeMode
+import com.pokechamp.calc.data.local.UserPreferences
+import com.pokechamp.calc.data.local.UserPreferencesRepository
+import com.pokechamp.calc.data.master.MasterDataRepository
+import com.pokechamp.calc.ui.calc.CalcScreen
+import com.pokechamp.calc.ui.calc.CalcViewModel
+import com.pokechamp.calc.ui.history.CalcHistoryScreen
+import com.pokechamp.calc.ui.history.CalcHistoryViewModel
+import com.pokechamp.calc.ui.party.PartyScreen
+import com.pokechamp.calc.ui.party.PartyViewModel
+import com.pokechamp.calc.ui.theme.AppThemeMode
+import com.pokechamp.calc.ui.theme.ChampionsCalcTheme
+import com.pokechamp.calc.ui.theme.ExpressiveMotion
+
+enum class AppDestination(
+    val labelJa: String,
+    @DrawableRes val iconRes: Int
+) {
+    CALC("ダメージ計算", R.drawable.ic_calculate),
+    HISTORY("計算履歴", R.drawable.ic_history),
+    PARTY("パーティ", R.drawable.ic_groups)
+}
+
+/**
+ * Root Composable entry point for MainActivity.
+ * Features a sleek Material 3 Expressive Floating 3-Tab Bottom Pill Navigation
+ * (ダメージ計算 / 計算履歴 / パーティ) shared cleanly across all screens with zero ads.
+ */
+@Composable
+fun PokeChampAppRoot(
+    localPartyRepository: LocalPartyRepository,
+    userPreferencesRepository: UserPreferencesRepository,
+    masterDataRepository: MasterDataRepository,
+    calcHistoryRepository: CalcHistoryRepository,
+    modifier: Modifier = Modifier
+) {
+    val prefs by userPreferencesRepository.preferences.collectAsState(initial = UserPreferences())
+    val themeMode = when (prefs.themeMode) {
+        ThemeMode.SYSTEM -> AppThemeMode.SYSTEM
+        ThemeMode.LIGHT -> AppThemeMode.LIGHT
+        ThemeMode.DARK -> AppThemeMode.DARK
+    }
+
+    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.CALC) }
+
+    BackHandler(enabled = currentDestination != AppDestination.CALC) {
+        currentDestination = AppDestination.CALC
+    }
+
+    val calcViewModel: CalcViewModel = viewModel(
+        factory = CalcViewModel.Factory(
+            userPreferencesRepository = userPreferencesRepository,
+            masterDataRepository = masterDataRepository,
+            calcHistoryRepository = calcHistoryRepository,
+            localPartyRepository = localPartyRepository
+        )
+    )
+
+    val partyViewModel: PartyViewModel = viewModel(
+        factory = PartyViewModel.Factory(
+            localPartyRepository = localPartyRepository,
+            masterDataRepository = masterDataRepository,
+            onRequestLoadToCalc = { savedItem, asAttacker ->
+                calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
+                currentDestination = AppDestination.CALC
+            }
+        )
+    )
+
+    val historyViewModel: CalcHistoryViewModel = viewModel(
+        factory = CalcHistoryViewModel.Factory(
+            calcHistoryRepository = calcHistoryRepository,
+            masterDataRepository = masterDataRepository
+        )
+    )
+
+    val calcState by calcViewModel.uiState.collectAsState()
+    val partyState by partyViewModel.uiState.collectAsState()
+    val historyState by historyViewModel.uiState.collectAsState()
+
+    ChampionsCalcTheme(
+        themeMode = themeMode,
+        dynamicColor = prefs.dynamicColor
+    ) {
+        Surface(
+            modifier = modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    AnimatedContent(
+                        targetState = currentDestination,
+                        transitionSpec = {
+                            fadeIn(ExpressiveMotion.fastEffects()) togetherWith
+                                fadeOut(ExpressiveMotion.fastEffects())
+                        },
+                        label = "appDestinationTransition"
+                    ) { dest ->
+                        when (dest) {
+                            AppDestination.CALC -> CalcScreen(
+                                state = calcState,
+                                callbacks = calcViewModel
+                            )
+
+                            AppDestination.HISTORY -> CalcHistoryScreen(
+                                state = historyState,
+                                onBackToCalc = { currentDestination = AppDestination.CALC },
+                                onTogglePin = historyViewModel::togglePinned,
+                                onDeleteItem = historyViewModel::deleteResult,
+                                onClearAll = historyViewModel::clearAll,
+                                onBuildShareAllText = historyViewModel::buildShareAllText
+                            )
+
+                            AppDestination.PARTY -> PartyScreen(
+                                state = partyState,
+                                callbacks = partyViewModel,
+                                onBackToCalc = { currentDestination = AppDestination.CALC }
+                            )
+                        }
+                    }
+                }
+
+                // Shared M3 Expressive Floating 3-Tab Bottom Navigation Pill
+                FloatingThreeTabNavBar(
+                    current = currentDestination,
+                    onSelect = { currentDestination = it }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingThreeTabNavBar(
+    current: AppDestination,
+    onSelect: (AppDestination) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 4.dp,
+            shadowElevation = 4.dp,
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppDestination.entries.forEach { dest ->
+                    val selected = dest == current
+                    val bgColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        animationSpec = ExpressiveMotion.fastEffects(),
+                        label = "navPillBg"
+                    )
+                    val fgColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = ExpressiveMotion.fastEffects(),
+                        label = "navPillFg"
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .clickable { onSelect(dest) },
+                        shape = CircleShape,
+                        color = bgColor,
+                        contentColor = fgColor
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(dest.iconRes),
+                                contentDescription = dest.labelJa,
+                                tint = fgColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = dest.labelJa,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = fgColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

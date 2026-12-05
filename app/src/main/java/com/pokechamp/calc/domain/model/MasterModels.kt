@@ -1,0 +1,220 @@
+package com.pokechamp.calc.domain.model
+
+enum class FormType {
+    BASE,
+    REGIONAL,
+    MEGA,
+    MEGA_Z,
+    BATTLE_FORM
+}
+
+data class MegaFormLink(
+    val megaPokemonId: String,
+    val requiredItemId: String,
+    val labelJa: String
+)
+
+data class SpPreset(
+    val id: String,
+    val labelJa: String,
+    val nature: Nature,
+    val spread: StatSpread,
+    val defaultAbilityId: String? = null,
+    val defaultItemId: String? = null,
+    val format: BattleFormat? = null
+)
+
+sealed interface GimmickState {
+    data object None : GimmickState
+
+    data class MegaEvolved(
+        val megaPokemonId: String,
+        val megaStoneItemId: String
+    ) : GimmickState
+
+    /** Future extension hook for Terastallization regulations. */
+    data class Terastallized(
+        val teraType: PokemonType,
+        val isStellar: Boolean = false
+    ) : GimmickState
+}
+
+data class PokemonSpecies(
+    val id: String,
+    val dexNumber: Int,
+    val baseSpeciesId: String,
+    val formType: FormType = FormType.BASE,
+    val nameJa: String,
+    val nameEn: String,
+    val types: List<PokemonType>,
+    val baseStats: BaseStats,
+    val weightKg: Double,
+    val abilityIds: List<String>,
+    val canUseEviolite: Boolean = false,
+    val fixedMaxHp: Int? = null,
+    val megaForms: List<MegaFormLink> = emptyList(),
+    val unlockedInReg: String = "M-A",
+    val legalInCurrentReg: Boolean = true,
+    val metaRankSingle: Int? = null,
+    val metaRankDouble: Int? = null,
+    val signatureMoveIds: List<String> = emptyList(),
+    val removedMoveIds: List<String> = emptyList(),
+    val spPresets: List<SpPreset> = emptyList(),
+    val searchKeys: List<String> = emptyList()
+) {
+    init {
+        require(types.isNotEmpty() && types.size <= 2) {
+            "PokemonSpecies $id must have 1 or 2 types, got ${types.size}"
+        }
+    }
+
+    val primaryType: PokemonType get() = types[0]
+    val secondaryType: PokemonType? get() = types.getOrNull(1)
+    val isMega: Boolean get() = formType == FormType.MEGA || formType == FormType.MEGA_Z
+}
+
+enum class MoveCategory(val labelJa: String) {
+    PHYSICAL("物理"),
+    SPECIAL("特殊"),
+    STATUS("変化")
+}
+
+enum class MoveTarget {
+    SINGLE,
+    ALL_ADJACENT_FOES,
+    ALL_ADJACENT,
+    SELF
+}
+
+enum class MoveHitRule {
+    SINGLE,
+    VARIABLE_2_TO_5,
+    FIXED_MULTI,
+    TRIPLE_AXEL_SCALING
+}
+
+enum class MoveSpecialRule {
+    NONE,
+    FOUL_PLAY,
+    BODY_PRESS,
+    PSYSHOCK,
+    WEIGHT_TARGET,
+    WEIGHT_RATIO,
+    GYRO_BALL,
+    ELECTRO_BALL,
+    HP_HALVING,
+    FIXED_LEVEL,
+    FACADE,
+    KNOCK_OFF,
+    ALWAYS_CRIT,
+    IGNORE_DEF_STAGES,
+    HP_SCALING_USER,
+    STORED_POWER,
+    GROUND_HALF_IN_GF,
+    WEATHER_BALL,
+    TERRAIN_PULSE,
+    RISING_VOLTAGE
+}
+
+data class MoveFlags(
+    val isContact: Boolean = false,
+    val isSlicing: Boolean = false,
+    val isPunch: Boolean = false,
+    val isBite: Boolean = false,
+    val isPulse: Boolean = false,
+    val isSound: Boolean = false,
+    val isRecoil: Boolean = false,
+    val hasSecondaryEffect: Boolean = false,
+    val bypassesProtect: Boolean = false
+)
+
+data class MoveData(
+    val id: String,
+    val nameJa: String,
+    val nameEn: String,
+    val type: PokemonType,
+    val category: MoveCategory,
+    val basePower: Int,
+    val accuracy: Int? = 100,
+    val target: MoveTarget = MoveTarget.SINGLE,
+    val priority: Int = 0,
+    val hitRule: MoveHitRule = MoveHitRule.SINGLE,
+    val fixedHitCount: Int? = null,
+    val specialRule: MoveSpecialRule = MoveSpecialRule.NONE,
+    val flags: MoveFlags = MoveFlags(),
+    val championsNoteJa: String? = null,
+    val searchKeys: List<String> = emptyList()
+) {
+    val isSpread: Boolean
+        get() = target == MoveTarget.ALL_ADJACENT_FOES || target == MoveTarget.ALL_ADJACENT
+
+    val isSpeedDependent: Boolean
+        get() = specialRule == MoveSpecialRule.GYRO_BALL || specialRule == MoveSpecialRule.ELECTRO_BALL
+}
+
+enum class AbilityEffectPhase {
+    NONE,
+    BASE_POWER,
+    ATK_STAT,
+    DEF_STAT,
+    FINAL_DAMAGE,
+    STAB,
+    SPEED,
+    RUIN_AURA,
+    TYPE_IMMUNITY,
+    MULTI_HIT,
+    TIMELINE_SURVIVAL
+}
+
+data class AbilityData(
+    val id: String,
+    val nameJa: String,
+    val nameEn: String,
+    val introducedInChampions: Boolean = false,
+    val phase: AbilityEffectPhase = AbilityEffectPhase.NONE,
+    val mod4096: Int? = null,
+    val ignoredByMoldBreaker: Boolean = false,
+    val requiresManualToggle: Boolean = false,
+    val defaultToggleState: Boolean = false,
+    val shortDescJa: String = "",
+    val searchKeys: List<String> = emptyList()
+)
+
+enum class ItemCategory {
+    POWER_BOOST,
+    STAT_BOOST,
+    SURVIVAL_BERRY,
+    TYPE_RESIST_BERRY,
+    FIXED_EVENT,
+    UTILITY,
+    MEGA_STONE
+}
+
+enum class TimelineTriggerType {
+    ON_HIT_BELOW_HALF,
+    ON_FULL_HP_LETHAL,
+    TURN_END_HEAL,
+    ON_CONTACT_RECOIL,
+    ON_ATTACK_RECOIL
+}
+
+data class ItemTimelineEffect(
+    val trigger: TimelineTriggerType,
+    val numerator: Int,
+    val denominator: Int
+)
+
+data class ItemData(
+    val id: String,
+    val nameJa: String,
+    val nameEn: String,
+    val category: ItemCategory,
+    val unlockedInReg: String = "M-A",
+    val isRemovable: Boolean = true,
+    val mod4096: Int? = null,
+    val targetType: PokemonType? = null,
+    val megaTargetFormId: String? = null,
+    val timelineEffect: ItemTimelineEffect? = null,
+    val shortDescJa: String = "",
+    val searchKeys: List<String> = emptyList()
+)

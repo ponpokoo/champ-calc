@@ -1,0 +1,469 @@
+package com.pokechamp.calc.domain
+
+import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.DamageCalculator
+import com.pokechamp.calc.domain.engine.Math4096
+import com.pokechamp.calc.domain.model.BaseStats
+import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderHpInput
+import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.MoveCategory
+import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.MoveFlags
+import com.pokechamp.calc.domain.model.MoveHitRule
+import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.MoveTarget
+import com.pokechamp.calc.domain.model.Nature
+import com.pokechamp.calc.domain.model.PokemonSpecies
+import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.RuinAbilitiesState
+import com.pokechamp.calc.domain.model.SideConditions
+import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatStages
+import com.pokechamp.calc.domain.model.StatusCondition
+import com.pokechamp.calc.domain.model.Weather
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DamageCalculatorTest {
+
+    private val garchomp = PokemonSpecies(
+        id = "garchomp", dexNumber = 445, baseSpeciesId = "garchomp",
+        nameJa = "ガブリアス", nameEn = "Garchomp",
+        types = listOf(PokemonType.DRAGON, PokemonType.GROUND),
+        baseStats = BaseStats(108, 130, 95, 80, 85, 102),
+        weightKg = 95.0, abilityIds = listOf("rough_skin")
+    )
+
+    private val megaLucarioZ = PokemonSpecies(
+        id = "lucario_mega_z", dexNumber = 448, baseSpeciesId = "lucario",
+        nameJa = "メガルカリオZ", nameEn = "Mega Lucario Z",
+        types = listOf(PokemonType.FIGHTING, PokemonType.STEEL),
+        baseStats = BaseStats(70, 100, 70, 164, 70, 151),
+        weightKg = 57.5, abilityIds = listOf(BattleIds.AURA_GUARD)
+    )
+
+    private val megaExcadrill = PokemonSpecies(
+        id = "excadrill_mega", dexNumber = 530, baseSpeciesId = "excadrill",
+        nameJa = "メガドリュウズ", nameEn = "Mega Excadrill",
+        types = listOf(PokemonType.GROUND, PokemonType.STEEL),
+        baseStats = BaseStats(110, 165, 100, 65, 65, 103),
+        weightKg = 40.4, abilityIds = listOf(BattleIds.PIERCING_DRILL)
+    )
+
+    private val megaHeatran = PokemonSpecies(
+        id = "heatran_mega", dexNumber = 485, baseSpeciesId = "heatran",
+        nameJa = "メガヒードラン", nameEn = "Mega Heatran",
+        types = listOf(PokemonType.FIRE, PokemonType.STEEL),
+        baseStats = BaseStats(91, 120, 106, 175, 141, 67),
+        weightKg = 570.0, abilityIds = listOf("water_compaction")
+    )
+
+    private val porygon2 = PokemonSpecies(
+        id = "porygon2", dexNumber = 233, baseSpeciesId = "porygon2",
+        nameJa = "ポリゴン2", nameEn = "Porygon2",
+        types = listOf(PokemonType.NORMAL),
+        baseStats = BaseStats(85, 80, 90, 105, 95, 60),
+        weightKg = 32.5, abilityIds = listOf("trace"),
+        canUseEviolite = true
+    )
+
+    private val dragonite = PokemonSpecies(
+        id = "dragonite", dexNumber = 149, baseSpeciesId = "dragonite",
+        nameJa = "カイリュー", nameEn = "Dragonite",
+        types = listOf(PokemonType.DRAGON, PokemonType.FLYING),
+        baseStats = BaseStats(91, 134, 95, 100, 100, 80),
+        weightKg = 210.0, abilityIds = listOf(BattleIds.MULTISCALE)
+    )
+
+    private val earthquake = MoveData(
+        id = "earthquake", nameJa = "じしん", nameEn = "Earthquake",
+        type = PokemonType.GROUND, category = MoveCategory.PHYSICAL, basePower = 100,
+        target = MoveTarget.ALL_ADJACENT, specialRule = MoveSpecialRule.GROUND_HALF_IN_GF
+    )
+
+    private val closeCombat = MoveData(
+        id = "close_combat", nameJa = "インファイト", nameEn = "Close Combat",
+        type = PokemonType.FIGHTING, category = MoveCategory.PHYSICAL, basePower = 120,
+        flags = MoveFlags(isContact = true)
+    )
+
+    private val ironHead = MoveData(
+        id = "iron_head", nameJa = "アイアンヘッド", nameEn = "Iron Head",
+        type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 80,
+        flags = MoveFlags(isContact = true, hasSecondaryEffect = true)
+    )
+
+    @Test
+    fun math4096_distinguishesChainModHalfUpFromPokeRoundHalfDown() {
+        // Remainder == 2048 (exact 0.5):
+        // pokeRound(1, 2048): (1 * 2048 + 2047) >> 12 = 4095 >> 12 = 0 (rounds DOWN!)
+        assertEquals(0, Math4096.pokeRound(1, 2048))
+        // pokeRound(1, 2049): (1 * 2049 + 2047) >> 12 = 4096 >> 12 = 1 (rounds UP!)
+        assertEquals(1, Math4096.pokeRound(1, 2049))
+        // pokeRound(5, 6144): 5 * 1.5 = 7.5 -> exact 0.5 rounds DOWN to 7!
+        assertEquals(7, Math4096.pokeRound(5, 6144))
+
+        // chainMod(1, 2048): (1 * 2048 + 2048) >> 12 = 4096 >> 12 = 1 (rounds UP!)
+        assertEquals(1, Math4096.chainMod(1, 2048))
+        // chainMod(5324, 2048) = (5324 * 2048 + 2048) >> 12 = 2662
+        assertEquals(2662, Math4096.chainMod(5324, 2048))
+    }
+
+    @Test
+    fun handVerifiedExact16Rolls_garchompEarthquakeVsPorygon2() {
+        // Attacker: Garchomp A32 Adamant -> raw = 130+32+20 = 182 -> 182*11/10 = 200
+        // Defender: Porygon2 H32 B32 Bold -> HP = 85+32+75 = 192, B = (90+32+20)*11/10 = 156
+        // Move: Earthquake (BP 100, Ground, STAB 1.5x = 6144, 1x vs Normal)
+        // Step 4: baseDamage = (((22 * 100 * 200) / 156) / 50) + 2
+        //   22*100*200 = 440000; 440000 / 156 = 2820; 2820 / 50 = 56; 56 + 2 = 58
+        // Step 9-10 for r = 85: (58 * 85) / 100 = 49; pokeRound(49, 6144) = (49*6144+2047)>>12 = 73 (49*1.5=73.5 -> 73!)
+        // Step 9-10 for r = 100: (58 * 100) / 100 = 58; pokeRound(58, 6144) = 87
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.BOLD, StatSpread(hp = 32, def = 32))
+        val result = DamageCalculator.calculate(atk, def, earthquake)
+
+        assertEquals(192, result.defenderMaxHp)
+        assertEquals(73, result.rolls[0])
+        assertEquals(87, result.rolls[15])
+        assertEquals(73, result.minDamage)
+        assertEquals(87, result.maxDamage)
+        assertEquals(3, result.hitsToKoMin)
+        assertEquals(3, result.hitsToKoMax)
+    }
+
+    @Test
+    fun doublesModifiers_spreadScreensHelpingHandFriendGuardRuin() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+
+        val singlesRes = DamageCalculator.calculate(atk, def, earthquake, FieldState(format = BattleFormat.SINGLES))
+        val doublesSpreadRes = DamageCalculator.calculate(atk, def, earthquake, FieldState(format = BattleFormat.DOUBLES))
+        val doublesSingleOverrideRes = DamageCalculator.calculate(
+            atk, def, earthquake,
+            FieldState(format = BattleFormat.DOUBLES, isSingleTargetOverride = true)
+        )
+
+        // Spread reduces damage to ~0.75x; single-target override restores full 1.0x
+        assertTrue(doublesSpreadRes.isSpreadApplied)
+        assertTrue(doublesSpreadRes.maxDamage < singlesRes.maxDamage)
+        assertFalse(doublesSingleOverrideRes.isSpreadApplied)
+        assertEquals(singlesRes.maxDamage, doublesSingleOverrideRes.maxDamage)
+
+        // Reflect: Singles (2048 = 0.5x) reduces MORE than Doubles (2732 = 2/3x)
+        val singlesReflect = DamageCalculator.calculate(
+            atk, def, ironHead,
+            FieldState(format = BattleFormat.SINGLES, defenderSide = SideConditions(reflect = true))
+        )
+        val doublesReflect = DamageCalculator.calculate(
+            atk, def, ironHead,
+            FieldState(format = BattleFormat.DOUBLES, defenderSide = SideConditions(reflect = true))
+        )
+        assertTrue(singlesReflect.maxDamage < doublesReflect.maxDamage)
+
+        // Helping Hand (1.5x) boosts; Friend Guard (0.75x) reduces; Tablets of Ruin (0.75x A) reduces
+        val hh = DamageCalculator.calculate(
+            atk, def, ironHead,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(helpingHand = true))
+        )
+        val fg = DamageCalculator.calculate(
+            atk, def, ironHead,
+            FieldState(format = BattleFormat.DOUBLES, defenderSide = SideConditions(friendGuard = true))
+        )
+        val ruin = DamageCalculator.calculate(
+            atk, def, ironHead,
+            FieldState(format = BattleFormat.DOUBLES, ruinAbilities = RuinAbilitiesState(tabletsOfRuin = true))
+        )
+        val baseline = DamageCalculator.calculate(atk, def, ironHead, FieldState(format = BattleFormat.DOUBLES))
+        assertTrue(hh.maxDamage > baseline.maxDamage)
+        assertTrue(fg.maxDamage < baseline.maxDamage)
+        assertTrue(ruin.maxDamage < baseline.maxDamage)
+    }
+
+    @Test
+    fun championsNewAbilities_auraGuardAndPiercingDrill() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val lucarioZ = BattleSide(megaLucarioZ, Nature.SERIOUS, StatSpread(hp = 32))
+        val lucarioNoAbility = lucarioZ.copy(abilityActive = false)
+
+        // はどうのぼうご (Aura Guard) halves contact move (Close Combat), does NOT halve non-contact (Earthquake)
+        val ccWithAuraGuard = DamageCalculator.calculate(atk, lucarioZ, closeCombat)
+        val ccWithoutAuraGuard = DamageCalculator.calculate(atk, lucarioNoAbility, closeCombat)
+        assertTrue(ccWithAuraGuard.maxDamage <= (ccWithoutAuraGuard.maxDamage / 2) + 1)
+
+        val eqWithAuraGuard = DamageCalculator.calculate(atk, lucarioZ, earthquake)
+        val eqWithoutAuraGuard = DamageCalculator.calculate(atk, lucarioNoAbility, earthquake)
+        assertEquals(eqWithoutAuraGuard.maxDamage, eqWithAuraGuard.maxDamage)
+
+        // Mold Breaker bypasses Aura Guard
+        val mbCc = DamageCalculator.calculate(atk.copy(abilityId = BattleIds.MOLD_BREAKER), lucarioZ, closeCombat)
+        assertEquals(ccWithoutAuraGuard.maxDamage, mbCc.maxDamage)
+
+        // かんつうドリル (Piercing Drill) deals 0.25x contact damage through Protect; normal attacker deals 0
+        val excadrill = BattleSide(megaExcadrill, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+        val protectField = FieldState(isProtectActive = true)
+
+        val normalBlocked = DamageCalculator.calculate(atk, def, ironHead, protectField)
+        assertEquals(0, normalBlocked.maxDamage)
+
+        val drillFull = DamageCalculator.calculate(excadrill, def, ironHead, FieldState(isProtectActive = false))
+        val drillProtect = DamageCalculator.calculate(excadrill, def, ironHead, protectField)
+        assertTrue(drillProtect.maxDamage > 0)
+        assertTrue(drillProtect.maxDamage <= (drillFull.maxDamage / 4) + 1)
+    }
+
+    @Test
+    fun specialMoves_foulPlayBodyPressPsyshockWeightSpeedKnockOffRuination() {
+        // 1. Foul Play: uses defender's Atk & Atk stage, NOT attacker's Atk, but uses attacker's Choice Band
+        val foulPlay = MoveData(
+            id = "foul_play", nameJa = "イカサマ", nameEn = "Foul Play",
+            type = PokemonType.DARK, category = MoveCategory.PHYSICAL, basePower = 95,
+            specialRule = MoveSpecialRule.FOUL_PLAY, flags = MoveFlags(isContact = true)
+        )
+        val weakAtk = BattleSide(porygon2, Nature.MODEST, StatSpread(atk = 0))
+        val strongAtk = BattleSide(porygon2, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val fp1 = DamageCalculator.calculate(weakAtk, def, foulPlay)
+        val fp2 = DamageCalculator.calculate(strongAtk, def, foulPlay)
+        assertEquals(fp1.maxDamage, fp2.maxDamage)
+        val fpDefBoosted = DamageCalculator.calculate(weakAtk, def.copy(stages = StatStages(atk = 2)), foulPlay)
+        assertTrue(fpDefBoosted.maxDamage > fp1.maxDamage)
+        val fpBanded = DamageCalculator.calculate(weakAtk.copy(itemId = BattleIds.CHOICE_BAND), def, foulPlay)
+        assertTrue(fpBanded.maxDamage > fp1.maxDamage)
+
+        // 2. Body Press: uses attacker's Def & Def stage; Choice Band does NOT apply; Burn DOES apply
+        val bodyPress = MoveData(
+            id = "body_press", nameJa = "ボディプレス", nameEn = "Body Press",
+            type = PokemonType.FIGHTING, category = MoveCategory.PHYSICAL, basePower = 80,
+            specialRule = MoveSpecialRule.BODY_PRESS, flags = MoveFlags(isContact = true)
+        )
+        val bpAtk = BattleSide(porygon2, Nature.BOLD, StatSpread(def = 32))
+        val bpBase = DamageCalculator.calculate(bpAtk, def, bodyPress)
+        val bpBanded = DamageCalculator.calculate(bpAtk.copy(itemId = BattleIds.CHOICE_BAND), def, bodyPress)
+        val bpBurned = DamageCalculator.calculate(bpAtk.copy(status = StatusCondition.BURN), def, bodyPress)
+        assertEquals(bpBase.maxDamage, bpBanded.maxDamage)
+        assertTrue(bpBurned.maxDamage < bpBase.maxDamage)
+
+        // 3. Psyshock: targets defender's Def (so Reflect reduces, Assault Vest does NOT)
+        val psyshock = MoveData(
+            id = "psyshock", nameJa = "サイコショック", nameEn = "Psyshock",
+            type = PokemonType.PSYCHIC, category = MoveCategory.SPECIAL, basePower = 80,
+            specialRule = MoveSpecialRule.PSYSHOCK
+        )
+        val spaAtk = BattleSide(megaHeatran, Nature.MODEST, StatSpread(spa = 32))
+        val psyBase = DamageCalculator.calculate(spaAtk, def, psyshock)
+        val psyAV = DamageCalculator.calculate(spaAtk, def.copy(itemId = BattleIds.ASSAULT_VEST), psyshock)
+        val psyReflect = DamageCalculator.calculate(spaAtk, def, psyshock, FieldState(defenderSide = SideConditions(reflect = true)))
+        assertEquals(psyBase.maxDamage, psyAV.maxDamage)
+        assertTrue(psyReflect.maxDamage < psyBase.maxDamage)
+
+        // 4. Weight moves: Low Kick vs Mega Heatran (570kg -> 120 BP) vs Porygon2 (32.5kg -> 60 BP)
+        val lowKick = MoveData(
+            id = "low_kick", nameJa = "けたぐり", nameEn = "Low Kick",
+            type = PokemonType.FIGHTING, category = MoveCategory.PHYSICAL, basePower = 0,
+            specialRule = MoveSpecialRule.WEIGHT_TARGET, flags = MoveFlags(isContact = true)
+        )
+        assertEquals(120, DamageCalculator.calculate(bpAtk, BattleSide(megaHeatran), lowKick).finalMovePower)
+        assertEquals(60, DamageCalculator.calculate(bpAtk, BattleSide(porygon2), lowKick).finalMovePower)
+
+        // Heavy Slam: Mega Heatran (570kg) vs Porygon2 (32.5kg) -> ratio > 5 -> 120 BP
+        val heavySlam = MoveData(
+            id = "heavy_slam", nameJa = "ヘビーボンバー", nameEn = "Heavy Slam",
+            type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 0,
+            specialRule = MoveSpecialRule.WEIGHT_RATIO, flags = MoveFlags(isContact = true)
+        )
+        assertEquals(120, DamageCalculator.calculate(BattleSide(megaHeatran), BattleSide(porygon2), heavySlam).finalMovePower)
+
+        // 5. Gyro Ball & Electro Ball populate speedDetail
+        val gyroBall = MoveData(
+            id = "gyro_ball", nameJa = "ジャイロボール", nameEn = "Gyro Ball",
+            type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 0,
+            specialRule = MoveSpecialRule.GYRO_BALL, flags = MoveFlags(isContact = true)
+        )
+        val gyroRes = DamageCalculator.calculate(
+            BattleSide(porygon2, Nature.BRAVE, StatSpread.ZERO),
+            BattleSide(megaLucarioZ, Nature.TIMID, StatSpread(spe = 32)),
+            gyroBall
+        )
+        assertNotNull(gyroRes.speedDetail)
+        assertTrue(gyroRes.finalMovePower >= 60)
+
+        // 6. Knock Off: 1.5x vs Life Orb, NO 1.5x vs Mega Stone (heatranite)
+        val knockOff = MoveData(
+            id = "knock_off", nameJa = "はたきおとす", nameEn = "Knock Off",
+            type = PokemonType.DARK, category = MoveCategory.PHYSICAL, basePower = 65,
+            specialRule = MoveSpecialRule.KNOCK_OFF, flags = MoveFlags(isContact = true)
+        )
+        val koNoItem = DamageCalculator.calculate(BattleSide(garchomp), BattleSide(megaHeatran, itemId = null), knockOff)
+        val koMegaStone = DamageCalculator.calculate(BattleSide(garchomp), BattleSide(megaHeatran, itemId = "heatranite"), knockOff)
+        val koLifeOrb = DamageCalculator.calculate(BattleSide(garchomp), BattleSide(megaHeatran, itemId = BattleIds.LIFE_ORB), knockOff)
+        assertEquals(65, koNoItem.finalMovePower)
+        assertEquals(65, koMegaStone.finalMovePower)
+        assertEquals(97, koLifeOrb.finalMovePower) // pokeRound(65, 6144) = 97
+
+        // 7. Ruination (HP-halving) ignores Reflect & Multiscale
+        val ruination = MoveData(
+            id = "ruination", nameJa = "カタストロフィ", nameEn = "Ruination",
+            type = PokemonType.DARK, category = MoveCategory.SPECIAL, basePower = 0,
+            specialRule = MoveSpecialRule.HP_HALVING
+        )
+        val dnite = BattleSide(dragonite, Nature.SERIOUS, StatSpread(hp = 32)) // HP = 91+32+75 = 198
+        val ruinRes = DamageCalculator.calculate(
+            BattleSide(garchomp), dnite, ruination,
+            FieldState(defenderSide = SideConditions(lightScreen = true))
+        )
+        assertEquals(99, ruinRes.minDamage)
+        assertEquals(99, ruinRes.maxDamage)
+    }
+
+    @Test
+    fun evioliteLifeOrbResistBerryAndHpBoundaryDivergence() {
+        // Eviolite reduces damage on Porygon2
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val p2 = BattleSide(porygon2, Nature.BOLD, StatSpread(hp = 32, def = 32))
+        val noEvio = DamageCalculator.calculate(atk, p2, earthquake)
+        val withEvio = DamageCalculator.calculate(atk, p2.copy(itemId = BattleIds.EVIOLITE), earthquake)
+        assertTrue(withEvio.maxDamage < noEvio.maxDamage)
+
+        // Life Orb boosts (~1.3x = 5324); Shuca Berry halves super-effective Ground vs Heatran
+        val loEq = DamageCalculator.calculate(atk.copy(itemId = BattleIds.LIFE_ORB), p2, earthquake)
+        assertTrue(loEq.maxDamage > noEvio.maxDamage)
+
+        val heatran = BattleSide(megaHeatran, Nature.SERIOUS, StatSpread(hp = 32))
+        val noBerry = DamageCalculator.calculate(atk, heatran, earthquake)
+        val shuca = DamageCalculator.calculate(atk, heatran.copy(itemId = "shuca_berry"), earthquake)
+        assertTrue(shuca.maxDamage <= (noBerry.maxDamage / 2) + 1)
+
+        // Boundary divergence test:
+        // Garchomp EQ vs Porygon2 deals 73..87 damage (maxHp = 192).
+        // At 45% of 192: ceil(45*192/100)=87, ceil(46*192/100)-1=88 -> HP range [87, 88].
+        // Wait: 87 is max roll (1/16 KO at HP=87), 88 is 0/16 KO -> DIVERGENCE!
+        val divRes = DamageCalculator.calculate(
+            atk, p2, earthquake,
+            defenderHpInput = DefenderHpInput(percent = 45)
+        )
+        assertEquals(87, divRes.defenderStartHpRange.minHp)
+        assertEquals(88, divRes.defenderStartHpRange.maxHp)
+        assertTrue(divRes.hasHpBoundaryDivergence)
+        assertEquals(0.0, divRes.singleTurnKoProbability, 1e-12)
+        assertEquals(1.0 / 16.0, divRes.singleTurnKoProbabilityOptimistic, 1e-12)
+    }
+
+    @Test
+    fun technicianAndSkillLinkMultiHit() {
+        val bulletSeed = MoveData(
+            id = "bullet_seed", nameJa = "タネマシンガン", nameEn = "Bullet Seed",
+            type = PokemonType.GRASS, category = MoveCategory.PHYSICAL, basePower = 25,
+            hitRule = MoveHitRule.VARIABLE_2_TO_5
+        )
+        val techAtk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32), abilityId = BattleIds.TECHNICIAN)
+        val skillLinkAtk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32), abilityId = BattleIds.SKILL_LINK)
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+
+        val techRes = DamageCalculator.calculate(techAtk, def, bulletSeed)
+        // Technician boosts 25 -> pokeRound(25, 6144) = 37
+        assertEquals(37, techRes.finalMovePower)
+        // Variable 2..5 hits -> minDamage = 2 * rolls[0], maxDamage = 5 * rolls[15]
+        assertEquals(techRes.rolls[0] * 2, techRes.minDamage)
+        assertEquals(techRes.rolls[15] * 5, techRes.maxDamage)
+
+        val slRes = DamageCalculator.calculate(skillLinkAtk, def, bulletSeed)
+        assertEquals(25, slRes.finalMovePower)
+        // Skill Link always 5 hits -> minDamage = 5 * rolls[0]
+        assertEquals(slRes.rolls[0] * 5, slRes.minDamage)
+        assertEquals(slRes.rolls[15] * 5, slRes.maxDamage)
+    }
+
+    @Test
+    fun calculateWithCrit_ignoresReflectAndUnfavorableStages_andProducesTraceLines() {
+        val atk = BattleSide(
+            species = garchomp,
+            nature = Nature.ADAMANT,
+            spread = StatSpread(atk = 32),
+            stages = StatStages(atk = -2)
+        )
+        val def = BattleSide(
+            species = porygon2,
+            nature = Nature.BOLD,
+            spread = StatSpread(hp = 32, def = 32),
+            stages = StatStages(def = 2)
+        )
+        val field = FieldState(
+            format = BattleFormat.SINGLES,
+            defenderSide = SideConditions(reflect = true)
+        )
+
+        val (normal, crit) = DamageCalculator.calculateWithCrit(atk, def, earthquake, field)
+
+        assertFalse(normal.isCritApplied)
+        assertTrue(crit.isCritApplied)
+        // Crit ignores Reflect (0.5x), Atk -2 (0.5x), Def +2 (2.0x), AND applies 1.5x crit boost
+        assertTrue("Expected crit damage (${crit.minDamage}) >> normal (${normal.maxDamage})", crit.minDamage > normal.maxDamage * 3)
+
+        // Verify traceLines populated with expected Japanese sections and details
+        assertTrue(normal.traceLines.isNotEmpty())
+        assertTrue(crit.traceLines.isNotEmpty())
+        assertTrue(normal.traceLines.any { it.isSectionHeader && it.tagJa == "攻撃" })
+        assertTrue(normal.traceLines.any { it.isSectionHeader && it.tagJa == "防御" })
+        assertTrue(normal.traceLines.any { it.isSectionHeader && it.tagJa == "技の威力" })
+        assertTrue(normal.traceLines.any { it.isSectionHeader && it.tagJa == "ダメージ" })
+        assertTrue(normal.traceLines.any { it.isSectionHeader && it.tagJa == "ダメージ結果" })
+        assertTrue(normal.traceLines.any { it.detailJa.contains("16乱数") })
+        assertTrue(crit.traceLines.any { it.detailJa.contains("急所で不利ランク無視") })
+        assertTrue(crit.traceLines.any { it.detailJa.contains("急所で有利ランク無視") })
+        assertTrue(crit.traceLines.any { it.detailJa.contains("急所補正") })
+
+        // Battle Armor prevents crit even in calculateWithCrit
+        val armoredDef = def.copy(abilityId = BattleIds.BATTLE_ARMOR)
+        val (armNormal, armCrit) = DamageCalculator.calculateWithCrit(atk, armoredDef, earthquake, field)
+        assertFalse(armCrit.isCritApplied)
+        assertEquals(armNormal.maxDamage, armCrit.maxDamage)
+    }
+
+    @Test
+    fun customTypes_supportsTypeChangeAndTypelessForStabAndEffectiveness() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(megaHeatran, Nature.SERIOUS, StatSpread(hp = 32))
+
+        // Normal Garchomp EQ vs Fire/Steel Mega Heatran: STAB (1.5x) + 4x Super Effective
+        val normalRes = DamageCalculator.calculate(atk, def, earthquake)
+        assertEquals(16, normalRes.typeEffectivenessQuarter)
+
+        // Change defender to pure WATER: EQ becomes 1x neutral (4)
+        val waterDef = def.copy(customTypes = listOf(PokemonType.WATER))
+        val vsWaterRes = DamageCalculator.calculate(atk, waterDef, earthquake)
+        assertEquals(4, vsWaterRes.typeEffectivenessQuarter)
+        assertTrue(vsWaterRes.maxDamage < normalRes.minDamage)
+
+        // Change defender to FLYING: EQ becomes 0x immune
+        val flyingDef = def.copy(customTypes = listOf(PokemonType.FLYING))
+        val vsFlyingRes = DamageCalculator.calculate(atk, flyingDef, earthquake)
+        assertEquals(0, vsFlyingRes.typeEffectivenessQuarter)
+        assertEquals(0, vsFlyingRes.maxDamage)
+
+        // Change defender to typeless (emptyList): 1x neutral (4)
+        val typelessDef = def.copy(customTypes = emptyList())
+        val vsTypelessDef = DamageCalculator.calculate(atk, typelessDef, earthquake)
+        assertEquals(4, vsTypelessDef.typeEffectivenessQuarter)
+        assertEquals(vsWaterRes.maxDamage, vsTypelessDef.maxDamage)
+
+        // Change attacker to typeless (emptyList): loses Ground STAB (1.5x -> 1.0x)
+        val typelessAtk = atk.copy(customTypes = emptyList())
+        val noStabRes = DamageCalculator.calculate(typelessAtk, typelessDef, earthquake)
+        assertTrue(noStabRes.maxDamage < vsTypelessDef.minDamage)
+
+        // Change attacker to WATER using a Water move -> gains STAB!
+        val scald = MoveData(
+            id = "scald", nameJa = "ねっとう", nameEn = "Scald",
+            type = PokemonType.WATER, category = MoveCategory.SPECIAL, basePower = 80
+        )
+        val nonStabWater = DamageCalculator.calculate(atk, typelessDef, scald)
+        val stabWater = DamageCalculator.calculate(atk.copy(customTypes = listOf(PokemonType.WATER)), typelessDef, scald)
+        assertTrue(stabWater.minDamage > nonStabWater.maxDamage)
+    }
+}
