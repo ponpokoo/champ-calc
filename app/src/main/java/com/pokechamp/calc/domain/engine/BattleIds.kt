@@ -78,6 +78,8 @@ object BattleIds {
     const val GUTS = "guts"
     const val FLARE_BOOST = "flare_boost"
     const val TOXIC_BOOST = "toxic_boost"
+    const val SUPREME_OVERLORD = "supreme_overlord"
+    const val COMATOSE = "comatose"
     const val OVERGROW = "overgrow"
     const val BLAZE = "blaze"
     const val TORRENT = "torrent"

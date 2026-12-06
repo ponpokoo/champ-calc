@@ -2,6 +2,7 @@ package com.pokechamp.calc.data.local
 
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
@@ -115,7 +116,15 @@ class CalcHistorySnapshotCodecTest {
             isCriticalHit = true,
             isSingleTargetOverride = true,
             metronomeCount = 3,
-            manualHitCount = 2
+            manualHitCount = 2,
+            powerConditions = BattlePowerConditions(
+                targetHasStatusForMove = true,
+                attackerCurrentHp = 23,
+                previousMoveFailed = true,
+                hitsTakenSinceEntry = 3,
+                alliedFaintCount = 4,
+                alliedFaintCountOnEntry = 2
+            )
         )
         val hpInput = DefenderHpInput(percent = 80, boundaryMode = HpBoundaryMode.OPTIMISTIC_MIN)
         val fixedEvents = setOf(FixedEventType.STEALTH_ROCK, FixedEventType.SITRUS_BERRY)

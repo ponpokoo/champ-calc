@@ -1,6 +1,7 @@
 package com.pokechamp.calc.data.local
 
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
@@ -85,6 +86,54 @@ data class RuinAbilitiesSnapshot(
 )
 
 @Serializable
+data class BattlePowerConditionsSnapshot(
+    val targetHasStatusForMove: Boolean = false,
+    val targetIsPoisonedForMove: Boolean = false,
+    val attackerCurrentHp: Int? = null,
+    val previousMoveFailed: Boolean = false,
+    val attackerDamagedByTargetThisTurn: Boolean = false,
+    val targetDamagedThisTurn: Boolean = false,
+    val targetAlreadyMoved: Boolean = false,
+    val attackerStatsLoweredThisTurn: Boolean = false,
+    val isChainedRound: Boolean = false,
+    val hitsTakenSinceEntry: Int = 0,
+    val alliedFaintCount: Int = 0,
+    val alliedFaintCountOnEntry: Int = 0
+) {
+    fun toDomain() = BattlePowerConditions(
+        targetHasStatusForMove = targetHasStatusForMove,
+        targetIsPoisonedForMove = targetIsPoisonedForMove,
+        attackerCurrentHp = attackerCurrentHp?.takeIf { it > 0 },
+        previousMoveFailed = previousMoveFailed,
+        attackerDamagedByTargetThisTurn = attackerDamagedByTargetThisTurn,
+        targetDamagedThisTurn = targetDamagedThisTurn,
+        targetAlreadyMoved = targetAlreadyMoved,
+        attackerStatsLoweredThisTurn = attackerStatsLoweredThisTurn,
+        isChainedRound = isChainedRound,
+        hitsTakenSinceEntry = hitsTakenSinceEntry.coerceAtLeast(0),
+        alliedFaintCount = alliedFaintCount.coerceAtLeast(0),
+        alliedFaintCountOnEntry = alliedFaintCountOnEntry.coerceAtLeast(0)
+    )
+
+    companion object {
+        fun fromDomain(s: BattlePowerConditions) = BattlePowerConditionsSnapshot(
+            targetHasStatusForMove = s.targetHasStatusForMove,
+            targetIsPoisonedForMove = s.targetIsPoisonedForMove,
+            attackerCurrentHp = s.attackerCurrentHp,
+            previousMoveFailed = s.previousMoveFailed,
+            attackerDamagedByTargetThisTurn = s.attackerDamagedByTargetThisTurn,
+            targetDamagedThisTurn = s.targetDamagedThisTurn,
+            targetAlreadyMoved = s.targetAlreadyMoved,
+            attackerStatsLoweredThisTurn = s.attackerStatsLoweredThisTurn,
+            isChainedRound = s.isChainedRound,
+            hitsTakenSinceEntry = s.hitsTakenSinceEntry,
+            alliedFaintCount = s.alliedFaintCount,
+            alliedFaintCountOnEntry = s.alliedFaintCountOnEntry
+        )
+    }
+}
+
+@Serializable
 data class FieldStateSnapshot(
     val formatName: String = BattleFormat.SINGLES.name,
     val weatherName: String = Weather.NONE.name,
@@ -101,7 +150,8 @@ data class FieldStateSnapshot(
     val isProtectActive: Boolean = false,
     val isChargeActive: Boolean = false,
     val metronomeCount: Int = 0,
-    val manualHitCount: Int? = null
+    val manualHitCount: Int? = null,
+    val powerConditions: BattlePowerConditionsSnapshot = BattlePowerConditionsSnapshot()
 )
 
 @Serializable
@@ -396,7 +446,8 @@ object CalcHistorySnapshotCodec {
             isProtectActive = field.isProtectActive,
             isChargeActive = field.isChargeActive,
             metronomeCount = field.metronomeCount,
-            manualHitCount = field.manualHitCount
+            manualHitCount = field.manualHitCount,
+            powerConditions = BattlePowerConditionsSnapshot.fromDomain(field.powerConditions)
         )
 
     private fun toFieldState(s: FieldStateSnapshot): FieldState =
@@ -421,7 +472,8 @@ object CalcHistorySnapshotCodec {
             isProtectActive = s.isProtectActive,
             isChargeActive = s.isChargeActive,
             metronomeCount = s.metronomeCount.coerceIn(0, 5),
-            manualHitCount = s.manualHitCount
+            manualHitCount = s.manualHitCount,
+            powerConditions = s.powerConditions.toDomain()
         )
 
     private fun toTimelineStepSnapshot(step: TimelineStep): TimelineStepSnapshot = when (step) {

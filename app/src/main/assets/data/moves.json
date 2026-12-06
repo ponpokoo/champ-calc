@@ -125,6 +125,7 @@
       "basePower": 75,
       "accuracy": 100,
       "target": "SINGLE",
+      "specialRule": "PREVIOUS_MOVE_FAILED_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -2911,6 +2912,7 @@
       "basePower": 50,
       "accuracy": 100,
       "target": "SINGLE",
+      "specialRule": "RAGE_FIST",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -3405,6 +3407,7 @@
       "basePower": 80,
       "accuracy": 100,
       "target": "SINGLE",
+      "specialRule": "EXPANDING_FORCE",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -3876,9 +3879,10 @@
       ],
       "type": "FLYING",
       "category": "PHYSICAL",
-      "basePower": 110,
+      "basePower": 55,
       "accuracy": 100,
       "target": "SINGLE",
+      "specialRule": "ACROBATICS",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -4913,7 +4917,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "CHAINED_ROUND",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -5336,7 +5340,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_POISON_DOUBLE",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -6224,7 +6228,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "PREVIOUS_MOVE_FAILED_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -6338,7 +6342,7 @@
       "target": "SINGLE",
       "priority": -4,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "DAMAGED_BY_TARGET_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -6423,7 +6427,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "LOW_HP_SCALING_USER",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -6876,7 +6880,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_DAMAGED_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -7189,7 +7193,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_ALREADY_MOVED_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -7700,7 +7704,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "USER_STATS_LOWERED_DOUBLE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -8352,7 +8356,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "LOW_HP_SCALING_USER",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -9033,7 +9037,7 @@
       "target": "ALL_ADJACENT",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "MISTY_EXPLOSION",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -9429,7 +9433,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_STATUS_DOUBLE",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -11512,7 +11516,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_STATUS_DOUBLE",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -12083,7 +12087,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "TARGET_POISON_DOUBLE",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -14188,7 +14192,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "LAST_RESPECTS",
       "flags": {
         "isContact": false,
         "isSlicing": false,

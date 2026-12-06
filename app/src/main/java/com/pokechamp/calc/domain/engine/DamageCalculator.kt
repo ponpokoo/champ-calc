@@ -30,6 +30,8 @@ import kotlin.math.roundToInt
  * Exact Step 0-14 4096-scale Pokémon Champions damage calculation engine.
  */
 object DamageCalculator {
+    private val supremeOverlordModifiers = intArrayOf(4096, 4506, 4915, 5325, 5734, 6144)
+
 
     private val ZERO_ROLLS = IntArray(16)
 
@@ -694,8 +696,10 @@ object DamageCalculator {
         var baseDamage = rawBaseDamage
 
         // Step 5: Doubles spread modifier (0.75x = 3072)
+        val isTerrainSpread = move.specialRule == MoveSpecialRule.EXPANDING_FORCE &&
+            field.terrain == Terrain.PSYCHIC && attackerGrounded
         val isSpreadApplied = field.format == BattleFormat.DOUBLES &&
-            move.isSpread && !field.isSingleTargetOverride
+            (move.isSpread || isTerrainSpread) && !field.isSingleTargetOverride
         if (isSpreadApplied) {
             baseDamage = Math4096.pokeRound(baseDamage, Math4096.MOD_THREE_QUARTERS)
         }
@@ -1074,6 +1078,11 @@ object DamageCalculator {
     ): Pair<Int, SpeedCalculationDetail?> {
         if (overrideBasePower != null) return overrideBasePower to null
 
+        val conditions = field.powerConditions
+        fun doubledIf(condition: Boolean) = (if (condition) move.basePower * 2 else move.basePower) to null
+        fun attackerHp() = conditions.attackerCurrentHp?.coerceAtMost(attackerMaxHp)
+            ?: HpPercentRangeCalculator.hpRangeForPercent(attacker.currentHpPercent, attackerMaxHp).maxHp
+
         return when (move.specialRule) {
             MoveSpecialRule.WEIGHT_TARGET -> {
                 val wDef = effectiveWeightKg(defender, ignoreAbility = moldBreaker)
@@ -1104,11 +1113,31 @@ object DamageCalculator {
                 (if (boosted) move.basePower * 2 else move.basePower) to null
             }
             MoveSpecialRule.HP_SCALING_USER -> {
-                val curHp = HpPercentRangeCalculator.hpRangeForPercent(
-                    attacker.currentHpPercent, attackerMaxHp
-                ).maxHp
-                maxOf(1, (150 * curHp) / attackerMaxHp) to null
+                maxOf(1, (move.basePower * attackerHp()) / attackerMaxHp) to null
             }
+            MoveSpecialRule.LOW_HP_SCALING_USER -> {
+                val ratio = 48 * attackerHp() / attackerMaxHp
+                when {
+                    ratio < 2 -> 200
+                    ratio < 5 -> 150
+                    ratio < 10 -> 100
+                    ratio < 17 -> 80
+                    ratio < 33 -> 40
+                    else -> 20
+                } to null
+            }
+            MoveSpecialRule.TARGET_STATUS_DOUBLE -> doubledIf(
+                defender.status != StatusCondition.NONE ||
+                    (defender.abilityActive && defender.abilityId == BattleIds.COMATOSE) ||
+                    conditions.targetHasStatusForMove
+            )
+            MoveSpecialRule.PREVIOUS_MOVE_FAILED_DOUBLE -> doubledIf(conditions.previousMoveFailed)
+            MoveSpecialRule.DAMAGED_BY_TARGET_DOUBLE -> doubledIf(conditions.attackerDamagedByTargetThisTurn)
+            MoveSpecialRule.TARGET_DAMAGED_DOUBLE -> doubledIf(conditions.targetDamagedThisTurn)
+            MoveSpecialRule.TARGET_ALREADY_MOVED_DOUBLE -> doubledIf(conditions.targetAlreadyMoved)
+            MoveSpecialRule.CHAINED_ROUND -> doubledIf(conditions.isChainedRound)
+            MoveSpecialRule.RAGE_FIST -> (50 + 50 * conditions.hitsTakenSinceEntry.coerceAtMost(6)) to null
+            MoveSpecialRule.LAST_RESPECTS -> (50 + 50 * conditions.alliedFaintCount.coerceAtMost(100)) to null
             MoveSpecialRule.HP_SCALING_TARGET -> {
                 val base = if (move.basePower > 0) move.basePower else 100
                 maxOf(1, (base * referenceDefenderCurrentHp) / maxOf(1, defenderMaxHp)) to null
@@ -1196,6 +1225,10 @@ object DamageCalculator {
                 BattleIds.ANALYTIC -> if (attacker.isAbilityBoosted) {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
                 }
+                BattleIds.SUPREME_OVERLORD -> {
+                    val fainted = field.powerConditions.alliedFaintCountOnEntry.coerceAtMost(5)
+                    powerMod = Math4096.chainMod(powerMod, supremeOverlordModifiers[fainted])
+                }
                 BattleIds.FLARE_BOOST -> if (move.category == MoveCategory.SPECIAL && attacker.status == StatusCondition.BURN) {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
                 }
@@ -1258,6 +1291,26 @@ object DamageCalculator {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
                 }
             }
+        }
+
+        // These effects modify power in the modifier chain, not the raw power.
+        when (move.specialRule) {
+            MoveSpecialRule.TARGET_POISON_DOUBLE -> if (
+                defender.status == StatusCondition.POISON || defender.status == StatusCondition.BADLY_POISONED ||
+                field.powerConditions.targetIsPoisonedForMove
+            ) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_2_0)
+            }
+            MoveSpecialRule.USER_STATS_LOWERED_DOUBLE -> if (field.powerConditions.attackerStatsLoweredThisTurn) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_2_0)
+            }
+            MoveSpecialRule.EXPANDING_FORCE -> if (field.terrain == Terrain.PSYCHIC && attackerGrounded) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
+            }
+            MoveSpecialRule.MISTY_EXPLOSION -> if (field.terrain == Terrain.MISTY && attackerGrounded) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
+            }
+            else -> Unit
         }
 
         // Grav Apple 1.5x power boost under Gravity

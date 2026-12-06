@@ -55,6 +55,30 @@ data class RuinAbilitiesState(
     val beadsOfRuin: Boolean = false
 )
 
+/**
+ * Facts supplied for a what-if calculation, not inferred from earlier timeline entries.
+ * Status overrides below affect only the selected move's power.
+ */
+data class BattlePowerConditions(
+    val targetHasStatusForMove: Boolean = false,
+    val targetIsPoisonedForMove: Boolean = false,
+    val attackerCurrentHp: Int? = null,
+    val previousMoveFailed: Boolean = false,
+    val attackerDamagedByTargetThisTurn: Boolean = false,
+    val targetDamagedThisTurn: Boolean = false,
+    val targetAlreadyMoved: Boolean = false,
+    val attackerStatsLoweredThisTurn: Boolean = false,
+    val isChainedRound: Boolean = false,
+    val hitsTakenSinceEntry: Int = 0,
+    val alliedFaintCount: Int = 0,
+    val alliedFaintCountOnEntry: Int = 0
+) {
+    init {
+        require(attackerCurrentHp == null || attackerCurrentHp > 0)
+        require(hitsTakenSinceEntry >= 0 && alliedFaintCount >= 0 && alliedFaintCountOnEntry >= 0)
+    }
+}
+
 data class FieldState(
     val format: BattleFormat = BattleFormat.SINGLES,
     val weather: Weather = Weather.NONE,
@@ -71,7 +95,8 @@ data class FieldState(
     val isProtectActive: Boolean = false,
     val isChargeActive: Boolean = false,
     val metronomeCount: Int = 0,
-    val manualHitCount: Int? = null
+    val manualHitCount: Int? = null,
+    val powerConditions: BattlePowerConditions = BattlePowerConditions()
 ) {
     init {
         require(metronomeCount in 0..5) { "metronomeCount must be in 0..5, was $metronomeCount" }
