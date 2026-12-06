@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -90,6 +91,7 @@ import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ContextualSpeedPanel
 import com.pokechamp.calc.ui.components.ContextualSpeedState
 import com.pokechamp.calc.ui.components.DefenderHpGauge
@@ -183,6 +185,7 @@ interface CalcScreenCallbacks {
     fun onSwapSides()
     fun onResetModifiers()
     fun onAddCurrentToQueue(): Boolean
+    fun onToggleSingleFixedEvent(type: FixedEventType)
     fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean = false)
     fun onOpenTimelineSheet()
     fun onDismissTimelineSheet()
@@ -297,7 +300,7 @@ fun CalcScreen(
                 field = state.field,
                 defenderHpPercent = state.defenderHpInput.percent,
                 damageResult = state.damageResult,
-                timelineSteps = state.timelineSteps,
+                singleFixedEvents = state.singleFixedEvents,
                 showBothDefenseStats = state.showBothDefenseStats,
                 allSpecies = state.allSpecies,
                 allAbilities = state.allAbilities,
@@ -323,6 +326,7 @@ fun CalcScreen(
             defender = defender,
             move = move,
             result = state.damageResult,
+            singleFixedSummary = state.singleFixedSummary,
             timelineSteps = state.timelineSteps,
             timelineResult = state.timelineResult,
             onOpenDetailDialog = callbacks::onOpenDetailDialog,
@@ -350,6 +354,7 @@ fun CalcScreen(
             move = move,
             result = state.damageResult,
             critResult = state.critDamageResult,
+            singleFixedSummary = state.singleFixedSummary,
             activeConditionTags = activeConditionTags,
             allAbilities = state.allAbilities,
             allItems = state.allItems,
@@ -991,7 +996,7 @@ private fun DefenseSectionCard(
     field: FieldState,
     defenderHpPercent: Int,
     damageResult: DamageResult?,
-    timelineSteps: List<TimelineStep>,
+    singleFixedEvents: Set<FixedEventType>,
     showBothDefenseStats: Boolean,
     allSpecies: List<PokemonSpecies>,
     allAbilities: List<AbilityData>,
@@ -1011,11 +1016,6 @@ private fun DefenseSectionCard(
     val item = allItems.firstOrNull { it.id == defender.itemId }
     val itemName = item?.nameJa ?: "なし"
     val wallLabel = if (field.format == BattleFormat.DOUBLES) "2/3" else "1/2"
-    val fixedCounts = remember(timelineSteps) {
-        timelineSteps.filterIsInstance<TimelineStep.FixedEvent>()
-            .groupingBy { it.eventType }
-            .eachCount()
-    }
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -1276,16 +1276,11 @@ private fun DefenseSectionCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         DAMAGE_QUICK_FIXED_EVENTS.take(6).forEach { chip ->
-                            val count = fixedCounts[chip.type] ?: 0
-                            val active = count > 0
+                            val active = chip.type in singleFixedEvents
                             val chipTone = semantics.fixedDamageEvent
                             val spriteItemId = fixedEventItemId(chip.type)
                             val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-                            val chipLabel = when {
-                                count > 1 -> "${chip.shortLabel} ×$count"
-                                active -> "✓ ${chip.shortLabel}"
-                                else -> chip.shortLabel
-                            }
+                            val chipLabel = if (active) "✓ ${chip.shortLabel}" else chip.shortLabel
                             Surface(
                                 shape = shape,
                                 color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1299,7 +1294,7 @@ private fun DefenseSectionCard(
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
+                                        callbacks.onToggleSingleFixedEvent(chip.type)
                                     }
                             ) {
                                 Row(
@@ -1338,16 +1333,11 @@ private fun DefenseSectionCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
-                            val count = fixedCounts[chip.type] ?: 0
-                            val active = count > 0
+                            val active = chip.type in singleFixedEvents
                             val chipTone = semantics.recoveryEvent
                             val spriteItemId = fixedEventItemId(chip.type)
                             val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-                            val chipLabel = when {
-                                count > 1 -> "${chip.shortLabel} ×$count"
-                                active -> "✓ ${chip.shortLabel}"
-                                else -> chip.shortLabel
-                            }
+                            val chipLabel = if (active) "✓ ${chip.shortLabel}" else chip.shortLabel
                             Surface(
                                 shape = shape,
                                 color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1361,7 +1351,7 @@ private fun DefenseSectionCard(
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
+                                        callbacks.onToggleSingleFixedEvent(chip.type)
                                     }
                             ) {
                                 Row(
@@ -1633,6 +1623,7 @@ private fun BottomFloatingResultBar(
     defender: BattleSide,
     move: MoveData,
     result: DamageResult?,
+    singleFixedSummary: SingleFixedEventSummary?,
     timelineSteps: List<TimelineStep>,
     timelineResult: TimelineResult?,
     onOpenDetailDialog: () -> Unit,
@@ -1654,11 +1645,13 @@ private fun BottomFloatingResultBar(
         else -> StatType.DEF
     }
 
+    val effectiveVerdict = singleFixedSummary?.koVerdict ?: result?.koVerdict
+    val effectiveHitsMax = singleFixedSummary?.hitsToKoMax ?: result?.hitsToKoMax ?: Int.MAX_VALUE
     val koTone = when {
         result == null -> semantics.safeSurvive
-        result.koVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
-        result.koVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
-        result.hitsToKoMax <= 2 -> semantics.twoHitKo
+        effectiveVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
+        effectiveVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
+        effectiveHitsMax <= 2 -> semantics.twoHitKo
         else -> semantics.safeSurvive
     }
     val barColor by animateColorAsState(
@@ -1667,16 +1660,16 @@ private fun BottomFloatingResultBar(
         label = "floatingResultBarColor"
     )
 
-    val shortVerdict = if (result != null) {
-        when (result.koVerdict) {
+    val shortVerdict = when {
+        singleFixedSummary != null -> singleFixedSummary.shortVerdictJa
+        result != null -> when (result.koVerdict) {
             KoVerdict.GUARANTEED_KO -> "確定1発"
             KoVerdict.RANDOM_KO -> "乱数1発 ${(result.singleTurnKoProbability * 100.0).roundToInt()}%"
             KoVerdict.GUARANTEED_SURVIVE -> result.koSummaryJa
                 .substringBefore("(")
                 .trim()
         }
-    } else {
-        "—"
+        else -> "—"
     }
 
     Surface(
@@ -1817,9 +1810,10 @@ private fun BottomFloatingResultBar(
                 }
             }
 
-            // Plan A: Compact active weather/terrain strip (shown for all active weather/terrain with distinct type colors; no numeric multiplier)
+            // Plan A: Compact active weather/terrain & single fixed-event strip
             val envImpacts = result?.environmentImpacts.orEmpty()
-            if (envImpacts.isNotEmpty()) {
+            val appliedFixed = singleFixedSummary?.appliedEvents.orEmpty()
+            if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
                 val typeColors = LocalTypeColorScheme.current
                 Row(
                     modifier = Modifier
@@ -1828,6 +1822,30 @@ private fun BottomFloatingResultBar(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    appliedFixed.forEach { ev ->
+                        val isHeal = ev.netDamageDelta < 0
+                        val chipTone = if (isHeal) semantics.recoveryEvent else semantics.fixedDamageEvent
+                        val deltaText = when {
+                            ev.netDamageDelta > 0 -> "-${ev.netDamageDelta}"
+                            ev.netDamageDelta < 0 -> "+${-ev.netDamageDelta}"
+                            else -> "0"
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = chipTone.container,
+                            contentColor = chipTone.onContainer,
+                            border = BorderStroke(1.dp, chipTone.accent.copy(alpha = 0.75f))
+                        ) {
+                            Text(
+                                text = "${ev.labelJa} $deltaText",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                     envImpacts.forEach { impact ->
                         val palette = typeColors[impact.toVisualKey()]
                         val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
@@ -1909,8 +1927,14 @@ private fun BottomFloatingResultBar(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val displayMinDamage = singleFixedSummary?.combinedMinDamage ?: result?.minDamage
+                        val displayMaxDamage = singleFixedSummary?.combinedMaxDamage ?: result?.maxDamage
                         Text(
-                            text = if (result != null) "${result.minDamage}〜${result.maxDamage}" else "—",
+                            text = if (displayMinDamage != null && displayMaxDamage != null) {
+                                "${displayMinDamage}〜${displayMaxDamage}"
+                            } else {
+                                "—"
+                            },
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontSize = 18.sp,
                                 lineHeight = 20.sp,
@@ -1946,8 +1970,16 @@ private fun BottomFloatingResultBar(
                     // Dual-tone remaining HP bar
                     val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
                     val startHp = result?.defenderStartHpRange?.maxHp ?: 0
-                    val remMaxFrac = if (result != null) ((startHp - result.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f) else 1f
-                    val remMinFrac = if (result != null) ((startHp - result.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f) else 1f
+                    val remMaxFrac = when {
+                        singleFixedSummary != null -> (singleFixedSummary.remainingHpMax / maxHpF).coerceIn(0f, 1f)
+                        result != null -> ((startHp - result.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                        else -> 1f
+                    }
+                    val remMinFrac = when {
+                        singleFixedSummary != null -> (singleFixedSummary.remainingHpMin / maxHpF).coerceIn(0f, 1f)
+                        result != null -> ((startHp - result.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                        else -> 1f
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1975,9 +2007,11 @@ private fun BottomFloatingResultBar(
                         }
                     }
 
+                    val displayMinPct = singleFixedSummary?.combinedMinPercent ?: result?.minPercent
+                    val displayMaxPct = singleFixedSummary?.combinedMaxPercent ?: result?.maxPercent
                     Text(
-                        text = if (result != null) {
-                            String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", result.minPercent, result.maxPercent)
+                        text = if (displayMinPct != null && displayMaxPct != null) {
+                            String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
                         } else {
                             "0.0% 〜 0.0%"
                         },
@@ -2230,13 +2264,13 @@ private fun SectionPickerChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = 9.dp,
-                end = if (canClear && onClear != null) 4.dp else 9.dp,
+                start = 8.dp,
+                end = if (canClear && onClear != null) 3.dp else 8.dp,
                 top = 7.dp,
                 bottom = 7.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = prefix,
@@ -2245,12 +2279,11 @@ private fun SectionPickerChip(
                 maxLines = 1,
                 softWrap = false
             )
-            Text(
+            AutoShrinkSingleLineText(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                minFontSize = 10.sp,
                 modifier = Modifier.weight(1f)
             )
             if (canClear && onClear != null) {
@@ -2298,13 +2331,13 @@ private fun SectionItemPickerChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = 9.dp,
-                end = if (canClear && onClear != null) 4.dp else 9.dp,
+                start = 8.dp,
+                end = if (canClear && onClear != null) 3.dp else 8.dp,
                 top = 7.dp,
                 bottom = 7.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (!itemId.isNullOrBlank()) {
                 ItemSpriteIcon(
@@ -2321,12 +2354,11 @@ private fun SectionItemPickerChip(
                     softWrap = false
                 )
             }
-            Text(
+            AutoShrinkSingleLineText(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                minFontSize = 10.sp,
                 modifier = Modifier.weight(1f)
             )
             if (canClear && onClear != null) {

@@ -10,6 +10,8 @@ import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.DamageCalculator
+import com.pokechamp.calc.domain.engine.MegaItemSync
+import com.pokechamp.calc.domain.engine.SingleFixedEventCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.engine.VoiceCommandParser
@@ -287,7 +289,11 @@ class CalcViewModel(
                 val quickMoves = resolveQuickMoves(species, cur.allMoves)
                 val defaultPreset = species.spPresets.firstOrNull()
                 val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-                val nextItem = defaultPreset?.defaultItemId
+                val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
+                    species = species,
+                    presetItemId = defaultPreset?.defaultItemId,
+                    allSpecies = cur.allSpecies
+                )
                 nextAttacker = BattleSide(
                     species = species,
                     nature = defaultPreset?.nature ?: Nature.SERIOUS,
@@ -351,7 +357,11 @@ class CalcViewModel(
                 val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
                 val defaultPreset = species.spPresets.firstOrNull()
                 val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-                val nextItem = defaultPreset?.defaultItemId
+                val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
+                    species = species,
+                    presetItemId = defaultPreset?.defaultItemId,
+                    allSpecies = cur.allSpecies
+                )
                 nextDefender = BattleSide(
                     species = species,
                     nature = defaultPreset?.nature ?: Nature.SERIOUS,
@@ -460,7 +470,11 @@ class CalcViewModel(
             val nextMove = quickMoves.firstOrNull() ?: cur.selectedMove
             val defaultPreset = species.spPresets.firstOrNull()
             val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-            val nextItem = defaultPreset?.defaultItemId
+            val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
+                species = species,
+                presetItemId = defaultPreset?.defaultItemId,
+                allSpecies = cur.allSpecies
+            )
             val newAttacker = BattleSide(
                 species = species,
                 nature = defaultPreset?.nature ?: Nature.SERIOUS,
@@ -491,7 +505,11 @@ class CalcViewModel(
             val defMove = defQuickMoves.firstOrNull() ?: cur.defenderMove
             val defaultPreset = species.spPresets.firstOrNull()
             val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-            val nextItem = defaultPreset?.defaultItemId
+            val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
+                species = species,
+                presetItemId = defaultPreset?.defaultItemId,
+                allSpecies = cur.allSpecies
+            )
             val newDefender = BattleSide(
                 species = species,
                 nature = defaultPreset?.nature ?: Nature.SERIOUS,
@@ -580,14 +598,38 @@ class CalcViewModel(
     override fun onSelectAttackerItem(item: ItemData?) {
         updateAndRecalc { cur ->
             val atk = cur.attacker ?: return@updateAndRecalc cur
-            cur.copy(attacker = atk.copy(itemId = item?.id, itemActive = item != null))
+            val (nextAtk, speciesChanged) = MegaItemSync.applyItemSelection(
+                side = atk,
+                selectedItem = item,
+                allSpecies = cur.allSpecies
+            )
+            cur.copy(
+                attacker = nextAtk,
+                attackerQuickMoves = if (speciesChanged) {
+                    resolveQuickMoves(nextAtk.species, cur.allMoves, cur.field.format)
+                } else {
+                    cur.attackerQuickMoves
+                }
+            )
         }
     }
 
     override fun onSelectDefenderItem(item: ItemData?) {
         updateAndRecalc { cur ->
             val def = cur.defender ?: return@updateAndRecalc cur
-            cur.copy(defender = def.copy(itemId = item?.id, itemActive = item != null))
+            val (nextDef, speciesChanged) = MegaItemSync.applyItemSelection(
+                side = def,
+                selectedItem = item,
+                allSpecies = cur.allSpecies
+            )
+            cur.copy(
+                defender = nextDef,
+                defenderQuickMoves = if (speciesChanged) {
+                    resolveQuickMoves(nextDef.species, cur.allMoves, cur.field.format)
+                } else {
+                    cur.defenderQuickMoves
+                }
+            )
         }
     }
 
@@ -978,8 +1020,20 @@ class CalcViewModel(
                 attacker = atk.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null, isGroundedOverride = null, isAbilityBoosted = false),
                 defender = def.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null, isGroundedOverride = null, isAbilityBoosted = false),
                 field = FieldState(format = cur.field.format),
-                defenderHpInput = DefenderHpInput(percent = 100)
+                defenderHpInput = DefenderHpInput(percent = 100),
+                singleFixedEvents = emptySet()
             )
+        }
+    }
+
+    override fun onToggleSingleFixedEvent(type: FixedEventType) {
+        updateAndRecalc { cur ->
+            val next = if (type in cur.singleFixedEvents) {
+                cur.singleFixedEvents - type
+            } else {
+                cur.singleFixedEvents + type
+            }
+            cur.copy(singleFixedEvents = next)
         }
     }
 
@@ -1198,6 +1252,15 @@ class CalcViewModel(
             field = state.field,
             defenderHpInput = state.defenderHpInput
         )
+        val singleFixedSummary = SingleFixedEventCalculator.calculate(
+            attacker = atk,
+            defender = def,
+            move = mv,
+            field = state.field,
+            defenderHpInput = state.defenderHpInput,
+            baseResult = normalResult,
+            fixedEvents = state.singleFixedEvents
+        )
         val syncedSteps = if (state.timelineSteps.isEmpty()) {
             listOf(buildLiveStep(atk, mv, state.field, enabled = true))
         } else {
@@ -1218,6 +1281,7 @@ class CalcViewModel(
             timelineSteps = syncedSteps,
             damageResult = normalResult,
             critDamageResult = critResult,
+            singleFixedSummary = singleFixedSummary,
             timelineResult = timelineResult
         )
     }

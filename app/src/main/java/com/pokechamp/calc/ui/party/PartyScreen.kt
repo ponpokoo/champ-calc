@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.ItemData
@@ -112,6 +113,7 @@ fun PartyScreen(
     modifier: Modifier = Modifier
 ) {
     var showCreatePartyDialog by remember { mutableStateOf(false) }
+    var pendingDeletePokemon by remember { mutableStateOf<SavedPokemonUiItem?>(null) }
 
     Column(
         modifier = modifier
@@ -201,12 +203,46 @@ fun PartyScreen(
                     items = state.savedPokemon,
                     onNewPokemon = { callbacks.onOpenNewPokemonEditor() },
                     onEdit = callbacks::onOpenEditPokemon,
-                    onDelete = callbacks::onDeleteSavedPokemon,
+                    onDelete = { pendingDeletePokemon = it },
                     onLoadToCalc = callbacks::onLoadToCalc,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
+    }
+
+    // Delete Saved Pokemon Confirmation Dialog
+    val deleteTarget = pendingDeletePokemon
+    if (deleteTarget != null) {
+        val displayName = deleteTarget.nickname.ifBlank {
+            deleteTarget.species?.nameJa ?: deleteTarget.speciesId
+        }
+        AlertDialog(
+            onDismissRequest = { pendingDeletePokemon = null },
+            title = { Text("マイポケモンを削除しますか？") },
+            text = {
+                Text("「${displayName}」を削除します。パーティに登録されている場合はスロットからも外れます。")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingDeletePokemon = null
+                        callbacks.onDeleteSavedPokemon(deleteTarget.id)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("削除")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeletePokemon = null }) {
+                    Text("キャンセル")
+                }
+            }
+        )
     }
 
     // Create Party Dialog
@@ -553,7 +589,7 @@ private fun SavedPokemonBoxSection(
     items: List<SavedPokemonUiItem>,
     onNewPokemon: () -> Unit,
     onEdit: (SavedPokemonUiItem) -> Unit,
-    onDelete: (Long) -> Unit,
+    onDelete: (SavedPokemonUiItem) -> Unit,
     onLoadToCalc: (SavedPokemonUiItem, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -639,7 +675,7 @@ private fun SavedPokemonBoxSection(
                             Text("防御へ", style = MaterialTheme.typography.labelMedium)
                         }
                         TextButton(
-                            onClick = { onDelete(item.id) },
+                            onClick = { onDelete(item) },
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
                             Text("×", color = MaterialTheme.colorScheme.error)
@@ -1130,6 +1166,11 @@ private fun MyPokemonEditorSheet(
                     it.copy(
                         species = sp,
                         abilityId = sp.abilityIds.firstOrNull(),
+                        itemId = MegaItemSync.resolveDefaultItemForSpecies(
+                            species = sp,
+                            presetItemId = it.itemId,
+                            allSpecies = allSpecies
+                        ),
                         isMegaDefault = sp.isMega
                     )
                 }
@@ -1150,7 +1191,22 @@ private fun MyPokemonEditorSheet(
     if (showItemPicker) {
         ItemQuickPickerSheet(
             items = allItems,
-            onSelect = { item -> onUpdate { it.copy(itemId = item?.id) } },
+            onSelect = { item ->
+                onUpdate { cur ->
+                    val resolved = MegaItemSync.resolveItemSelection(
+                        currentSpecies = cur.species,
+                        currentAbilityId = cur.abilityId,
+                        selectedItem = item,
+                        allSpecies = allSpecies
+                    )
+                    cur.copy(
+                        species = resolved.species,
+                        abilityId = resolved.abilityId,
+                        itemId = resolved.itemId,
+                        isMegaDefault = resolved.isMega
+                    )
+                }
+            },
             onDismiss = { showItemPicker = false }
         )
     }

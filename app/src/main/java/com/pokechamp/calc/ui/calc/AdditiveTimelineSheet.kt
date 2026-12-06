@@ -486,7 +486,10 @@ fun AdditiveTimelineSheet(
                                             outcomeLabels.forEach { label ->
                                                 Text(
                                                     text = label,
-                                                    style = ExpressiveTextStyles.microNumeric,
+                                                    style = ExpressiveTextStyles.microNumeric.copy(
+                                                        fontSize = 12.5.sp,
+                                                        lineHeight = 16.sp
+                                                    ),
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -500,21 +503,22 @@ fun AdditiveTimelineSheet(
                                     )
                                 },
                                 content = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(
                                             text = title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.SemiBold
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.Bold
                                         )
                                         if (step is TimelineStep.AttackSnapshot) {
                                             FlowRow(
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                                 itemVerticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
                                                     text = step.attacker.species.nameJa,
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                                    fontWeight = FontWeight.Medium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 if (isLiveStep) {
@@ -525,9 +529,9 @@ fun AdditiveTimelineSheet(
                                                     ) {
                                                         Text(
                                                             text = "現在",
-                                                            style = MaterialTheme.typography.labelSmall,
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                                             fontWeight = FontWeight.Black,
-                                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                                         )
                                                     }
                                                 }
@@ -693,7 +697,7 @@ private fun TimelineStepLeadingIcon(
     val semantics = LocalBattleSemanticColors.current
 
     Box(
-        modifier = Modifier.size(38.dp),
+        modifier = Modifier.size(50.dp),
         contentAlignment = Alignment.Center
     ) {
         when (step) {
@@ -701,7 +705,7 @@ private fun TimelineStepLeadingIcon(
                 PokemonSpriteIcon(
                     species = step.attacker.species,
                     isMegaEvolved = step.attacker.gimmick is GimmickState.MegaEvolved || step.attacker.species.isMega,
-                    size = 36.dp
+                    size = 48.dp
                 )
             }
 
@@ -710,7 +714,7 @@ private fun TimelineStepLeadingIcon(
                 val itemId = fixedEventItemId(step.eventType)
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(tone.container),
                     contentAlignment = Alignment.Center
@@ -719,7 +723,7 @@ private fun TimelineStepLeadingIcon(
                         ItemSpriteIcon(
                             itemId = itemId,
                             category = if (step.effectiveIsRecovery) ItemCategory.SURVIVAL_BERRY else ItemCategory.FIXED_EVENT,
-                            size = 22.dp,
+                            size = 28.dp,
                             tintFallback = tone.onContainer
                         )
                     } else {
@@ -729,7 +733,7 @@ private fun TimelineStepLeadingIcon(
                             ),
                             contentDescription = null,
                             tint = tone.onContainer,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -739,7 +743,7 @@ private fun TimelineStepLeadingIcon(
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .size(15.dp)
+                .size(18.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
@@ -747,8 +751,8 @@ private fun TimelineStepLeadingIcon(
             Text(
                 text = "$orderNumber",
                 color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 9.sp,
-                lineHeight = 9.sp,
+                fontSize = 10.5.sp,
+                lineHeight = 10.5.sp,
                 fontWeight = FontWeight.Black
             )
         }

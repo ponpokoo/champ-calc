@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +74,7 @@ fun CalcHistoryScreen(
     val clipboard = LocalClipboardManager.current
     val haptics = LocalHapticFeedback.current
     var showClearConfirm by remember { mutableStateOf(false) }
+    var pendingDeleteItem by remember { mutableStateOf<CalcHistoryUiItem?>(null) }
 
     Column(
         modifier = modifier
@@ -225,12 +227,47 @@ fun CalcHistoryScreen(
                                 clipboard.setText(AnnotatedString(item.entity.shareTextJa))
                                 Toast.makeText(context, "計算結果をコピーしました", Toast.LENGTH_SHORT).show()
                             },
-                            onDelete = { onDeleteItem(item.entity.id) }
+                            onDelete = { pendingDeleteItem = item }
                         )
                     }
                 }
             }
         }
+    }
+
+    val deleteTarget = pendingDeleteItem
+    if (deleteTarget != null) {
+        val e = deleteTarget.entity
+        val summary = buildString {
+            append("${e.attackerNameJa} → ${e.defenderNameJa}")
+            if (e.moveNameJa.isNotBlank()) {
+                append("（${e.moveNameJa}）")
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteItem = null },
+            title = { Text("この履歴を削除しますか？") },
+            text = { Text("${summary} の計算結果を削除します。") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingDeleteItem = null
+                        onDeleteItem(e.id)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("削除")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteItem = null }) {
+                    Text("キャンセル")
+                }
+            }
+        )
     }
 
     if (showClearConfirm) {
