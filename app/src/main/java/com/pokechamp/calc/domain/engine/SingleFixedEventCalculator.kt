@@ -156,7 +156,8 @@ object SingleFixedEventCalculator {
         val sim = TimelineSimulator.simulate(
             defender = defender,
             steps = steps,
-            defenderHpInput = defenderHpInput
+            defenderHpInput = defenderHpInput,
+            fixedEventField = field
         )
 
         val appliedEvents = orderedFixedSteps.map { step ->

@@ -1466,7 +1466,8 @@ class CalcViewModel(
         val timelineResult = TimelineSimulator.simulate(
             defender = def,
             steps = syncedSteps,
-            defenderHpInput = state.defenderHpInput
+            defenderHpInput = state.defenderHpInput,
+            fixedEventField = state.field
         )
         return state.copy(
             timelineSteps = syncedSteps,

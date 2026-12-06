@@ -50,6 +50,7 @@ object TimelineSimulator {
         val sashTriggerProbability: Double
     )
 
+    /** [fixedEventField] is shared by fixed events; attacks retain their snapshot fields. */
     fun simulate(
         defender: BattleSide,
         steps: List<TimelineStep>,
@@ -57,7 +58,8 @@ object TimelineSimulator {
         defenderHasSitrusBerry: Boolean? = null,
         defenderHasFocusSash: Boolean? = null,
         defenderHasDisguise: Boolean? = null,
-        sitrusAlreadyConsumed: Boolean? = null
+        sitrusAlreadyConsumed: Boolean? = null,
+        fixedEventField: FieldState = FieldState()
     ): TimelineResult {
         val maxHp = StatCalculator.calculateAll(defender).hp
         val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, maxHp)
@@ -79,7 +81,8 @@ object TimelineSimulator {
             startHpMin = hpRange.maxHp,
             startHpMax = hpRange.maxHp,
             survival = survival,
-            sitrusAlreadyConsumed = sitrusAlreadyConsumed
+            sitrusAlreadyConsumed = sitrusAlreadyConsumed,
+            fixedEventField = fixedEventField
         )
 
         val optimisticRun = if (hpRange.hasMultipleCandidates) {
@@ -90,7 +93,8 @@ object TimelineSimulator {
                 startHpMin = hpRange.minHp,
                 startHpMax = hpRange.minHp,
                 survival = survival,
-                sitrusAlreadyConsumed = sitrusAlreadyConsumed
+                sitrusAlreadyConsumed = sitrusAlreadyConsumed,
+                fixedEventField = fixedEventField
             )
         } else {
             conservativeRun
@@ -107,7 +111,8 @@ object TimelineSimulator {
                     startHpMin = hpRange.minHp,
                     startHpMax = hpRange.maxHp,
                     survival = survival,
-                    sitrusAlreadyConsumed = sitrusAlreadyConsumed
+                    sitrusAlreadyConsumed = sitrusAlreadyConsumed,
+                    fixedEventField = fixedEventField
                 )
             } else {
                 conservativeRun
@@ -235,7 +240,8 @@ object TimelineSimulator {
         startHpMin: Int,
         startHpMax: Int,
         survival: DefenderSurvivalConfig,
-        sitrusAlreadyConsumed: Boolean?
+        sitrusAlreadyConsumed: Boolean?,
+        fixedEventField: FieldState
     ): RunSummary {
         val stateCount = (maxHp + 1) * FLAG_COUNT
         var curr = DoubleArray(stateCount)
@@ -268,7 +274,7 @@ object TimelineSimulator {
                         next = swapped.second
                     }
                     is TimelineStep.FixedEvent -> {
-                        val amount = fixedEventAmount(step, defender, maxHp)
+                        val amount = fixedEventAmount(step, defender, maxHp, fixedEventField)
                         val isRecovery = when (step.eventType) {
                             FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes
                             FixedEventType.POISON -> defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL

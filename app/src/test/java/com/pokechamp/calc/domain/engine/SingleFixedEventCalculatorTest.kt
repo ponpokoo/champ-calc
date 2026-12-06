@@ -54,6 +54,33 @@ class SingleFixedEventCalculatorTest {
     )
 
     @Test
+    fun spikesUnderGravityAgreeWithTimelineAndRemainingHp() {
+        val atk = BattleSide(species = attackerSpecies, spread = StatSpread(atk = 32))
+        val def = BattleSide(species = defenderFireFlying, spread = StatSpread(hp = 32))
+        val hp = DefenderHpInput(100)
+        val event = TimelineStep.FixedEvent("spikes", eventType = FixedEventType.SPIKES_1)
+
+        for (gravity in listOf(false, true)) {
+            val field = FieldState(gravity = gravity)
+            val base = DamageCalculator.calculate(atk, def, tackle, field, hp)
+            val live = TimelineStep.AttackSnapshot("live", true, tackle.nameJa, atk, tackle, field)
+            val steps = listOf(event, live)
+            val timeline = TimelineSimulator.simulate(def, steps, hp, fixedEventField = field)
+            val summary = checkNotNull(
+                SingleFixedEventCalculator.calculateFromTimeline(atk, def, tackle, field, hp, base, steps, live.id)
+            )
+
+            val spikesDamage = if (gravity) base.defenderMaxHp / 8 else 0
+            assertEquals(spikesDamage, summary.appliedEvents.single().netDamageDelta)
+            assertEquals(base.defenderMaxHp - spikesDamage, timeline.stepOutcomes.first().remainingHpMin)
+            assertEquals(base.defenderMaxHp - base.minDamage - spikesDamage, summary.remainingHpMax)
+            assertEquals(base.defenderMaxHp - summary.remainingHpMax, summary.combinedMinDamage)
+            assertEquals(timeline.remainingHpMin, summary.remainingHpMin)
+            assertEquals(timeline.remainingHpMax, summary.remainingHpMax)
+        }
+    }
+
+    @Test
     fun returnsNullWhenNoFixedEventsSelected() {
         val atk = BattleSide(species = attackerSpecies, spread = StatSpread(atk = 32))
         val def = BattleSide(species = defenderFireFlying, spread = StatSpread(hp = 32))
