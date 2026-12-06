@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.02-md",
+  "dataVersion": "2026.12.06-md-full",
   "items": [
     {
       "id": "choice_band",
       "nameJa": "こだわりハチマキ",
       "nameEn": "Choice Band",
-      "searchKeys": ["こだわりはちまき", "はちまき", "ハチマキ", "鉢巻", "choice band"],
+      "searchKeys": [
+        "こだわりはちまき",
+        "はちまき",
+        "ハチマキ",
+        "鉢巻",
+        "choice band"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -17,7 +23,13 @@
       "id": "choice_specs",
       "nameJa": "こだわりメガネ",
       "nameEn": "Choice Specs",
-      "searchKeys": ["こだわりめがね", "めがね", "メガネ", "眼鏡", "choice specs"],
+      "searchKeys": [
+        "こだわりめがね",
+        "めがね",
+        "メガネ",
+        "眼鏡",
+        "choice specs"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -28,7 +40,12 @@
       "id": "choice_scarf",
       "nameJa": "こだわりスカーフ",
       "nameEn": "Choice Scarf",
-      "searchKeys": ["こだわりすかーふ", "すかーふ", "スカーフ", "choice scarf"],
+      "searchKeys": [
+        "こだわりすかーふ",
+        "すかーふ",
+        "スカーフ",
+        "choice scarf"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -39,7 +56,12 @@
       "id": "assault_vest",
       "nameJa": "とつげきチョッキ",
       "nameEn": "Assault Vest",
-      "searchKeys": ["とつげきちょっき", "ちょっき", "チョッキ", "assault vest"],
+      "searchKeys": [
+        "とつげきちょっき",
+        "ちょっき",
+        "チョッキ",
+        "assault vest"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -50,7 +72,13 @@
       "id": "eviolite",
       "nameJa": "しんかのきせき",
       "nameEn": "Eviolite",
-      "searchKeys": ["しんかのきせき", "きせき", "キセキ", "輝石", "eviolite"],
+      "searchKeys": [
+        "しんかのきせき",
+        "きせき",
+        "キセキ",
+        "輝石",
+        "eviolite"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -61,7 +89,13 @@
       "id": "life_orb",
       "nameJa": "いのちのたま",
       "nameEn": "Life Orb",
-      "searchKeys": ["いのちのたま", "たま", "命の珠", "珠", "life orb"],
+      "searchKeys": [
+        "いのちのたま",
+        "たま",
+        "命の珠",
+        "珠",
+        "life orb"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -71,58 +105,82 @@
         "numerator": 1,
         "denominator": 10
       },
-      "shortDescJa": "最終ダメージ1.3倍（5324/4096）・攻撃成功時HP1/10反動"
+      "shortDescJa": "最終ダメージ1.3倍・攻撃成功時HP1/10反動"
     },
     {
       "id": "expert_belt",
       "nameJa": "たつじんのおび",
       "nameEn": "Expert Belt",
-      "searchKeys": ["たつじんのおび", "おび", "達人の帯", "expert belt"],
+      "searchKeys": [
+        "たつじんのおび",
+        "おび",
+        "達人の帯",
+        "expert belt"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
       "mod4096": 4915,
-      "shortDescJa": "効果ばつぐんの技のダメージ1.2倍（4915/4096）"
+      "shortDescJa": "効果ばつぐんの技のダメージ1.2倍"
     },
     {
       "id": "muscle_band",
       "nameJa": "ちからのハチマキ",
       "nameEn": "Muscle Band",
-      "searchKeys": ["ちからのはちまき", "チカラノハチマキ", "muscle band"],
+      "searchKeys": [
+        "ちからのはちまき",
+        "チカラノハチマキ",
+        "muscle band"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
       "mod4096": 4505,
-      "shortDescJa": "物理技の威力1.1倍（4505/4096）"
+      "shortDescJa": "物理技の威力1.1倍"
     },
     {
       "id": "wise_glasses",
       "nameJa": "ものしりメガネ",
       "nameEn": "Wise Glasses",
-      "searchKeys": ["ものしりめがね", "モノシリメガネ", "wise glasses"],
+      "searchKeys": [
+        "ものしりめがね",
+        "モノシリメガネ",
+        "wise glasses"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
       "mod4096": 4505,
-      "shortDescJa": "特殊技の威力1.1倍（4505/4096）"
+      "shortDescJa": "特殊技の威力1.1倍"
     },
     {
       "id": "normal_gem",
       "nameJa": "ノーマルジュエル",
       "nameEn": "Normal Gem",
-      "searchKeys": ["のーまるじゅえる", "ノーマルジュエル", "じゅえる", "normal gem"],
+      "searchKeys": [
+        "のーまるじゅえる",
+        "ノーマルジュエル",
+        "じゅえる",
+        "normal gem"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-C",
       "isRemovable": true,
       "mod4096": 5325,
       "targetType": "NORMAL",
-      "shortDescJa": "ノーマル技の威力を1度だけ1.3倍にする（5325/4096）"
+      "shortDescJa": "ノーマル技の威力を1度だけ1.3倍にする"
     },
     {
       "id": "focus_sash",
       "nameJa": "きあいのタスキ",
       "nameEn": "Focus Sash",
-      "searchKeys": ["きあいのたすき", "たすき", "タスキ", "襷", "focus sash"],
+      "searchKeys": [
+        "きあいのたすき",
+        "たすき",
+        "タスキ",
+        "襷",
+        "focus sash"
+      ],
       "category": "SURVIVAL_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -137,7 +195,12 @@
       "id": "sitrus_berry",
       "nameJa": "オボンのみ",
       "nameEn": "Sitrus Berry",
-      "searchKeys": ["おぼんのみ", "おぼん", "オボン", "sitrus berry"],
+      "searchKeys": [
+        "おぼんのみ",
+        "おぼん",
+        "オボン",
+        "sitrus berry"
+      ],
       "category": "SURVIVAL_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -152,7 +215,12 @@
       "id": "leftovers",
       "nameJa": "たべのこし",
       "nameEn": "Leftovers",
-      "searchKeys": ["たべのこし", "タベノコシ", "残飯", "leftovers"],
+      "searchKeys": [
+        "たべのこし",
+        "タベノコシ",
+        "残飯",
+        "leftovers"
+      ],
       "category": "FIXED_EVENT",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -167,7 +235,12 @@
       "id": "black_sludge",
       "nameJa": "くろいヘドロ",
       "nameEn": "Black Sludge",
-      "searchKeys": ["くろいへどろ", "へどろ", "ヘドロ", "black sludge"],
+      "searchKeys": [
+        "くろいへどろ",
+        "へどろ",
+        "ヘドロ",
+        "black sludge"
+      ],
       "category": "FIXED_EVENT",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -182,7 +255,12 @@
       "id": "rocky_helmet",
       "nameJa": "ゴツゴツメット",
       "nameEn": "Rocky Helmet",
-      "searchKeys": ["ごつごつめっと", "ごつめ", "ゴツメ", "rocky helmet"],
+      "searchKeys": [
+        "ごつごつめっと",
+        "ごつめ",
+        "ゴツメ",
+        "rocky helmet"
+      ],
       "category": "FIXED_EVENT",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -197,7 +275,12 @@
       "id": "weakness_policy",
       "nameJa": "じゃくてんほけん",
       "nameEn": "Weakness Policy",
-      "searchKeys": ["じゃくてんほけん", "じゃくほ", "弱保", "weakness policy"],
+      "searchKeys": [
+        "じゃくてんほけん",
+        "じゃくほ",
+        "弱保",
+        "weakness policy"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -207,7 +290,12 @@
       "id": "flame_orb",
       "nameJa": "かえんだま",
       "nameEn": "Flame Orb",
-      "searchKeys": ["かえんだま", "カエンダマ", "火炎玉", "flame orb"],
+      "searchKeys": [
+        "かえんだま",
+        "カエンダマ",
+        "火炎玉",
+        "flame orb"
+      ],
       "category": "FIXED_EVENT",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -217,7 +305,12 @@
       "id": "toxic_orb",
       "nameJa": "どくどくだま",
       "nameEn": "Toxic Orb",
-      "searchKeys": ["どくどくだま", "ドクドクダマ", "毒々玉", "toxic orb"],
+      "searchKeys": [
+        "どくどくだま",
+        "ドクドクダマ",
+        "毒々玉",
+        "toxic orb"
+      ],
       "category": "FIXED_EVENT",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -227,7 +320,11 @@
       "id": "adrenaline_orb",
       "nameJa": "ビビリだま",
       "nameEn": "Adrenaline Orb",
-      "searchKeys": ["びびりだま", "ビビリダマ", "adrenaline orb"],
+      "searchKeys": [
+        "びびりだま",
+        "ビビリダマ",
+        "adrenaline orb"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -237,7 +334,11 @@
       "id": "mirror_herb",
       "nameJa": "ものまねハーブ",
       "nameEn": "Mirror Herb",
-      "searchKeys": ["ものまねはーぶ", "モノマネハーブ", "mirror herb"],
+      "searchKeys": [
+        "ものまねはーぶ",
+        "モノマネハーブ",
+        "mirror herb"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-D",
       "isRemovable": true,
@@ -247,7 +348,12 @@
       "id": "loaded_dice",
       "nameJa": "いかさまダイス",
       "nameEn": "Loaded Dice",
-      "searchKeys": ["いかさまだいす", "だいす", "ダイス", "loaded dice"],
+      "searchKeys": [
+        "いかさまだいす",
+        "だいす",
+        "ダイス",
+        "loaded dice"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -257,18 +363,28 @@
       "id": "iron_ball",
       "nameJa": "くろいてっきゅう",
       "nameEn": "Iron Ball",
-      "searchKeys": ["くろいてっきゅう", "てっきゅう", "鉄球", "iron ball"],
+      "searchKeys": [
+        "くろいてっきゅう",
+        "てっきゅう",
+        "鉄球",
+        "iron ball"
+      ],
       "category": "STAT_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
       "mod4096": 2048,
-      "shortDescJa": "素早さ半減（2048/4096）・ひこう/ふゆうも接地扱い"
+      "shortDescJa": "素早さ半減・ひこう/ふゆうも接地扱い"
     },
     {
       "id": "air_balloon",
       "nameJa": "ふうせん",
       "nameEn": "Air Balloon",
-      "searchKeys": ["ふうせん", "フウセン", "風船", "air balloon"],
+      "searchKeys": [
+        "ふうせん",
+        "フウセン",
+        "風船",
+        "air balloon"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-C",
       "isRemovable": true,
@@ -278,7 +394,11 @@
       "id": "clear_amulet",
       "nameJa": "クリアチャーム",
       "nameEn": "Clear Amulet",
-      "searchKeys": ["くりあちゃーむ", "クリアチャーム", "clear amulet"],
+      "searchKeys": [
+        "くりあちゃーむ",
+        "クリアチャーム",
+        "clear amulet"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -288,7 +408,12 @@
       "id": "covert_cloak",
       "nameJa": "おんみつマント",
       "nameEn": "Covert Cloak",
-      "searchKeys": ["おんみつまんと", "まんと", "マント", "covert cloak"],
+      "searchKeys": [
+        "おんみつまんと",
+        "まんと",
+        "マント",
+        "covert cloak"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -298,7 +423,12 @@
       "id": "utility_umbrella",
       "nameJa": "ばんのうがさ",
       "nameEn": "Utility Umbrella",
-      "searchKeys": ["ばんのうがさ", "かさ", "傘", "utility umbrella"],
+      "searchKeys": [
+        "ばんのうがさ",
+        "かさ",
+        "傘",
+        "utility umbrella"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -308,7 +438,11 @@
       "id": "electric_seed",
       "nameJa": "エレキシード",
       "nameEn": "Electric Seed",
-      "searchKeys": ["えれきしーど", "エレキシード", "electric seed"],
+      "searchKeys": [
+        "えれきしーど",
+        "エレキシード",
+        "electric seed"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-C",
       "isRemovable": true,
@@ -318,7 +452,11 @@
       "id": "grassy_seed",
       "nameJa": "グラスシード",
       "nameEn": "Grassy Seed",
-      "searchKeys": ["ぐらすしーど", "グラスシード", "grassy seed"],
+      "searchKeys": [
+        "ぐらすしーど",
+        "グラスシード",
+        "grassy seed"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-C",
       "isRemovable": true,
@@ -328,7 +466,11 @@
       "id": "psychic_seed",
       "nameJa": "サイコシード",
       "nameEn": "Psychic Seed",
-      "searchKeys": ["さいこしーど", "サイコシード", "psychic seed"],
+      "searchKeys": [
+        "さいこしーど",
+        "サイコシード",
+        "psychic seed"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-C",
       "isRemovable": true,
@@ -338,7 +480,11 @@
       "id": "misty_seed",
       "nameJa": "ミストシード",
       "nameEn": "Misty Seed",
-      "searchKeys": ["みすとしーど", "ミストシード", "misty seed"],
+      "searchKeys": [
+        "みすとしーど",
+        "ミストシード",
+        "misty seed"
+      ],
       "category": "UTILITY",
       "unlockedInReg": "M-C",
       "isRemovable": true,
@@ -348,7 +494,12 @@
       "id": "charcoal",
       "nameJa": "もくたん",
       "nameEn": "Charcoal",
-      "searchKeys": ["もくたん", "モクタン", "木炭", "charcoal"],
+      "searchKeys": [
+        "もくたん",
+        "モクタン",
+        "木炭",
+        "charcoal"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -360,7 +511,11 @@
       "id": "mystic_water",
       "nameJa": "しんぴのしずく",
       "nameEn": "Mystic Water",
-      "searchKeys": ["しんぴのしずく", "しずく", "mystic water"],
+      "searchKeys": [
+        "しんぴのしずく",
+        "しずく",
+        "mystic water"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -372,7 +527,11 @@
       "id": "miracle_seed",
       "nameJa": "きせきのタネ",
       "nameEn": "Miracle Seed",
-      "searchKeys": ["きせきのたね", "たね", "miracle seed"],
+      "searchKeys": [
+        "きせきのたね",
+        "たね",
+        "miracle seed"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -384,7 +543,12 @@
       "id": "magnet",
       "nameJa": "じしゃく",
       "nameEn": "Magnet",
-      "searchKeys": ["じしゃく", "ジシャク", "磁石", "magnet"],
+      "searchKeys": [
+        "じしゃく",
+        "ジシャク",
+        "磁石",
+        "magnet"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -396,7 +560,11 @@
       "id": "never_melt_ice",
       "nameJa": "とけないこおり",
       "nameEn": "Never-Melt Ice",
-      "searchKeys": ["とけないこおり", "こおり", "never melt ice"],
+      "searchKeys": [
+        "とけないこおり",
+        "こおり",
+        "never melt ice"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -408,7 +576,11 @@
       "id": "black_glasses",
       "nameJa": "くろいメガネ",
       "nameEn": "Black Glasses",
-      "searchKeys": ["くろいめがね", "クロイメガネ", "black glasses"],
+      "searchKeys": [
+        "くろいめがね",
+        "クロイメガネ",
+        "black glasses"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -420,7 +592,11 @@
       "id": "dragon_fang",
       "nameJa": "りゅうのキバ",
       "nameEn": "Dragon Fang",
-      "searchKeys": ["りゅうのきば", "きば", "dragon fang"],
+      "searchKeys": [
+        "りゅうのきば",
+        "きば",
+        "dragon fang"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -432,7 +608,11 @@
       "id": "metal_coat",
       "nameJa": "メタルコート",
       "nameEn": "Metal Coat",
-      "searchKeys": ["めたるこーと", "メタルコート", "metal coat"],
+      "searchKeys": [
+        "めたるこーと",
+        "メタルコート",
+        "metal coat"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -444,7 +624,11 @@
       "id": "fairy_feather",
       "nameJa": "ようせいのハネ",
       "nameEn": "Fairy Feather",
-      "searchKeys": ["ようせいのはね", "ハネ", "fairy feather"],
+      "searchKeys": [
+        "ようせいのはね",
+        "ハネ",
+        "fairy feather"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -456,7 +640,11 @@
       "id": "silk_scarf",
       "nameJa": "シルクのスカーフ",
       "nameEn": "Silk Scarf",
-      "searchKeys": ["しるくのすかーふ", "シルク", "silk scarf"],
+      "searchKeys": [
+        "しるくのすかーふ",
+        "シルク",
+        "silk scarf"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -468,7 +656,11 @@
       "id": "spell_tag",
       "nameJa": "のろいのおふだ",
       "nameEn": "Spell Tag",
-      "searchKeys": ["のろいのおふだ", "おふだ", "spell tag"],
+      "searchKeys": [
+        "のろいのおふだ",
+        "おふだ",
+        "spell tag"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -480,7 +672,11 @@
       "id": "soft_sand",
       "nameJa": "やわらかいすな",
       "nameEn": "Soft Sand",
-      "searchKeys": ["やわらかいすな", "すな", "soft sand"],
+      "searchKeys": [
+        "やわらかいすな",
+        "すな",
+        "soft sand"
+      ],
       "category": "POWER_BOOST",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -492,7 +688,12 @@
       "id": "chople_berry",
       "nameJa": "ヨプのみ",
       "nameEn": "Chople Berry",
-      "searchKeys": ["よぷのみ", "ヨプ", "かくとう半減", "chople berry"],
+      "searchKeys": [
+        "よぷのみ",
+        "ヨプ",
+        "かくとう半減",
+        "chople berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -504,7 +705,12 @@
       "id": "shuca_berry",
       "nameJa": "シュカのみ",
       "nameEn": "Shuca Berry",
-      "searchKeys": ["しゅかのみ", "シュカ", "じめん半減", "shuca berry"],
+      "searchKeys": [
+        "しゅかのみ",
+        "シュカ",
+        "じめん半減",
+        "shuca berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -516,7 +722,12 @@
       "id": "yache_berry",
       "nameJa": "ヤチェのみ",
       "nameEn": "Yache Berry",
-      "searchKeys": ["やちぇのみ", "ヤチェ", "こおり半減", "yache berry"],
+      "searchKeys": [
+        "やちぇのみ",
+        "ヤチェ",
+        "こおり半減",
+        "yache berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -528,7 +739,12 @@
       "id": "haban_berry",
       "nameJa": "ハバンのみ",
       "nameEn": "Haban Berry",
-      "searchKeys": ["はばんのみ", "ハバン", "ドラゴン半減", "haban berry"],
+      "searchKeys": [
+        "はばんのみ",
+        "ハバン",
+        "ドラゴン半減",
+        "haban berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -540,7 +756,12 @@
       "id": "rindo_berry",
       "nameJa": "リンドのみ",
       "nameEn": "Rindo Berry",
-      "searchKeys": ["りんどのみ", "リンド", "くさ半減", "rindo berry"],
+      "searchKeys": [
+        "りんどのみ",
+        "リンド",
+        "くさ半減",
+        "rindo berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -552,7 +773,12 @@
       "id": "occa_berry",
       "nameJa": "オッカのみ",
       "nameEn": "Occa Berry",
-      "searchKeys": ["おっかのみ", "オッカ", "ほのお半減", "occa berry"],
+      "searchKeys": [
+        "おっかのみ",
+        "オッカ",
+        "ほのお半減",
+        "occa berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -564,7 +790,12 @@
       "id": "roseli_berry",
       "nameJa": "ロゼルのみ",
       "nameEn": "Roseli Berry",
-      "searchKeys": ["ろぜるのみ", "ロゼル", "フェアリー半減", "roseli berry"],
+      "searchKeys": [
+        "ろぜるのみ",
+        "ロゼル",
+        "フェアリー半減",
+        "roseli berry"
+      ],
       "category": "TYPE_RESIST_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
@@ -576,7 +807,11 @@
       "id": "heatranite",
       "nameJa": "ヒードランナイト",
       "nameEn": "Heatranite",
-      "searchKeys": ["ひーどらんないと", "ヒードランナイト", "heatranite"],
+      "searchKeys": [
+        "ひーどらんないと",
+        "ヒードランナイト",
+        "heatranite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-D",
       "isRemovable": false,
@@ -587,7 +822,11 @@
       "id": "tatsugirinite",
       "nameJa": "シャリタツナイト",
       "nameEn": "Tatsugirinite",
-      "searchKeys": ["しゃりたつないと", "シャリタツナイト", "tatsugirinite"],
+      "searchKeys": [
+        "しゃりたつないと",
+        "シャリタツナイト",
+        "tatsugirinite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-D",
       "isRemovable": false,
@@ -598,7 +837,11 @@
       "id": "latiasite",
       "nameJa": "ラティアスナイト",
       "nameEn": "Latiasite",
-      "searchKeys": ["らてぃあすないと", "ラティアスナイト", "latiasite"],
+      "searchKeys": [
+        "らてぃあすないと",
+        "ラティアスナイト",
+        "latiasite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-D",
       "isRemovable": false,
@@ -609,7 +852,11 @@
       "id": "latiosite",
       "nameJa": "ラティオスナイト",
       "nameEn": "Latiosite",
-      "searchKeys": ["らてぃおすないと", "ラティオスナイト", "latiosite"],
+      "searchKeys": [
+        "らてぃおすないと",
+        "ラティオスナイト",
+        "latiosite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-D",
       "isRemovable": false,
@@ -620,7 +867,11 @@
       "id": "lucarionite_z",
       "nameJa": "ルカリオナイトZ",
       "nameEn": "Lucarionite Z",
-      "searchKeys": ["るかりおないとz", "ルカリオナイトZ", "lucarionite z"],
+      "searchKeys": [
+        "るかりおないとz",
+        "ルカリオナイトZ",
+        "lucarionite z"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -631,7 +882,11 @@
       "id": "garchompite_z",
       "nameJa": "ガブリアスナイトZ",
       "nameEn": "Garchompite Z",
-      "searchKeys": ["がぶりあすないとz", "ガブリアスナイトZ", "garchompite z"],
+      "searchKeys": [
+        "がぶりあすないとz",
+        "ガブリアスナイトZ",
+        "garchompite z"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -642,7 +897,11 @@
       "id": "absolite_z",
       "nameJa": "アブソルナイトZ",
       "nameEn": "Absolite Z",
-      "searchKeys": ["あぶそるないとz", "アブソルナイトZ", "absolite z"],
+      "searchKeys": [
+        "あぶそるないとz",
+        "アブソルナイトZ",
+        "absolite z"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -653,7 +912,11 @@
       "id": "baxcaliburite",
       "nameJa": "セグレイブナイト",
       "nameEn": "Baxcaliburite",
-      "searchKeys": ["せぐれいぶないと", "セグレイブナイト", "baxcaliburite"],
+      "searchKeys": [
+        "せぐれいぶないと",
+        "セグレイブナイト",
+        "baxcaliburite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -664,7 +927,11 @@
       "id": "salamencite",
       "nameJa": "ボーマンダナイト",
       "nameEn": "Salamencite",
-      "searchKeys": ["ぼーまんだないと", "ボーマンダナイト", "salamencite"],
+      "searchKeys": [
+        "ぼーまんだないと",
+        "ボーマンダナイト",
+        "salamencite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -675,7 +942,11 @@
       "id": "golisopodite",
       "nameJa": "グソクムシャナイト",
       "nameEn": "Golisopodite",
-      "searchKeys": ["ぐそくむしゃないと", "グソクムシャナイト", "golisopodite"],
+      "searchKeys": [
+        "ぐそくむしゃないと",
+        "グソクムシャナイト",
+        "golisopodite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-C",
       "isRemovable": false,
@@ -686,7 +957,11 @@
       "id": "excadrillite",
       "nameJa": "ドリュウズナイト",
       "nameEn": "Excadrillite",
-      "searchKeys": ["どりゅうずないと", "ドリュウズナイト", "excadrillite"],
+      "searchKeys": [
+        "どりゅうずないと",
+        "ドリュウズナイト",
+        "excadrillite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-B",
       "isRemovable": false,
@@ -697,7 +972,11 @@
       "id": "eelektrossite",
       "nameJa": "シビルドンナイト",
       "nameEn": "Eelektrossite",
-      "searchKeys": ["しびるどんないと", "シビルドンナイト", "eelektrossite"],
+      "searchKeys": [
+        "しびるどんないと",
+        "シビルドンナイト",
+        "eelektrossite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-B",
       "isRemovable": false,
@@ -708,7 +987,11 @@
       "id": "dragoniteite",
       "nameJa": "カイリューナイト",
       "nameEn": "Dragoniteite",
-      "searchKeys": ["かいりゅーないと", "カイリューナイト", "dragoniteite"],
+      "searchKeys": [
+        "かいりゅーないと",
+        "カイリューナイト",
+        "dragoniteite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -719,7 +1002,11 @@
       "id": "greninjite",
       "nameJa": "ゲッコウガナイト",
       "nameEn": "Greninjite",
-      "searchKeys": ["げっこうがないと", "ゲッコウガナイト", "greninjite"],
+      "searchKeys": [
+        "げっこうがないと",
+        "ゲッコウガナイト",
+        "greninjite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -730,7 +1017,11 @@
       "id": "charizardite_x",
       "nameJa": "リザードナイトX",
       "nameEn": "Charizardite X",
-      "searchKeys": ["りざーどないとx", "リザードナイトX", "charizardite x"],
+      "searchKeys": [
+        "りざーどないとx",
+        "リザードナイトX",
+        "charizardite x"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -741,7 +1032,11 @@
       "id": "charizardite_y",
       "nameJa": "リザードナイトY",
       "nameEn": "Charizardite Y",
-      "searchKeys": ["りざーどないとy", "リザードナイトY", "charizardite y"],
+      "searchKeys": [
+        "りざーどないとy",
+        "リザードナイトY",
+        "charizardite y"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -752,7 +1047,11 @@
       "id": "kangaskhanite",
       "nameJa": "ガルーラナイト",
       "nameEn": "Kangaskhanite",
-      "searchKeys": ["がるーらないと", "ガルーラナイト", "kangaskhanite"],
+      "searchKeys": [
+        "がるーらないと",
+        "ガルーラナイト",
+        "kangaskhanite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -763,7 +1062,11 @@
       "id": "metagrossite",
       "nameJa": "メタグロスナイト",
       "nameEn": "Metagrossite",
-      "searchKeys": ["めたぐろすないと", "メタグロスナイト", "metagrossite"],
+      "searchKeys": [
+        "めたぐろすないと",
+        "メタグロスナイト",
+        "metagrossite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -774,7 +1077,11 @@
       "id": "mawilite",
       "nameJa": "クチートナイト",
       "nameEn": "Mawilite",
-      "searchKeys": ["くちーとないと", "クチートナイト", "mawilite"],
+      "searchKeys": [
+        "くちーとないと",
+        "クチートナイト",
+        "mawilite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -785,7 +1092,11 @@
       "id": "gengarite",
       "nameJa": "ゲンガナイト",
       "nameEn": "Gengarite",
-      "searchKeys": ["げんがないと", "ゲンガナイト", "gengarite"],
+      "searchKeys": [
+        "げんがないと",
+        "ゲンガナイト",
+        "gengarite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -796,7 +1107,11 @@
       "id": "scizorite",
       "nameJa": "ハッサムナイト",
       "nameEn": "Scizorite",
-      "searchKeys": ["はっさむないと", "ハッサムナイト", "scizorite"],
+      "searchKeys": [
+        "はっさむないと",
+        "ハッサムナイト",
+        "scizorite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -807,7 +1122,11 @@
       "id": "gyaradosite",
       "nameJa": "ギャラドスナイト",
       "nameEn": "Gyaradosite",
-      "searchKeys": ["ぎゃらどすないと", "ギャラドスナイト", "gyaradosite"],
+      "searchKeys": [
+        "ぎゃらどすないと",
+        "ギャラドスナイト",
+        "gyaradosite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -818,7 +1137,11 @@
       "id": "tyranitarite",
       "nameJa": "バンギラスナイト",
       "nameEn": "Tyranitarite",
-      "searchKeys": ["ばんぎらすないと", "バンギラスナイト", "tyranitarite"],
+      "searchKeys": [
+        "ばんぎらすないと",
+        "バンギラスナイト",
+        "tyranitarite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -829,7 +1152,11 @@
       "id": "lucarionite",
       "nameJa": "ルカリオナイト",
       "nameEn": "Lucarionite",
-      "searchKeys": ["るかりおないと", "ルカリオナイト", "lucarionite"],
+      "searchKeys": [
+        "るかりおないと",
+        "ルカリオナイト",
+        "lucarionite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -840,7 +1167,11 @@
       "id": "garchompite",
       "nameJa": "ガブリアスナイト",
       "nameEn": "Garchompite",
-      "searchKeys": ["がぶりあすないと", "ガブリアスナイト", "garchompite"],
+      "searchKeys": [
+        "がぶりあすないと",
+        "ガブリアスナイト",
+        "garchompite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -851,7 +1182,11 @@
       "id": "absolite",
       "nameJa": "アブソルナイト",
       "nameEn": "Absolite",
-      "searchKeys": ["あぶそるないと", "アブソルナイト", "absolite"],
+      "searchKeys": [
+        "あぶそるないと",
+        "アブソルナイト",
+        "absolite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -862,7 +1197,11 @@
       "id": "gardevoirite",
       "nameJa": "サーナイトナイト",
       "nameEn": "Gardevoirite",
-      "searchKeys": ["さーないとないと", "サーナイトナイト", "gardevoirite"],
+      "searchKeys": [
+        "さーないとないと",
+        "サーナイトナイト",
+        "gardevoirite"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-A",
       "isRemovable": false,
@@ -873,7 +1212,11 @@
       "id": "raichunite_x",
       "nameJa": "ライチュウナイトX",
       "nameEn": "Raichunite X",
-      "searchKeys": ["らいちゅうないとx", "ライチュウナイトX", "raichunite x"],
+      "searchKeys": [
+        "らいちゅうないとx",
+        "ライチュウナイトX",
+        "raichunite x"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-B",
       "isRemovable": false,
@@ -884,12 +1227,1581 @@
       "id": "raichunite_y",
       "nameJa": "ライチュウナイトY",
       "nameEn": "Raichunite Y",
-      "searchKeys": ["らいちゅうないとy", "ライチュウナイトY", "raichunite y"],
+      "searchKeys": [
+        "らいちゅうないとy",
+        "ライチュウナイトY",
+        "raichunite y"
+      ],
       "category": "MEGA_STONE",
       "unlockedInReg": "M-B",
       "isRemovable": false,
       "megaTargetFormId": "raichu_mega_y",
       "shortDescJa": "ライチュウをメガライチュウYへメガシンカさせる"
+    },
+    {
+      "id": "abomasite",
+      "nameJa": "ユキノオナイト",
+      "nameEn": "Abomasite",
+      "searchKeys": [
+        "ゆきのおないと",
+        "ユキノオナイト",
+        "abomasite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "abomasnow_mega",
+      "shortDescJa": "ユキノオーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "aerodactylite",
+      "nameJa": "プテラナイト",
+      "nameEn": "Aerodactylite",
+      "searchKeys": [
+        "ぷてらないと",
+        "プテラナイト",
+        "aerodactylite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "aerodactyl_mega",
+      "shortDescJa": "プテラをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "aggronite",
+      "nameJa": "ボスゴドラナイト",
+      "nameEn": "Aggronite",
+      "searchKeys": [
+        "ぼすごどらないと",
+        "ボスゴドラナイト",
+        "aggronite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "aggron_mega",
+      "shortDescJa": "ボスゴドラをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "alakazite",
+      "nameJa": "フーディナイト",
+      "nameEn": "Alakazite",
+      "searchKeys": [
+        "ふーでぃないと",
+        "フーディナイト",
+        "alakazite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "alakazam_mega",
+      "shortDescJa": "フーディンをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "altarianite",
+      "nameJa": "チルタリスナイト",
+      "nameEn": "Altarianite",
+      "searchKeys": [
+        "ちるたりすないと",
+        "チルタリスナイト",
+        "altarianite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "altaria_mega",
+      "shortDescJa": "チルタリスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "ampharosite",
+      "nameJa": "デンリュウナイト",
+      "nameEn": "Ampharosite",
+      "searchKeys": [
+        "でんりゅうないと",
+        "デンリュウナイト",
+        "ampharosite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "ampharos_mega",
+      "shortDescJa": "デンリュウをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "aspear_berry",
+      "nameJa": "ナナシのみ",
+      "nameEn": "Aspear Berry",
+      "searchKeys": [
+        "ななしのみ",
+        "ナナシのみ",
+        "aspear berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "audinite",
+      "nameJa": "タブンネナイト",
+      "nameEn": "Audinite",
+      "searchKeys": [
+        "たぶんねないと",
+        "タブンネナイト",
+        "audinite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "audino_mega",
+      "shortDescJa": "タブンネをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "babiri_berry",
+      "nameJa": "リリバのみ",
+      "nameEn": "Babiri Berry",
+      "searchKeys": [
+        "りりばのみ",
+        "リリバのみ",
+        "babiri berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "STEEL",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "banettite",
+      "nameJa": "ジュペッタナイト",
+      "nameEn": "Banettite",
+      "searchKeys": [
+        "じゅぺったないと",
+        "ジュペッタナイト",
+        "banettite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "banette_mega",
+      "shortDescJa": "ジュペッタをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "barbaracite",
+      "nameJa": "ガメノデスナイト",
+      "nameEn": "Barbaracite",
+      "searchKeys": [
+        "がめのですないと",
+        "ガメノデスナイト",
+        "barbaracite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "barbaracle_mega",
+      "shortDescJa": "ガメノデスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "beedrillite",
+      "nameJa": "スピアナイト",
+      "nameEn": "Beedrillite",
+      "searchKeys": [
+        "すぴあないと",
+        "スピアナイト",
+        "beedrillite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "beedrill_mega",
+      "shortDescJa": "スピアーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "big_root",
+      "nameJa": "おおきなねっこ",
+      "nameEn": "Big Root",
+      "searchKeys": [
+        "おおきなねっこ",
+        "big root"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "binding_band",
+      "nameJa": "しめつけバンド",
+      "nameEn": "Binding Band",
+      "searchKeys": [
+        "しめつけばんど",
+        "しめつけバンド",
+        "binding band"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "black_belt",
+      "nameJa": "くろおび",
+      "nameEn": "Black Belt",
+      "searchKeys": [
+        "くろおび",
+        "black belt"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "FIGHTING",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "blastoisinite",
+      "nameJa": "カメックスナイト",
+      "nameEn": "Blastoisinite",
+      "searchKeys": [
+        "かめっくすないと",
+        "カメックスナイト",
+        "blastoisinite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "blastoise_mega",
+      "shortDescJa": "カメックスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "blazikenite",
+      "nameJa": "バシャーモナイト",
+      "nameEn": "Blazikenite",
+      "searchKeys": [
+        "ばしゃーもないと",
+        "バシャーモナイト",
+        "blazikenite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "blaziken_mega",
+      "shortDescJa": "バシャーモをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "bright_powder",
+      "nameJa": "ひかりのこな",
+      "nameEn": "Bright Powder",
+      "searchKeys": [
+        "ひかりのこな",
+        "bright powder"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "cameruptite",
+      "nameJa": "バクーダナイト",
+      "nameEn": "Cameruptite",
+      "searchKeys": [
+        "ばくーだないと",
+        "バクーダナイト",
+        "cameruptite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "camerupt_mega",
+      "shortDescJa": "バクーダをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "chandelurite",
+      "nameJa": "シャンデラナイト",
+      "nameEn": "Chandelurite",
+      "searchKeys": [
+        "しゃんでらないと",
+        "シャンデラナイト",
+        "chandelurite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "chandelure_mega",
+      "shortDescJa": "シャンデラをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "charti_berry",
+      "nameJa": "ヨロギのみ",
+      "nameEn": "Charti Berry",
+      "searchKeys": [
+        "よろぎのみ",
+        "ヨロギのみ",
+        "charti berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "ROCK",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "cheri_berry",
+      "nameJa": "クラボのみ",
+      "nameEn": "Cheri Berry",
+      "searchKeys": [
+        "くらぼのみ",
+        "クラボのみ",
+        "cheri berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "chesnaughtite",
+      "nameJa": "ブリガロンナイト",
+      "nameEn": "Chesnaughtite",
+      "searchKeys": [
+        "ぶりがろんないと",
+        "ブリガロンナイト",
+        "chesnaughtite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "chesnaught_mega",
+      "shortDescJa": "ブリガロンをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "chesto_berry",
+      "nameJa": "カゴのみ",
+      "nameEn": "Chesto Berry",
+      "searchKeys": [
+        "かごのみ",
+        "カゴのみ",
+        "chesto berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "chilan_berry",
+      "nameJa": "ホズのみ",
+      "nameEn": "Chilan Berry",
+      "searchKeys": [
+        "ほずのみ",
+        "ホズのみ",
+        "chilan berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "NORMAL",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "chimechite",
+      "nameJa": "チリーンナイト",
+      "nameEn": "Chimechite",
+      "searchKeys": [
+        "ちりーんないと",
+        "チリーンナイト",
+        "chimechite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "chimecho_mega",
+      "shortDescJa": "チリーンをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "clefablite",
+      "nameJa": "ピクシナイト",
+      "nameEn": "Clefablite",
+      "searchKeys": [
+        "ぴくしないと",
+        "ピクシナイト",
+        "clefablite",
+        "ぴくしーないと",
+        "ピクシーナイト"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "clefable_mega",
+      "shortDescJa": "ピクシーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "coba_berry",
+      "nameJa": "バコウのみ",
+      "nameEn": "Coba Berry",
+      "searchKeys": [
+        "ばこうのみ",
+        "バコウのみ",
+        "coba berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "FLYING",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "colbur_berry",
+      "nameJa": "ナモのみ",
+      "nameEn": "Colbur Berry",
+      "searchKeys": [
+        "なものみ",
+        "ナモのみ",
+        "colbur berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "DARK",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "crabominite",
+      "nameJa": "ケケンカニナイト",
+      "nameEn": "Crabominite",
+      "searchKeys": [
+        "けけんかにないと",
+        "ケケンカニナイト",
+        "crabominite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "crabominable_mega",
+      "shortDescJa": "ケケンカニをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "damp_rock",
+      "nameJa": "しめったいわ",
+      "nameEn": "Damp Rock",
+      "searchKeys": [
+        "しめったいわ",
+        "damp rock"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "delphoxite",
+      "nameJa": "マフォクシーナイト",
+      "nameEn": "Delphoxite",
+      "searchKeys": [
+        "まふぉくしーないと",
+        "マフォクシーナイト",
+        "delphoxite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "delphox_mega",
+      "shortDescJa": "マフォクシーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "dragalgite",
+      "nameJa": "ドラミドロナイト",
+      "nameEn": "Dragalgite",
+      "searchKeys": [
+        "どらみどろないと",
+        "ドラミドロナイト",
+        "dragalgite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "dragalge_mega",
+      "shortDescJa": "ドラミドロをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "drampanite",
+      "nameJa": "ジジーロンナイト",
+      "nameEn": "Drampanite",
+      "searchKeys": [
+        "じじーろんないと",
+        "ジジーロンナイト",
+        "drampanite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "drampa_mega",
+      "shortDescJa": "ジジーロンをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "eject_button",
+      "nameJa": "だっしゅつボタン",
+      "nameEn": "Eject Button",
+      "searchKeys": [
+        "だっしゅつぼたん",
+        "だっしゅつボタン",
+        "eject button"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "emboarite",
+      "nameJa": "エンブオーナイト",
+      "nameEn": "Emboarite",
+      "searchKeys": [
+        "えんぶおーないと",
+        "エンブオーナイト",
+        "emboarite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "emboar_mega",
+      "shortDescJa": "エンブオーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "falinksite",
+      "nameJa": "タイレーツナイト",
+      "nameEn": "Falinksite",
+      "searchKeys": [
+        "たいれーつないと",
+        "タイレーツナイト",
+        "falinksite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "falinks_mega",
+      "shortDescJa": "タイレーツをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "feraligite",
+      "nameJa": "オーダイルナイト",
+      "nameEn": "Feraligite",
+      "searchKeys": [
+        "おーだいるないと",
+        "オーダイルナイト",
+        "feraligite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "feraligatr_mega",
+      "shortDescJa": "オーダイルをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "floettite",
+      "nameJa": "フラエッテナイト",
+      "nameEn": "Floettite",
+      "searchKeys": [
+        "ふらえってないと",
+        "フラエッテナイト",
+        "floettite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "floette_mega",
+      "shortDescJa": "フラエッテをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "focus_band",
+      "nameJa": "きあいのハチマキ",
+      "nameEn": "Focus Band",
+      "searchKeys": [
+        "きあいのはちまき",
+        "きあいのハチマキ",
+        "focus band"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "froslassite",
+      "nameJa": "ユキメノコナイト",
+      "nameEn": "Froslassite",
+      "searchKeys": [
+        "ゆきめのこないと",
+        "ユキメノコナイト",
+        "froslassite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "froslass_mega",
+      "shortDescJa": "ユキメノコをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "galladite",
+      "nameJa": "エルレイドナイト",
+      "nameEn": "Galladite",
+      "searchKeys": [
+        "えるれいどないと",
+        "エルレイドナイト",
+        "galladite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "gallade_mega",
+      "shortDescJa": "エルレイドをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "glalitite",
+      "nameJa": "オニゴーリナイト",
+      "nameEn": "Glalitite",
+      "searchKeys": [
+        "おにごーりないと",
+        "オニゴーリナイト",
+        "glalitite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "glalie_mega",
+      "shortDescJa": "オニゴーリをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "glimmoranite",
+      "nameJa": "キラフロルナイト",
+      "nameEn": "Glimmoranite",
+      "searchKeys": [
+        "きらふろるないと",
+        "キラフロルナイト",
+        "glimmoranite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "glimmora_mega",
+      "shortDescJa": "キラフロルをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "golurkite",
+      "nameJa": "ゴルーグナイト",
+      "nameEn": "Golurkite",
+      "searchKeys": [
+        "ごるーぐないと",
+        "ゴルーグナイト",
+        "golurkite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "golurk_mega",
+      "shortDescJa": "ゴルーグをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "hard_stone",
+      "nameJa": "かたいいし",
+      "nameEn": "Hard Stone",
+      "searchKeys": [
+        "かたいいし",
+        "hard stone"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "ROCK",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "hawluchanite",
+      "nameJa": "ルチャブルナイト",
+      "nameEn": "Hawluchanite",
+      "searchKeys": [
+        "るちゃぶるないと",
+        "ルチャブルナイト",
+        "hawluchanite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "hawlucha_mega",
+      "shortDescJa": "ルチャブルをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "heat_rock",
+      "nameJa": "あついいわ",
+      "nameEn": "Heat Rock",
+      "searchKeys": [
+        "あついいわ",
+        "heat rock"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "heracronite",
+      "nameJa": "ヘラクロスナイト",
+      "nameEn": "Heracronite",
+      "searchKeys": [
+        "へらくろすないと",
+        "ヘラクロスナイト",
+        "heracronite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "heracross_mega",
+      "shortDescJa": "ヘラクロスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "houndoominite",
+      "nameJa": "ヘルガナイト",
+      "nameEn": "Houndoominite",
+      "searchKeys": [
+        "へるがないと",
+        "ヘルガナイト",
+        "houndoominite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "houndoom_mega",
+      "shortDescJa": "ヘルガーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "icy_rock",
+      "nameJa": "つめたいいわ",
+      "nameEn": "Icy Rock",
+      "searchKeys": [
+        "つめたいいわ",
+        "icy rock"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "kasib_berry",
+      "nameJa": "カシブのみ",
+      "nameEn": "Kasib Berry",
+      "searchKeys": [
+        "かしぶのみ",
+        "カシブのみ",
+        "kasib berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "GHOST",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "kebia_berry",
+      "nameJa": "ビアーのみ",
+      "nameEn": "Kebia Berry",
+      "searchKeys": [
+        "びあーのみ",
+        "ビアーのみ",
+        "kebia berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "POISON",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "kings_rock",
+      "nameJa": "おうじゃのしるし",
+      "nameEn": "King's Rock",
+      "searchKeys": [
+        "おうじゃのしるし",
+        "king's rock"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "leek",
+      "nameJa": "ながねぎ",
+      "nameEn": "Leek",
+      "searchKeys": [
+        "ながねぎ",
+        "leek"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "leppa_berry",
+      "nameJa": "ヒメリのみ",
+      "nameEn": "Leppa Berry",
+      "searchKeys": [
+        "ひめりのみ",
+        "ヒメリのみ",
+        "leppa berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "light_ball",
+      "nameJa": "でんきだま",
+      "nameEn": "Light Ball",
+      "searchKeys": [
+        "でんきだま",
+        "light ball"
+      ],
+      "category": "STAT_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 8192,
+      "shortDescJa": "ピカチュウに持たせると攻撃と特攻が2倍になる"
+    },
+    {
+      "id": "light_clay",
+      "nameJa": "ひかりのねんど",
+      "nameEn": "Light Clay",
+      "searchKeys": [
+        "ひかりのねんど",
+        "light clay"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "lopunnite",
+      "nameJa": "ミミロップナイト",
+      "nameEn": "Lopunnite",
+      "searchKeys": [
+        "みみろっぷないと",
+        "ミミロップナイト",
+        "lopunnite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "lopunny_mega",
+      "shortDescJa": "ミミロップをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "lum_berry",
+      "nameJa": "ラムのみ",
+      "nameEn": "Lum Berry",
+      "searchKeys": [
+        "らむのみ",
+        "ラムのみ",
+        "lum berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "malamarite",
+      "nameJa": "カラマネロナイト",
+      "nameEn": "Malamarite",
+      "searchKeys": [
+        "からまねろないと",
+        "カラマネロナイト",
+        "malamarite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "malamar_mega",
+      "shortDescJa": "カラマネロをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "manectite",
+      "nameJa": "ライボルトナイト",
+      "nameEn": "Manectite",
+      "searchKeys": [
+        "らいぼるとないと",
+        "ライボルトナイト",
+        "manectite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "manectric_mega",
+      "shortDescJa": "ライボルトをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "medichamite",
+      "nameJa": "チャーレムナイト",
+      "nameEn": "Medichamite",
+      "searchKeys": [
+        "ちゃーれむないと",
+        "チャーレムナイト",
+        "medichamite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "medicham_mega",
+      "shortDescJa": "チャーレムをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "meganiumite",
+      "nameJa": "メガニウムナイト",
+      "nameEn": "Meganiumite",
+      "searchKeys": [
+        "めがにうむないと",
+        "メガニウムナイト",
+        "meganiumite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "meganium_mega",
+      "shortDescJa": "メガニウムをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "mental_herb",
+      "nameJa": "メンタルハーブ",
+      "nameEn": "Mental Herb",
+      "searchKeys": [
+        "めんたるはーぶ",
+        "メンタルハーブ",
+        "mental herb"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "meowsticite",
+      "nameJa": "ニャオニクスナイト",
+      "nameEn": "Meowsticite",
+      "searchKeys": [
+        "にゃおにくすないと",
+        "ニャオニクスナイト",
+        "meowsticite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "meowstic_mega",
+      "shortDescJa": "ニャオニクスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "metronome",
+      "nameJa": "メトロノーム",
+      "nameEn": "Metronome",
+      "searchKeys": [
+        "めとろのーむ",
+        "メトロノーム",
+        "metronome"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "oran_berry",
+      "nameJa": "オレンのみ",
+      "nameEn": "Oran Berry",
+      "searchKeys": [
+        "おれんのみ",
+        "オレンのみ",
+        "oran berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "passho_berry",
+      "nameJa": "イトケのみ",
+      "nameEn": "Passho Berry",
+      "searchKeys": [
+        "いとけのみ",
+        "イトケのみ",
+        "passho berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "WATER",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "payapa_berry",
+      "nameJa": "ウタンのみ",
+      "nameEn": "Payapa Berry",
+      "searchKeys": [
+        "うたんのみ",
+        "ウタンのみ",
+        "payapa berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "PSYCHIC",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "pecha_berry",
+      "nameJa": "モモンのみ",
+      "nameEn": "Pecha Berry",
+      "searchKeys": [
+        "ももんのみ",
+        "モモンのみ",
+        "pecha berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "persim_berry",
+      "nameJa": "キーのみ",
+      "nameEn": "Persim Berry",
+      "searchKeys": [
+        "きーのみ",
+        "キーのみ",
+        "persim berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "pidgeotite",
+      "nameJa": "ピジョットナイト",
+      "nameEn": "Pidgeotite",
+      "searchKeys": [
+        "ぴじょっとないと",
+        "ピジョットナイト",
+        "pidgeotite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "pidgeot_mega",
+      "shortDescJa": "ピジョットをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "pinsirite",
+      "nameJa": "カイロスナイト",
+      "nameEn": "Pinsirite",
+      "searchKeys": [
+        "かいろすないと",
+        "カイロスナイト",
+        "pinsirite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "pinsir_mega",
+      "shortDescJa": "カイロスをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "poison_barb",
+      "nameJa": "どくバリ",
+      "nameEn": "Poison Barb",
+      "searchKeys": [
+        "どくばり",
+        "どくバリ",
+        "poison barb"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "POISON",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "pyroarite",
+      "nameJa": "カエンジシナイト",
+      "nameEn": "Pyroarite",
+      "searchKeys": [
+        "かえんじしないと",
+        "カエンジシナイト",
+        "pyroarite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "pyroar_mega",
+      "shortDescJa": "カエンジシをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "quick_claw",
+      "nameJa": "せんせいのツメ",
+      "nameEn": "Quick Claw",
+      "searchKeys": [
+        "せんせいのつめ",
+        "せんせいのツメ",
+        "quick claw"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "rawst_berry",
+      "nameJa": "チーゴのみ",
+      "nameEn": "Rawst Berry",
+      "searchKeys": [
+        "ちーごのみ",
+        "チーゴのみ",
+        "rawst berry"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "red_card",
+      "nameJa": "レッドカード",
+      "nameEn": "Red Card",
+      "searchKeys": [
+        "れっどかーど",
+        "レッドカード",
+        "red card"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "sablenite",
+      "nameJa": "ヤミラミナイト",
+      "nameEn": "Sablenite",
+      "searchKeys": [
+        "やみらみないと",
+        "ヤミラミナイト",
+        "sablenite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "sableye_mega",
+      "shortDescJa": "ヤミラミをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "sceptilite",
+      "nameJa": "ジュカインナイト",
+      "nameEn": "Sceptilite",
+      "searchKeys": [
+        "じゅかいんないと",
+        "ジュカインナイト",
+        "sceptilite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "sceptile_mega",
+      "shortDescJa": "ジュカインをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "scolipite",
+      "nameJa": "ペンドラーナイト",
+      "nameEn": "Scolipite",
+      "searchKeys": [
+        "ぺんどらーないと",
+        "ペンドラーナイト",
+        "scolipite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "scolipede_mega",
+      "shortDescJa": "ペンドラーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "scope_lens",
+      "nameJa": "ピントレンズ",
+      "nameEn": "Scope Lens",
+      "searchKeys": [
+        "ぴんとれんず",
+        "ピントレンズ",
+        "scope lens"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "scovillainite",
+      "nameJa": "スコヴィランナイト",
+      "nameEn": "Scovillainite",
+      "searchKeys": [
+        "すこゔぃらんないと",
+        "スコヴィランナイト",
+        "scovillainite",
+        "すこゔぃらないと",
+        "スコヴィラナイト"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "scovillain_mega",
+      "shortDescJa": "スコヴィランをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "scraftinite",
+      "nameJa": "ズルズキンナイト",
+      "nameEn": "Scraftinite",
+      "searchKeys": [
+        "ずるずきんないと",
+        "ズルズキンナイト",
+        "scraftinite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "scrafty_mega",
+      "shortDescJa": "ズルズキンをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "sharp_beak",
+      "nameJa": "するどいくちばし",
+      "nameEn": "Sharp Beak",
+      "searchKeys": [
+        "するどいくちばし",
+        "sharp beak"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "FLYING",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "sharpedonite",
+      "nameJa": "サメハダナイト",
+      "nameEn": "Sharpedonite",
+      "searchKeys": [
+        "さめはだないと",
+        "サメハダナイト",
+        "sharpedonite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "sharpedo_mega",
+      "shortDescJa": "サメハダーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "shed_shell",
+      "nameJa": "きれいなぬけがら",
+      "nameEn": "Shed Shell",
+      "searchKeys": [
+        "きれいなぬけがら",
+        "shed shell"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "shell_bell",
+      "nameJa": "かいがらのすず",
+      "nameEn": "Shell Bell",
+      "searchKeys": [
+        "かいがらのすず",
+        "shell bell"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "silver_powder",
+      "nameJa": "ぎんのこな",
+      "nameEn": "Silver Powder",
+      "searchKeys": [
+        "ぎんのこな",
+        "silver powder"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "BUG",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "skarmorite",
+      "nameJa": "エアームドナイト",
+      "nameEn": "Skarmorite",
+      "searchKeys": [
+        "えあーむどないと",
+        "エアームドナイト",
+        "skarmorite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "skarmory_mega",
+      "shortDescJa": "エアームドをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "slowbronite",
+      "nameJa": "ヤドランナイト",
+      "nameEn": "Slowbronite",
+      "searchKeys": [
+        "やどらんないと",
+        "ヤドランナイト",
+        "slowbronite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "slowbro_mega",
+      "shortDescJa": "ヤドランをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "smooth_rock",
+      "nameJa": "さらさらいわ",
+      "nameEn": "Smooth Rock",
+      "searchKeys": [
+        "さらさらいわ",
+        "smooth rock"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "staraptite",
+      "nameJa": "ムクホークナイト",
+      "nameEn": "Staraptite",
+      "searchKeys": [
+        "むくほーくないと",
+        "ムクホークナイト",
+        "staraptite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "staraptor_mega",
+      "shortDescJa": "ムクホークをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "starminite",
+      "nameJa": "スターミーナイト",
+      "nameEn": "Starminite",
+      "searchKeys": [
+        "すたーみーないと",
+        "スターミーナイト",
+        "starminite",
+        "すたーみないと",
+        "スターミナイト"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "starmie_mega",
+      "shortDescJa": "スターミーをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "steelixite",
+      "nameJa": "ハガネールナイト",
+      "nameEn": "Steelixite",
+      "searchKeys": [
+        "はがねーるないと",
+        "ハガネールナイト",
+        "steelixite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "steelix_mega",
+      "shortDescJa": "ハガネールをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "swampertite",
+      "nameJa": "ラグラージナイト",
+      "nameEn": "Swampertite",
+      "searchKeys": [
+        "らぐらーじないと",
+        "ラグラージナイト",
+        "swampertite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "swampert_mega",
+      "shortDescJa": "ラグラージをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "tanga_berry",
+      "nameJa": "タンガのみ",
+      "nameEn": "Tanga Berry",
+      "searchKeys": [
+        "たんがのみ",
+        "タンガのみ",
+        "tanga berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "BUG",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "terrain_extender",
+      "nameJa": "グランドコート",
+      "nameEn": "Terrain Extender",
+      "searchKeys": [
+        "ぐらんどこーと",
+        "グランドコート",
+        "terrain extender"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "twisted_spoon",
+      "nameJa": "まがったスプーン",
+      "nameEn": "Twisted Spoon",
+      "searchKeys": [
+        "まがったすぷーん",
+        "まがったスプーン",
+        "twisted spoon"
+      ],
+      "category": "POWER_BOOST",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 4915,
+      "targetType": "PSYCHIC",
+      "shortDescJa": "対象タイプの技の威力が1.2倍になる"
+    },
+    {
+      "id": "venusaurite",
+      "nameJa": "フシギバナイト",
+      "nameEn": "Venusaurite",
+      "searchKeys": [
+        "ふしぎばないと",
+        "フシギバナイト",
+        "venusaurite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "venusaur_mega",
+      "shortDescJa": "フシギバナをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "victreebelite",
+      "nameJa": "ウツボットナイト",
+      "nameEn": "Victreebelite",
+      "searchKeys": [
+        "うつぼっとないと",
+        "ウツボットナイト",
+        "victreebelite"
+      ],
+      "category": "MEGA_STONE",
+      "unlockedInReg": "M-A",
+      "isRemovable": false,
+      "megaTargetFormId": "victreebel_mega",
+      "shortDescJa": "ウツボットをメガシンカさせる石（はたきおとす補正対象外）"
+    },
+    {
+      "id": "wacan_berry",
+      "nameJa": "ソクノのみ",
+      "nameEn": "Wacan Berry",
+      "searchKeys": [
+        "そくののみ",
+        "ソクノのみ",
+        "wacan berry"
+      ],
+      "category": "TYPE_RESIST_BERRY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "mod4096": 2048,
+      "targetType": "ELECTRIC",
+      "shortDescJa": "効果抜群の対象タイプ技を1度だけ半減するきのみ"
+    },
+    {
+      "id": "white_herb",
+      "nameJa": "しろいハーブ",
+      "nameEn": "White Herb",
+      "searchKeys": [
+        "しろいはーぶ",
+        "しろいハーブ",
+        "white herb"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "wide_lens",
+      "nameJa": "こうかくレンズ",
+      "nameEn": "Wide Lens",
+      "searchKeys": [
+        "こうかくれんず",
+        "こうかくレンズ",
+        "wide lens"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
+    },
+    {
+      "id": "zoom_lens",
+      "nameJa": "フォーカスレンズ",
+      "nameEn": "Zoom Lens",
+      "searchKeys": [
+        "ふぉーかすれんず",
+        "フォーカスレンズ",
+        "zoom lens"
+      ],
+      "category": "UTILITY",
+      "unlockedInReg": "M-A",
+      "isRemovable": true,
+      "shortDescJa": "対戦用どうぐ"
     }
   ]
 }

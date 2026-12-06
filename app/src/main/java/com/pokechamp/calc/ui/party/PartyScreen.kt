@@ -318,11 +318,6 @@ private fun PartyGridSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("マイパーティがまだありません", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "6体パーティを作成すると、登録した4技ごと計算画面へ1タップで呼び出せます。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     Button(onClick = onCreatePartyClick) {
                         Text("最初のパーティを作成")
                     }
@@ -574,11 +569,6 @@ private fun SavedPokemonBoxSection(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("登録済みのマイポケモンがありません", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "6ステータスSP（合計最大66）と技4つを保存しておくと、対戦中に1タップで計算画面へ呼び出せます。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Button(onClick = onNewPokemon) {
                     Text("マイポケモンを登録")
                 }
@@ -640,13 +630,13 @@ private fun SavedPokemonBoxSection(
                             onClick = { onLoadToCalc(item, true) },
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text("攻へ", style = MaterialTheme.typography.labelMedium)
+                            Text("攻撃へ", style = MaterialTheme.typography.labelMedium)
                         }
                         TextButton(
                             onClick = { onLoadToCalc(item, false) },
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text("防へ", style = MaterialTheme.typography.labelMedium)
+                            Text("防御へ", style = MaterialTheme.typography.labelMedium)
                         }
                         TextButton(
                             onClick = { onDelete(item.id) },
@@ -1170,6 +1160,8 @@ private fun MyPokemonEditorSheet(
         MoveQuickPickerSheet(
             title = "技 ${moveSlot + 1} を選択",
             moves = allMoves,
+            species = editor.species,
+            prioritizeDamaging = false,
             recommendedIds = editor.species.signatureMoveIds,
             onSelect = { mv ->
                 onUpdate { cur ->

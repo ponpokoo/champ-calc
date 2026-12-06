@@ -74,6 +74,9 @@ data class ChampionsPokemonOverlayDto(
     val abilityOverrides: List<String>? = null,
     val typeOverrides: List<String>? = null,
     val signatureMoves: List<String> = emptyList(),
+    val learnableMoves: List<String> = emptyList(),
+    val moveUsageSingle: Map<String, Double> = emptyMap(),
+    val moveUsageDouble: Map<String, Double> = emptyMap(),
     val removedMoves: List<String> = emptyList(),
     val spPresets: List<SpPresetDto> = emptyList()
 )

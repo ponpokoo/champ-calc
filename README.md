@@ -15,8 +15,19 @@
 - **Material 3 Expressive UI & オフライン完結**
   - 攻撃（Warm Coral）・防御（Cool Azure）・場/その他（Fresh Sage）の色分けレイアウト、固定ボトム結果バーによる片手親指ファースト操作
   - バンドル済みオフラインスプライト（ポケモン・どうぐ）とマスター JSON により、通信不要で瞬時に動作
+  - 選んだポケモンの習得技を技一覧の上位に表示し、「習得技のみ」で絞り込める
+- **音声まとめて入力（試作）**
+  - 計算画面下部のマイクから「ガブリアスA182地震 ヒードランHP100％」のように発話・手入力すると、ポケモン・実数値・技・残り HP% をまとめて設定（仕様は [docs/voice-input-spec.md](docs/voice-input-spec.md)）
 - **マイパーティ & 計算履歴（Room）**
   - よく使う育成個体（SP 配分・性格・特性・持ち物・技）の保存・ワンタップ呼び出し、計算結果の履歴保存とテキスト共有に対応
+
+## ダウンロード・テストインストール（ベータ版）
+
+テスト版 APK は [GitHub Releases](https://github.com/ponpokoo/champ-calc/releases) で配布しています。
+
+1. 最新の Release の Assets から `ChampCalc-*-debug.apk` を Android 端末（Android 8.0 / API 26 以上）にダウンロードします。
+2. ファイルを開き、「提供元不明のアプリ」のインストールを許可してインストールします（Debug 署名のテスト版です）。
+3. 不具合・要望は [GitHub Issues](https://github.com/ponpokoo/champ-calc/issues) へお寄せください（テンプレートあり）。
 
 ## 技術スタック
 
@@ -75,10 +86,17 @@ scripts/                  # スプライト取得・検証スクリプト (fetch
 docs/                     # 設計・計算仕様ドキュメント
 ```
 
+## ライセンス
+
+本リポジトリのオリジナルのソースコードは [MIT License](LICENSE) の下で公開しています。
+
+同梱しているスプライト画像（Pokémon Showdown / PokeAPI / msikma/pokesprite 由来）、ゲームのデータ・名称・商標などの第三者の素材や権利は各権利者に帰属し、MIT License の適用対象外です。
+
 ## 免責事項・クレジット
 
 - 本アプリ（ChampCalc）は個人開発の**非公式ファンメイドツール**です。株式会社ポケモン・任天堂株式会社・株式会社クリーチャーズ・株式会社ゲームフリークとは一切関係ありません。
 - ポケットモンスター・ポケモン・Pokémon は任天堂・クリーチャーズ・ゲームフリークの登録商標です。
+- M-D の参加ポケモンは[公式の参加一覧](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs179440087330payxlf/ja/pokemon.html)、習得技は [Pokémon Showdown の Champions 用データ](https://github.com/smogon/pokemon-showdown/blob/7aa073fb2e466ad984fa24619312f87e42543a46/data/mods/champions/learnsets.ts)を参照しています。
 - オフラインスプライトの取得元（オープンなコミュニティリポジトリ）:
   - [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/)
   - [PokeAPI/sprites](https://github.com/PokeAPI/sprites)

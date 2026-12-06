@@ -44,7 +44,7 @@ class SpriteAssetsTest {
     }
 
     @Test
-    fun `all 90 Pokemon resolve 100 percent via dedicated sprite or baseSpeciesId fallback`() {
+    fun `all Pokemon resolve 100 percent via dedicated sprite or baseSpeciesId fallback`() {
         assertTrue(pokemonSpritesDir.isDirectory, "Missing sprites/pokemon directory")
 
         var dedicatedCount = 0
@@ -64,15 +64,22 @@ class SpriteAssetsTest {
 
         assertEquals(emptyList<String>(), unresolved, "Unresolved Pokemon sprites: $unresolved")
         assertEquals(snapshot.pokemonList.size, dedicatedCount + fallbackCount)
-        assertTrue(dedicatedCount >= 80, "Expected at least 80 dedicated Pokemon PNGs, got $dedicatedCount")
+        assertTrue(dedicatedCount >= 370, "Expected at least 370 dedicated Pokemon PNGs, got $dedicatedCount")
     }
 
     @Test
     fun `all items have valid non-empty PNG sprites`() {
         assertTrue(itemSpritesDir.isDirectory, "Missing sprites/items directory")
 
+        val genericVirtualItemIds = setOf(
+            "type_boost_item",
+            "type_resist_berry",
+            "mega_stone_compatible",
+            "mega_stone_incompatible"
+        )
         val missingOrInvalid = mutableListOf<String>()
         for (item in snapshot.itemsList) {
+            if (item.id in genericVirtualItemIds) continue
             val file = File(itemSpritesDir, "${item.id}.png")
             if (!isValidPngFile(file)) {
                 missingOrInvalid.add(item.id)
@@ -96,7 +103,7 @@ class SpriteAssetsTest {
         }
 
         val totalBytes = allFiles.sumOf { it.length() }
-        val maxBudgetBytes = 2_500_000L // ~2.5 MB ceiling
+        val maxBudgetBytes = 8_000_000L // ~8.0 MB ceiling for full 382 Pokemon + 184 Item bundle
         assertTrue(
             totalBytes <= maxBudgetBytes,
             "Sprite bundle too large: ${totalBytes / 1024} KB (budget ${maxBudgetBytes / 1024} KB)"

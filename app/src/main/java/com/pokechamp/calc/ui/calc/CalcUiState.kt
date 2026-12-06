@@ -16,6 +16,11 @@ import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 
 /** Step ID for the live auto-synced current calculation step in the additive queue. */
 const val LIVE_CURRENT_STEP_ID = "__live_current_attack__"
+internal const val MAX_REPEATED_FIXED_EVENTS_PER_TYPE = 10
+private const val MAX_MANUAL_ATTACK_STEPS = 10
+
+internal fun List<TimelineStep>.hasReachedManualAttackLimit(): Boolean =
+    count { it is TimelineStep.AttackSnapshot && it.id != LIVE_CURRENT_STEP_ID } >= MAX_MANUAL_ATTACK_STEPS
 
 /** Single-trigger fixed events (ON/OFF toggle, never duplicated); all others can be added repeatedly. */
 fun FixedEventType.isSingleInstanceEvent(): Boolean =
@@ -66,6 +71,7 @@ data class CalcUiState(
     val typeEditorTarget: TypeEditorTarget = TypeEditorTarget.NONE,
     val isDetailDialogOpen: Boolean = false,
     val isTimelineSheetOpen: Boolean = false,
+    val isVoiceInputSheetOpen: Boolean = false,
     val showBothDefenseStats: Boolean = false,
     val recentlySaved: Boolean = false,
     val savedPokemonList: List<SavedPokemonUiItem> = emptyList(),

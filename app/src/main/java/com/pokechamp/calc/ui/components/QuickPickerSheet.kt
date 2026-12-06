@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +46,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.data.master.KanaSearchNormalizer
+import com.pokechamp.calc.data.master.MoveSearchIndex
+import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.ItemCategory
+import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
@@ -137,33 +144,51 @@ fun PokemonQuickPickerSheet(
     title: String,
     speciesList: List<PokemonSpecies>,
     recentIds: List<String> = emptyList(),
+    format: BattleFormat = BattleFormat.SINGLES,
     onSelect: (PokemonSpecies) -> Unit,
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<PokemonType?>(null) }
 
-    val filtered = remember(speciesList, query, selectedType, recentIds) {
-        val norm = normalizeJaSearch(query)
-        val base = speciesList.filter { sp ->
-            val typeOk = selectedType == null || selectedType in sp.types
-            val queryOk = norm.isBlank() ||
-                normalizeJaSearch(sp.nameJa).contains(norm) ||
-                sp.nameEn.lowercase().contains(norm) ||
-                sp.searchKeys.any { normalizeJaSearch(it).contains(norm) }
-            typeOk && queryOk
+    val filtered = remember(speciesList, query, selectedType, recentIds, format) {
+        val tokens = KanaSearchNormalizer.tokenize(query)
+        val matched = ArrayList<Pair<Int, PokemonSpecies>>()
+        for (sp in speciesList) {
+            if (selectedType != null && selectedType !in sp.types) continue
+            val score = if (tokens.isEmpty()) {
+                0
+            } else {
+                val primary = normalizeJaSearch(sp.nameJa)
+                val keys = buildList {
+                    add(normalizeJaSearch(sp.nameEn))
+                    sp.searchKeys.forEach { add(normalizeJaSearch(it)) }
+                }
+                KanaSearchNormalizer.matchScore(tokens, primary, keys) ?: continue
+            }
+            matched.add(score to sp)
         }
-        if (norm.isBlank() && selectedType == null && recentIds.isNotEmpty()) {
+        fun rankOf(sp: PokemonSpecies): Int = when (format) {
+            BattleFormat.SINGLES -> sp.metaRankSingle ?: 999
+            BattleFormat.DOUBLES -> sp.metaRankDouble ?: 999
+        }
+        if (tokens.isEmpty() && selectedType == null && recentIds.isNotEmpty()) {
             val recentMap = recentIds.withIndex().associate { it.value to it.index }
-            base.sortedWith(
-                compareBy<PokemonSpecies>(
-                    { recentMap[it.id] ?: Int.MAX_VALUE },
-                    { it.metaRankSingle ?: 999 },
-                    { it.dexNumber }
+            matched.sortedWith(
+                compareBy<Pair<Int, PokemonSpecies>>(
+                    { recentMap[it.second.id] ?: Int.MAX_VALUE },
+                    { rankOf(it.second) },
+                    { it.second.dexNumber }
                 )
-            )
+            ).map { it.second }
         } else {
-            base.sortedWith(compareBy({ it.metaRankSingle ?: 999 }, { it.dexNumber }))
+            matched.sortedWith(
+                compareBy<Pair<Int, PokemonSpecies>>(
+                    { it.first },
+                    { rankOf(it.second) },
+                    { it.second.dexNumber }
+                )
+            ).map { it.second }
         }
     }
 
@@ -224,7 +249,7 @@ fun PokemonQuickPickerSheet(
                             PokemonSpriteIcon(
                                 species = sp,
                                 isMegaEvolved = sp.isMega,
-                                size = 40.dp
+                                size = 48.dp
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -261,11 +286,16 @@ fun PokemonQuickPickerSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            DualTypeRow(
-                                primaryType = sp.primaryType.toVisualKey(),
-                                secondaryType = sp.secondaryType?.toVisualKey(),
-                                compact = true
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                                val secondary = sp.secondaryType
+                                if (secondary != null && secondary != sp.primaryType) {
+                                    TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                                }
+                            }
                         }
                     }
                 }
@@ -279,30 +309,24 @@ fun PokemonQuickPickerSheet(
 fun MoveQuickPickerSheet(
     title: String = "技を選択",
     moves: List<MoveData>,
+    species: PokemonSpecies? = null,
+    format: BattleFormat = BattleFormat.SINGLES,
+    prioritizeDamaging: Boolean = true,
     recommendedIds: List<String> = emptyList(),
     onSelect: (MoveData) -> Unit,
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<PokemonType?>(null) }
+    var learnableOnly by remember { mutableStateOf(false) }
 
-    val filtered = remember(moves, query, selectedType, recommendedIds) {
-        val norm = normalizeJaSearch(query)
-        val recRank = recommendedIds.withIndex().associate { it.value to it.index }
-        moves.filter { m ->
-            val typeOk = selectedType == null || m.type == selectedType
-            val queryOk = norm.isBlank() ||
-                normalizeJaSearch(m.nameJa).contains(norm) ||
-                m.nameEn.lowercase().contains(norm) ||
-                m.searchKeys.any { normalizeJaSearch(it).contains(norm) }
-            typeOk && queryOk
-        }.sortedWith(
-            compareBy<MoveData>(
-                { recRank[it.id] ?: Int.MAX_VALUE },
-                { -it.basePower },
-                { it.nameJa }
-            )
-        )
+    val learnedIds = species?.learnableMoveIdSet.orEmpty()
+    val usageMap = species?.moveUsageFor(format).orEmpty()
+    val typeBadgeWidth = rememberFullTypePillBadgeWidth()
+    val learnableCount = remember(moves, learnedIds) { moves.count { it.id in learnedIds } }
+    val searchIndex = remember(moves) { MoveSearchIndex(moves) }
+    val filtered = remember(searchIndex, query, selectedType, learnableOnly, species, format, prioritizeDamaging, recommendedIds) {
+        searchIndex.search(query, recommendedIds, selectedType, species, format, learnableOnly, prioritizeDamaging)
     }
 
     @Suppress("DEPRECATION")
@@ -319,11 +343,36 @@ fun MoveQuickPickerSheet(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    if (species != null && learnedIds.isNotEmpty()) {
+                        Text(
+                            text = "${species.nameJa}の習得技を優先",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (learnedIds.isNotEmpty()) {
+                    FilterChip(
+                        selected = learnableOnly,
+                        onClick = { learnableOnly = !learnableOnly },
+                        label = { Text("習得技のみ ($learnableCount)") }
+                    )
+                }
+            }
 
             CompactPillSearchBar(
                 query = query,
@@ -342,7 +391,10 @@ fun MoveQuickPickerSheet(
             ) {
                 itemsIndexed(filtered, key = { _, it -> it.id }) { index, move ->
                     val shape = ExpressiveSegmentedShapes.verticalItemShape(index, filtered.size)
-                    val isRec = move.id in recommendedIds
+                    val isLearnable = learnedIds.isEmpty() || move.id in learnedIds
+                    val usagePct = usageMap[move.id]
+                    val isPopular = isLearnable && ((move.id in recommendedIds) || (usagePct != null && usagePct >= 10.0))
+
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -352,10 +404,10 @@ fun MoveQuickPickerSheet(
                                 onDismiss()
                             },
                         shape = shape,
-                        color = if (isRec && query.isBlank()) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
+                        color = when {
+                            !isLearnable -> MaterialTheme.colorScheme.surfaceContainerLowest
+                            isPopular && query.isBlank() -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                            else -> MaterialTheme.colorScheme.surfaceContainer
                         }
                     ) {
                         Row(
@@ -363,18 +415,30 @@ fun MoveQuickPickerSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            TypePillBadge(type = move.type.toVisualKey(), compact = false)
+                            TypePillBadge(
+                                type = move.type.toVisualKey(),
+                                modifier = Modifier.width(typeBadgeWidth)
+                            )
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = move.nameJa,
                                         style = MaterialTheme.typography.titleMedium,
+                                        color = if (isLearnable) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f)
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    if (!isLearnable) {
+                                        UnlearnedTag()
+                                    }
                                     if (move.isSpread) {
                                         MiniTag("範囲")
                                     }
@@ -384,16 +448,11 @@ fun MoveQuickPickerSheet(
                                 }
                                 Text(
                                     text = buildString {
-                                        append(move.category.labelJa)
-                                        append(" / 威力 ")
+                                        append("威力 ")
                                         append(if (move.basePower > 0) move.basePower else "変動")
                                         if (move.priority != 0) {
                                             append(" / 優先度 ")
                                             append(if (move.priority > 0) "+${move.priority}" else "${move.priority}")
-                                        }
-                                        if (!move.championsNoteJa.isNullOrBlank()) {
-                                            append(" ・")
-                                            append(move.championsNoteJa)
                                         }
                                     },
                                     style = ExpressiveTextStyles.microNumeric,
@@ -433,10 +492,12 @@ fun AbilityQuickPickerSheet(
     val filtered = remember(abilities, query, speciesAbilityIds) {
         val norm = normalizeJaSearch(query)
         abilities.filter { ab ->
-            norm.isBlank() ||
-                normalizeJaSearch(ab.nameJa).contains(norm) ||
-                ab.nameEn.lowercase().contains(norm) ||
-                ab.searchKeys.any { normalizeJaSearch(it).contains(norm) }
+            ab.id != "none" && (
+                norm.isBlank() ||
+                    normalizeJaSearch(ab.nameJa).contains(norm) ||
+                    ab.nameEn.lowercase().contains(norm) ||
+                    ab.searchKeys.any { normalizeJaSearch(it).contains(norm) }
+                )
         }.sortedWith(
             compareBy<AbilityData>(
                 { if (it.id in speciesAbilityIds) 0 else 1 },
@@ -470,7 +531,8 @@ fun AbilityQuickPickerSheet(
                 onQueryChange = { query = it }
             )
 
-            // Always-visible fixed button directly below search bar (never hidden by scroll/filter)
+            // Top "特性なし" card replacing the old red-X clear button (and deduplicated from the list below)
+            val noneAbility = remember(abilities) { abilities.firstOrNull { it.id == "none" } }
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -480,27 +542,21 @@ fun AbilityQuickPickerSheet(
                         onDismiss()
                     },
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
+                    Text(
+                        text = noneAbility?.nameJa ?: "特性なし",
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "特性なしにする",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = noneAbility?.shortDescJa?.ifBlank { "ダメージ計算に影響する特性なし" }
+                            ?: "ダメージ計算に影響する特性なし",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -538,7 +594,6 @@ fun AbilityQuickPickerSheet(
                             ) {
                                 Text(text = ab.nameJa, style = MaterialTheme.typography.titleMedium)
                                 if (isNative) MiniTag("固有")
-                                if (ab.introducedInChampions) MiniTag("Champions新")
                             }
                             if (ab.shortDescJa.isNotBlank()) {
                                 Text(
@@ -566,12 +621,47 @@ fun ItemQuickPickerSheet(
     var query by remember { mutableStateOf("") }
     val filtered = remember(items, query) {
         val norm = normalizeJaSearch(query)
-        items.filter { item ->
+        val consolidated = items.filter { item ->
+            if (item.id == "none") return@filter false
+            // Hide individual Mega Stones in picker; show only メガストーン（対応）/（非対応）
+            if (item.category == ItemCategory.MEGA_STONE &&
+                item.id != BattleIds.MEGA_STONE_COMPATIBLE &&
+                item.id != BattleIds.MEGA_STONE_INCOMPATIBLE
+            ) return@filter false
+            // Hide individual 18 type-resist berries; show unified 半減きのみ
+            if (item.category == ItemCategory.TYPE_RESIST_BERRY &&
+                item.id != BattleIds.GENERIC_TYPE_RESIST_BERRY
+            ) return@filter false
+            // Hide individual 18 1.2x type-boost items; show unified タイプ強化（1.2倍）
+            if (item.category == ItemCategory.POWER_BOOST &&
+                item.targetType != null &&
+                item.id != BattleIds.NORMAL_GEM &&
+                item.id != BattleIds.GENERIC_TYPE_BOOST_ITEM
+            ) return@filter false
+            true
+        }
+        consolidated.filter { item ->
             norm.isBlank() ||
                 normalizeJaSearch(item.nameJa).contains(norm) ||
                 item.nameEn.lowercase().contains(norm) ||
                 item.searchKeys.any { normalizeJaSearch(it).contains(norm) }
-        }
+        }.sortedWith(
+            compareBy<ItemData>(
+                { item ->
+                    when {
+                        item.category == ItemCategory.UTILITY && item.shortDescJa == "対戦用どうぐ" -> 3
+                        item.category == ItemCategory.UTILITY -> 2
+                        item.category == ItemCategory.MEGA_STONE -> 1
+                        else -> 0
+                    }
+                },
+                { item ->
+                    if (item.id == BattleIds.MEGA_STONE_COMPATIBLE) 0
+                    else if (item.id == BattleIds.MEGA_STONE_INCOMPATIBLE) 1
+                    else 2
+                }
+            )
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -599,7 +689,7 @@ fun ItemQuickPickerSheet(
                 onQueryChange = { query = it }
             )
 
-            // Always-visible fixed button directly below search bar (never hidden by scroll/filter)
+            // Top "道具なし" card unified with AbilityQuickPickerSheet
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -609,27 +699,20 @@ fun ItemQuickPickerSheet(
                         onDismiss()
                     },
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
+                    Text(
+                        text = "道具なし",
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "持ち物なしにする",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = "ダメージ計算に影響する道具なし",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -666,13 +749,7 @@ fun ItemQuickPickerSheet(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(text = item.nameJa, style = MaterialTheme.typography.titleMedium)
-                                    if (item.unlockedInReg == "M-D") MiniTag("M-D解禁")
-                                }
+                                Text(text = item.nameJa, style = MaterialTheme.typography.titleMedium)
                                 if (item.shortDescJa.isNotBlank()) {
                                     Text(
                                         text = item.shortDescJa,
@@ -725,6 +802,23 @@ private fun TypeFilterRow(
 }
 
 @Composable
+private fun UnlearnedTag() {
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
+    ) {
+        Text(
+            text = "習得外",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+        )
+    }
+}
+
+@Composable
 private fun MiniTag(text: String) {
     Surface(
         shape = CircleShape,
@@ -734,6 +828,8 @@ private fun MiniTag(text: String) {
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
         )
     }

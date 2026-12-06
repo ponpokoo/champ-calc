@@ -4,16 +4,41 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Expressive starburst outer badge -->
+
+    <!-- Attack tone: Warm Coral rounded shape (top-left) -->
     <path
-        android:fillColor="#DCE1FF"
-        android:pathData="M54,24 L61.5,34.5 L74.5,33.5 L73.5,46.5 L84,54 L73.5,61.5 L74.5,74.5 L61.5,73.5 L54,84 L46.5,73.5 L33.5,74.5 L34.5,61.5 L24,54 L34.5,46.5 L33.5,33.5 L46.5,34.5 Z" />
-    <!-- Inner battle ring -->
+        android:fillColor="#F59B90"
+        android:pathData="M42,25 H47 A16,16 0 0 1 63,41 V50 A16,16 0 0 1 47,66 H42 A16,16 0 0 1 26,50 V41 A16,16 0 0 1 42,25 Z" />
+
+    <!-- Defense tone: Cool Azure rounded shape (bottom-right) -->
     <path
-        android:fillColor="#3555C8"
-        android:pathData="M54,36 A18,18 0 1,1 53.99,36 Z" />
-    <!-- Electric coral lightning/calc bar -->
+        android:fillColor="#7DABF7"
+        android:pathData="M61,42 H66 A16,16 0 0 1 82,58 V67 A16,16 0 0 1 66,83 H61 A16,16 0 0 1 45,67 V58 A16,16 0 0 1 61,42 Z" />
+
+    <!-- Soft blended overlap between Attack and Defense shapes -->
+    <group>
+        <clip-path android:pathData="M42,25 H47 A16,16 0 0 1 63,41 V50 A16,16 0 0 1 47,66 H42 A16,16 0 0 1 26,50 V41 A16,16 0 0 1 42,25 Z" />
+        <path
+            android:fillColor="#7195E0"
+            android:pathData="M61,42 H66 A16,16 0 0 1 82,58 V67 A16,16 0 0 1 66,83 H61 A16,16 0 0 1 45,67 V58 A16,16 0 0 1 61,42 Z" />
+    </group>
+
+    <!-- Field / HP gauge tone: Fresh Sage central capsule -->
     <path
-        android:fillColor="#FFB1C4"
-        android:pathData="M56.5,40 L45,55.5 L53,55.5 L51.5,68 L63,52.5 L55,52.5 Z" />
+        android:fillColor="#82D8A6"
+        android:pathData="M40,44.5 H68 A9.5,9.5 0 0 1 68,63.5 H40 A9.5,9.5 0 0 1 40,44.5 Z" />
+    <path
+        android:fillColor="#DCF6E7"
+        android:pathData="M40,48 H68 A6,6 0 0 1 68,60 H40 A6,6 0 0 1 40,48 Z" />
+
+    <!-- Gauge result bars and indicator dot -->
+    <path
+        android:fillColor="#5CC28A"
+        android:pathData="M38.8,50.1 H57.6 A1.6,1.6 0 0 1 57.6,53.3 H38.8 A1.6,1.6 0 0 1 38.8,50.1 Z" />
+    <path
+        android:fillColor="#5CC28A"
+        android:pathData="M38.8,54.7 H52.8 A1.6,1.6 0 0 1 52.8,57.9 H38.8 A1.6,1.6 0 0 1 38.8,54.7 Z" />
+    <path
+        android:fillColor="#5CC28A"
+        android:pathData="M67.8,51.5 A2.5,2.5 0 1 1 67.8,56.5 A2.5,2.5 0 1 1 67.8,51.5 Z" />
 </vector>

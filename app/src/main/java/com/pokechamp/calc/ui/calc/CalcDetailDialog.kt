@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pokechamp.calc.R
@@ -65,6 +68,7 @@ import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
 
@@ -145,9 +149,11 @@ fun CalcDetailDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Attacker -> Defender Summary Strip
+                    // Attacker -> Defender Summary Strip (strictly aligned horizontally with equal height)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top
                     ) {
@@ -159,7 +165,9 @@ fun CalcDetailDialog(
                             statLine = "${statLabelJa(atkStatType)} ${atkStats[atkStatType]} (×${natureText(attacker.nature.modifierFor(atkStatType))})",
                             abilityName = atkAbility,
                             item = atkItem,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                         SideMiniSummaryCard(
                             roleLabel = "防御",
@@ -169,7 +177,9 @@ fun CalcDetailDialog(
                             statLine = "HP ${defStats.hp}・${statLabelJa(defStatType)} ${defStats[defStatType]} (×${natureText(defender.nature.modifierFor(defStatType))})",
                             abilityName = defAbility,
                             item = defItem,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
 
@@ -182,14 +192,14 @@ fun CalcDetailDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TypePillBadge(type = move.type.toVisualKey(), compact = false)
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
                                     text = move.nameJa,
@@ -200,7 +210,7 @@ fun CalcDetailDialog(
                                 )
                                 Text(
                                     text = "${move.category.labelJa}・威力 ${result.finalMovePower}",
-                                    style = ExpressiveTextStyles.microNumeric,
+                                    style = ExpressiveTextStyles.microNumeric.copy(fontSize = 13.sp, lineHeight = 16.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     softWrap = false
@@ -217,29 +227,102 @@ fun CalcDetailDialog(
                             Surface(
                                 shape = CircleShape,
                                 color = if (result.typeEffectivenessQuarter >= 8) {
-                                    semantics.guaranteedKo.container
+                                    MaterialTheme.colorScheme.primaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHighest
                                 }
                             ) {
                                 Text(
                                     text = multLabel,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (result.typeEffectivenessQuarter >= 8) {
-                                        semantics.guaranteedKo.onContainer
+                                        MaterialTheme.colorScheme.onPrimaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                         }
                     }
 
-                    // Normal Hit Result Block
+                    // Active Environment Modifiers & Conditions (placed prominently right above results)
+                    val envNames = result.environmentImpacts.map { it.nameJa }.toSet()
+                    val nonEnvConditionTags = activeConditionTags.filterNot { it in envNames }
+                    if (result.environmentImpacts.isNotEmpty() || nonEnvConditionTags.isNotEmpty()) {
+                        val typeColors = LocalTypeColorScheme.current
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                text = "適用中の条件",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                result.environmentImpacts.forEach { impact ->
+                                    val palette = typeColors[impact.toVisualKey()]
+                                    val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
+                                    val fg = if (impact.isApplied) palette.onContainer else palette.onContainer.copy(alpha = 0.8f)
+                                    val dotColor = if (impact.isApplied) palette.accent else palette.accent.copy(alpha = 0.5f)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = bg,
+                                        contentColor = fg,
+                                        border = BorderStroke(
+                                            width = if (impact.isApplied) 1.2.dp else 0.9.dp,
+                                            color = if (impact.isApplied) palette.accent.copy(alpha = 0.8f) else palette.accent.copy(alpha = 0.35f)
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(dotColor)
+                                            )
+                                            Text(
+                                                text = if (impact.isApplied && !impact.effectSummaryJa.isNullOrBlank()) {
+                                                    "${impact.nameJa}: ${impact.effectSummaryJa}"
+                                                } else {
+                                                    impact.nameJa
+                                                },
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (impact.isApplied) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
+                                }
+                                nonEnvConditionTags.forEach { tag ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                    ) {
+                                        Text(
+                                            text = tag,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Normal Hit Result Block (calm neutral card; semantic color reserved for verdict pill & bar)
                     val normalTone = when {
                         result.koVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
                         result.koVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
@@ -248,29 +331,47 @@ fun CalcDetailDialog(
                     }
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = normalTone.container.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, normalTone.accent.copy(alpha = 0.45f)),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val primaryPrefix = if (result.isCritApplied) "計算結果(急所): " else "通常: "
-                                Text(
-                                    text = "$primaryPrefix${result.koSummaryJa}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Black,
-                                    color = normalTone.onContainer,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier.weight(1f)
-                                )
+                                ) {
+                                    Text(
+                                        text = if (result.isCritApplied) "計算結果(急所)" else "通常",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = normalTone.container,
+                                        contentColor = normalTone.onContainer
+                                    ) {
+                                        Text(
+                                            text = result.koSummaryJa,
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = String.format(
@@ -279,9 +380,9 @@ fun CalcDetailDialog(
                                         result.minPercent,
                                         result.maxPercent
                                     ),
-                                    style = ExpressiveTextStyles.statNumeric,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Black,
-                                    color = normalTone.onContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -297,47 +398,48 @@ fun CalcDetailDialog(
 
                             Text(
                                 text = "ダメージ ${result.minDamage} 〜 ${result.maxDamage} / 開始HP ${result.defenderStartHpRange.maxHp} (最大 ${result.defenderMaxHp})",
-                                style = ExpressiveTextStyles.microNumeric,
-                                color = normalTone.onContainer.copy(alpha = 0.88f)
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
-                            // 16 Color-Coded Rolls Grid (2 rows x 8 columns)
+                            // 16 Rolls Grid (2 rows x 8 columns, neutral clean typography)
                             if (result.rolls.isNotEmpty()) {
                                 val startHp = result.defenderStartHpRange.maxHp
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = "16乱数（赤字＝撃破）",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                val hasMixedKo = result.rolls.any { it >= startHp } && result.rolls.any { it < startHp }
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     result.rolls.toList().chunked(8).forEach { rowRolls ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             rowRolls.forEach { roll ->
                                                 val isKo = roll >= startHp
+                                                val highlightBoundary = hasMixedKo && isKo
                                                 Surface(
                                                     modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(6.dp),
-                                                    color = if (isKo) {
-                                                        semantics.guaranteedKo.container
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                    border = if (highlightBoundary) {
+                                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                                                     } else {
-                                                        MaterialTheme.colorScheme.surfaceContainerLowest
+                                                        null
                                                     }
                                                 ) {
                                                     Text(
                                                         text = "$roll",
-                                                        style = ExpressiveTextStyles.microNumeric,
-                                                        fontWeight = if (isKo) FontWeight.Black else FontWeight.SemiBold,
-                                                        color = if (isKo) {
-                                                            semantics.guaranteedKo.onContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        },
+                                                        style = MaterialTheme.typography.bodySmall.copy(
+                                                            fontSize = 13.sp,
+                                                            lineHeight = 16.sp,
+                                                            letterSpacing = 0.sp,
+                                                            fontFeatureSettings = "tnum"
+                                                        ),
+                                                        fontWeight = if (highlightBoundary) FontWeight.Bold else FontWeight.Medium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                         textAlign = TextAlign.Center,
                                                         maxLines = 1,
-                                                        modifier = Modifier.padding(vertical = 4.dp)
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(vertical = 6.dp)
                                                     )
                                                 }
                                             }
@@ -348,32 +450,57 @@ fun CalcDetailDialog(
                         }
                     }
 
-                    // Critical Hit Simultaneous Result Block
+                    // Critical Hit Simultaneous Result Block (calm neutral card with subtle accent)
                     if (critResult != null) {
+                        val critTone = when {
+                            critResult.koVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
+                            critResult.koVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
+                            critResult.hitsToKoMax <= 2 -> semantics.twoHitKo
+                            else -> semantics.safeSurvive
+                        }
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = semantics.guaranteedKo.container.copy(alpha = 0.42f),
-                            border = BorderStroke(1.dp, semantics.guaranteedKo.accent.copy(alpha = 0.45f)),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "急所: ${critResult.koSummaryJa}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Black,
-                                        color = semantics.guaranteedKo.onContainer,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         modifier = Modifier.weight(1f)
-                                    )
+                                    ) {
+                                        Text(
+                                            text = "急所",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = critTone.container,
+                                            contentColor = critTone.onContainer
+                                        ) {
+                                            Text(
+                                                text = critResult.koSummaryJa,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = String.format(
@@ -382,9 +509,9 @@ fun CalcDetailDialog(
                                             critResult.minPercent,
                                             critResult.maxPercent
                                         ),
-                                        style = ExpressiveTextStyles.statNumeric,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = semantics.guaranteedKo.onContainer,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Black,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -394,42 +521,14 @@ fun CalcDetailDialog(
                                     maxDamage = critResult.maxDamage,
                                     startHp = critResult.defenderStartHpRange.maxHp,
                                     maxHp = critResult.defenderMaxHp,
-                                    barColor = semantics.guaranteedKo.accent
+                                    barColor = critTone.accent
                                 )
                                 Text(
-                                    text = "急所ダメージ ${critResult.minDamage} 〜 ${critResult.maxDamage} (壁・不利ランク無視)",
-                                    style = ExpressiveTextStyles.microNumeric,
-                                    color = semantics.guaranteedKo.onContainer.copy(alpha = 0.88f)
+                                    text = "ダメージ ${critResult.minDamage} 〜 ${critResult.maxDamage}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            }
-                        }
-                    }
-
-                    // Active Conditions Summary
-                    if (activeConditionTags.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "適用中の条件",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                activeConditionTags.forEach { tag ->
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = tag,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -528,6 +627,7 @@ fun CalcDetailDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SideMiniSummaryCard(
     roleLabel: String,
@@ -545,34 +645,28 @@ private fun SideMiniSummaryCard(
         color = bgColor
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Top Row: Independent Role Pill + Effective Types (supports custom & typeless)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            // Fixed 2-row header (Role pill on row 1, Types on row 2) so Attacker & Defender align horizontally
+            Surface(
+                shape = CircleShape,
+                color = accentColor
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = accentColor
-                ) {
-                    Text(
-                        text = roleLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.surface,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                    )
-                }
-                EffectiveTypeRow(
-                    types = side.effectiveTypes,
-                    compact = true
+                Text(
+                    text = roleLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.surface,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
                 )
             }
+            EffectiveTypeRow(
+                types = side.effectiveTypes,
+                compact = true
+            )
 
             // Pokemon Sprite + Large Bold Name
             Row(
@@ -582,7 +676,7 @@ private fun SideMiniSummaryCard(
                 PokemonSpriteIcon(
                     species = side.species,
                     isMegaEvolved = side.gimmick is GimmickState.MegaEvolved || side.species.isMega,
-                    size = 40.dp
+                    size = 42.dp
                 )
                 Text(
                     text = side.species.nameJa,
@@ -598,7 +692,10 @@ private fun SideMiniSummaryCard(
             // Readable Stat Line
             Text(
                 text = statLine,
-                style = ExpressiveTextStyles.microNumeric,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 13.sp,
+                    fontFeatureSettings = "tnum"
+                ),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -606,10 +703,10 @@ private fun SideMiniSummaryCard(
             )
 
             // Ability & Item cleanly separated
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = "特性: $abilityName",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -619,11 +716,11 @@ private fun SideMiniSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (item != null) {
-                        ItemSpriteIcon(itemId = item.id, category = item.category, size = 14.dp)
+                        ItemSpriteIcon(itemId = item.id, category = item.category, size = 16.dp)
                     }
                     Text(
                         text = "道具: ${item?.nameJa ?: "なし"}",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -697,7 +794,7 @@ private fun CalcTraceDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "計算過程ログ (4096スケール厳密演算)",
+                    text = "計算過程",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold
                 )

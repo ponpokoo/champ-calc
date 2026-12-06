@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,11 +53,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -74,6 +72,7 @@ import com.pokechamp.calc.ui.components.fixedEventItemId
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import java.util.Locale
+import kotlin.math.abs
 
 @Immutable
 data class QuickFixedEventChip(
@@ -81,18 +80,36 @@ data class QuickFixedEventChip(
     val shortLabel: String
 )
 
-/** Ordered by live-battle frequency (ステロ/オボン single-trigger first, followed by repeatable events). */
-val DEFAULT_QUICK_FIXED_EVENTS = listOf(
+/** Fixed damage chips grouped separately from recovery chips. */
+val DAMAGE_QUICK_FIXED_EVENTS = listOf(
     QuickFixedEventChip(FixedEventType.STEALTH_ROCK, "ステロ"),
-    QuickFixedEventChip(FixedEventType.SITRUS_BERRY, "オボン"),
     QuickFixedEventChip(FixedEventType.ROCKY_HELMET, "ゴツメ"),
-    QuickFixedEventChip(FixedEventType.LEFTOVERS, "たべのこし"),
+    QuickFixedEventChip(FixedEventType.FRACTION_1_16, "1/16"),
+    QuickFixedEventChip(FixedEventType.FRACTION_1_8, "1/8"),
+    QuickFixedEventChip(FixedEventType.FRACTION_1_6, "1/6"),
+    QuickFixedEventChip(FixedEventType.FRACTION_1_4, "1/4"),
     QuickFixedEventChip(FixedEventType.SANDSTORM, "砂嵐"),
     QuickFixedEventChip(FixedEventType.SALT_CURE, "しおづけ"),
     QuickFixedEventChip(FixedEventType.BURN, "やけど"),
     QuickFixedEventChip(FixedEventType.POISON, "どく"),
     QuickFixedEventChip(FixedEventType.LIFE_ORB_RECOIL, "珠ダメ")
 )
+
+/** Recovery chips grouped separately from fixed damage chips. */
+val RECOVERY_QUICK_FIXED_EVENTS = listOf(
+    QuickFixedEventChip(FixedEventType.SITRUS_BERRY, "オボン"),
+    QuickFixedEventChip(FixedEventType.LEFTOVERS, "たべのこし"),
+    QuickFixedEventChip(FixedEventType.RECOVER_HALF, "1/2回復")
+)
+
+/** Combined list kept for compatibility. */
+val DEFAULT_QUICK_FIXED_EVENTS = DAMAGE_QUICK_FIXED_EVENTS + RECOVERY_QUICK_FIXED_EVENTS
+
+private fun remainingHpLabel(minPercent: Int, maxPercent: Int, minHp: Int, maxHp: Int, totalHp: Int): String {
+    val percent = if (minPercent == maxPercent) "$minPercent" else "$minPercent〜$maxPercent"
+    val hp = if (minHp == maxHp) "$minHp" else "$minHp〜$maxHp"
+    return "残りHP $percent%（$hp / $totalHp）"
+}
 
 /**
  * Additive Timeline ModalBottomSheet:
@@ -122,7 +139,7 @@ fun AdditiveTimelineSheet(
 
     var draggingStepId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    var rowHeightPx by remember { mutableIntStateOf(180) }
+    val timelineListState = rememberLazyListState()
 
     val latestSteps by rememberUpdatedState(steps)
     val latestOnMoveStep by rememberUpdatedState(onMoveStep)
@@ -225,15 +242,21 @@ fun AdditiveTimelineSheet(
                             Column {
                                 Text(
                                     text = when (result.finalKoVerdict) {
-                                        KoVerdict.GUARANTEED_KO -> "確定撃破 (100%)"
-                                        KoVerdict.RANDOM_KO -> "累計撃破率 $koPctText"
+                                        KoVerdict.GUARANTEED_KO -> "確定 (100%)"
+                                        KoVerdict.RANDOM_KO -> "撃破の割合 $koPctText"
                                         KoVerdict.GUARANTEED_SURVIVE -> "確定耐え"
                                     },
                                     style = ExpressiveTextStyles.koHero,
                                     color = tone.onContainer
                                 )
                                 Text(
-                                    text = "最終残HP ${result.remainingHpMin}〜${result.remainingHpMax} / ${result.defenderMaxHp} (${result.remainingPctMin}%〜${result.remainingPctMax}%)",
+                                    text = remainingHpLabel(
+                                        minPercent = result.remainingPctMin,
+                                        maxPercent = result.remainingPctMax,
+                                        minHp = result.remainingHpMin,
+                                        maxHp = result.remainingHpMax,
+                                        totalHp = result.defenderMaxHp
+                                    ),
                                     style = ExpressiveTextStyles.microNumeric,
                                     color = tone.onContainer.copy(alpha = 0.85f)
                                 )
@@ -273,26 +296,13 @@ fun AdditiveTimelineSheet(
                                 contentColor = semantics.boundaryWarning.onContainer
                             ) {
                                 Text(
-                                    text = "⚠ 開始HP${result.startHpRange.percent}%の境界幅(${result.startHpRange.minHp}〜${result.startHpRange.maxHp})で撃破率が変動: 安全側 $cons / 楽観側 $opt",
+                                    text = "⚠ 開始HP${result.startHpRange.percent}%の境界幅(${result.startHpRange.minHp}〜${result.startHpRange.maxHp})で撃破の割合が変動: 安全側 $cons / 楽観側 $opt",
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
                     }
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "まだステップがありません。計算画面の「+ キュー加算」または下の固定イベントチップから追加してください。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
                 }
             }
 
@@ -306,6 +316,7 @@ fun AdditiveTimelineSheet(
 
             val outcomeById = result?.stepOutcomes?.associateBy { it.stepId }.orEmpty()
             LazyColumn(
+                state = timelineListState,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 contentPadding = PaddingValues(bottom = 12.dp)
@@ -316,21 +327,28 @@ fun AdditiveTimelineSheet(
                     val isLiveStep = step.id == LIVE_CURRENT_STEP_ID
                     val canSwipeDelete = !(steps.size == 1 && isLiveStep)
                     val title = when (step) {
-                        is TimelineStep.AttackSnapshot -> step.labelJa
+                        is TimelineStep.AttackSnapshot -> step.move.nameJa
                         is TimelineStep.FixedEvent -> step.effectiveLabelJa
                     }
-                    val subtitle = buildString {
-                        if (outcome != null && step.enabled) {
-                            val pct = String.format(Locale.JAPAN, "%.1f%%", outcome.koProbability * 100.0)
-                            append("累計撃破 $pct ・残HP ${outcome.remainingHpMin}〜${outcome.remainingHpMax}")
+                    val outcomeLabels = buildList {
+                        if (outcome != null && result != null && step.enabled) {
+                            add(
+                                remainingHpLabel(
+                                    minPercent = outcome.remainingPctMin,
+                                    maxPercent = outcome.remainingPctMax,
+                                    minHp = outcome.remainingHpMin,
+                                    maxHp = outcome.remainingHpMax,
+                                    totalHp = result.defenderMaxHp
+                                )
+                            )
                             if (outcome.sitrusTriggerProbability > 0.0) {
-                                append(" ・オボン${String.format(Locale.JAPAN, "%.0f%%", outcome.sitrusTriggerProbability * 100.0)}")
+                                add("オボン ${String.format(Locale.JAPAN, "%.0f%%", outcome.sitrusTriggerProbability * 100.0)}")
                             }
                             if (outcome.sashTriggerProbability > 0.0) {
-                                append(" ・タスキ")
+                                add("タスキ")
                             }
                         } else if (!step.enabled) {
-                            append("無効化中")
+                            add("無効化中")
                         }
                     }
 
@@ -351,9 +369,6 @@ fun AdditiveTimelineSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .zIndex(if (isDragging) 10f else 0f)
-                            .onSizeChanged { size ->
-                                if (size.height > 0) rowHeightPx = size.height
-                            }
                             .graphicsLayer {
                                 if (isDragging) {
                                     translationY = dragOffsetY
@@ -422,19 +437,22 @@ fun AdditiveTimelineSheet(
                                                         onDrag = { change, dragAmount ->
                                                             change.consume()
                                                             dragOffsetY += dragAmount.y
-                                                            val threshold = (rowHeightPx * 0.72f).coerceAtLeast(48f)
                                                             val curList = latestSteps
                                                             val curIndex = curList.indexOfFirst { it.id == step.id }
-                                                            if (curIndex >= 0) {
-                                                                if (dragOffsetY > threshold && curIndex < curList.lastIndex) {
-                                                                    latestOnMoveStep(curIndex, curIndex + 1)
-                                                                    dragOffsetY -= rowHeightPx
-                                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                } else if (dragOffsetY < -threshold && curIndex > 0) {
-                                                                    latestOnMoveStep(curIndex, curIndex - 1)
-                                                                    dragOffsetY += rowHeightPx
-                                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                                }
+                                                            if (curIndex < 0) return@detectDragGestures
+                                                            val direction = if (dragOffsetY > 0f) 1 else -1
+                                                            val targetIndex = curIndex + direction
+                                                            val target = curList.getOrNull(targetIndex) ?: return@detectDragGestures
+                                                            val layout = timelineListState.layoutInfo
+                                                            val rowSize = layout.visibleItemsInfo.firstOrNull { it.key == step.id }?.size
+                                                                ?: return@detectDragGestures
+                                                            val targetSize = layout.visibleItemsInfo.firstOrNull { it.key == target.id }?.size
+                                                                ?: rowSize
+                                                            val distance = targetSize + layout.mainAxisItemSpacing
+                                                            if (abs(dragOffsetY) > (distance * 0.72f).coerceAtLeast(48f)) {
+                                                                latestOnMoveStep(curIndex, targetIndex)
+                                                                dragOffsetY -= direction * distance
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                             }
                                                         }
                                                     )
@@ -460,14 +478,19 @@ fun AdditiveTimelineSheet(
                                     }
                                 },
                                 supportingContent = {
-                                    if (subtitle.isNotBlank()) {
-                                        Text(
-                                            text = subtitle,
-                                            style = ExpressiveTextStyles.microNumeric,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    if (outcomeLabels.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            outcomeLabels.forEach { label ->
+                                                Text(
+                                                    text = label,
+                                                    style = ExpressiveTextStyles.microNumeric,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
                                     }
                                 },
                                 trailingContent = {
@@ -477,32 +500,37 @@ fun AdditiveTimelineSheet(
                                     )
                                 },
                                 content = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = title,
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.SemiBold
                                         )
-                                        if (isLiveStep) {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.primaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        if (step is TimelineStep.AttackSnapshot) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                itemVerticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "現在",
+                                                    text = step.attacker.species.nameJa,
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Black,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
+                                                if (isLiveStep) {
+                                                    Surface(
+                                                        shape = CircleShape,
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                                    ) {
+                                                        Text(
+                                                            text = "現在",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Black,
+                                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -521,9 +549,9 @@ fun AdditiveTimelineSheet(
                     .groupingBy { it.eventType }
                     .eachCount()
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "定数ダメージ・回復 (ステロ/オボン: ON/OFF ・ 他: タップで加算)",
+                    text = "定数ダメージ（ステロは切替）",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -532,30 +560,32 @@ fun AdditiveTimelineSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    DEFAULT_QUICK_FIXED_EVENTS.forEach { chip ->
+                    DAMAGE_QUICK_FIXED_EVENTS.forEach { chip ->
                         val count = fixedCounts[chip.type] ?: 0
                         val isSingle = chip.type.isSingleInstanceEvent()
                         val active = count > 0
-                        val tone = if (chip.type.isRecovery) semantics.recoveryEvent else semantics.fixedDamageEvent
+                        val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
+                        val highlighted = active && !atLimit
+                        val tone = semantics.fixedDamageEvent
                         val spriteItemId = fixedEventItemId(chip.type)
                         val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
                         val chipLabel = when {
                             isSingle && active -> "✓ ${chip.shortLabel}"
                             isSingle -> chip.shortLabel
                             count > 0 -> "${chip.shortLabel} ×$count"
-                            else -> "+${chip.shortLabel}"
+                            else -> chip.shortLabel
                         }
                         Surface(
                             shape = shape,
-                            color = if (active) tone.container else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = if (active) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (highlighted) tone.container else MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                             border = BorderStroke(
-                                width = if (active) 1.4.dp else 0.8.dp,
-                                color = if (active) tone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                width = if (highlighted) 1.4.dp else 0.8.dp,
+                                color = if (highlighted) tone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .clip(shape)
-                                .clickable {
+                                .clickable(enabled = !atLimit) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onToggleFixedEvent(chip.type)
                                 }
@@ -568,9 +598,74 @@ fun AdditiveTimelineSheet(
                                 if (spriteItemId != null) {
                                     ItemSpriteIcon(
                                         itemId = spriteItemId,
-                                        category = if (chip.type.isRecovery) ItemCategory.SURVIVAL_BERRY else ItemCategory.FIXED_EVENT,
+                                        category = ItemCategory.FIXED_EVENT,
                                         size = 16.dp,
-                                        tintFallback = if (active) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tintFallback = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    text = chipLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = "回復（オボンは切替）",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
+                        val count = fixedCounts[chip.type] ?: 0
+                        val isSingle = chip.type.isSingleInstanceEvent()
+                        val active = count > 0
+                        val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
+                        val highlighted = active && !atLimit
+                        val tone = semantics.recoveryEvent
+                        val spriteItemId = fixedEventItemId(chip.type)
+                        val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+                        val chipLabel = when {
+                            isSingle && active -> "✓ ${chip.shortLabel}"
+                            isSingle -> chip.shortLabel
+                            count > 0 -> "${chip.shortLabel} ×$count"
+                            else -> chip.shortLabel
+                        }
+                        Surface(
+                            shape = shape,
+                            color = if (highlighted) tone.container else MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            border = BorderStroke(
+                                width = if (highlighted) 1.4.dp else 0.8.dp,
+                                color = if (highlighted) tone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier
+                                .clip(shape)
+                                .clickable(enabled = !atLimit) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleFixedEvent(chip.type)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (spriteItemId != null) {
+                                    ItemSpriteIcon(
+                                        itemId = spriteItemId,
+                                        category = ItemCategory.SURVIVAL_BERRY,
+                                        size = 16.dp,
+                                        tintFallback = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text(

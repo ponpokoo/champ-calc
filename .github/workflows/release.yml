@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Prepare release assets
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "ChampCalc-${GITHUB_REF_NAME}-debug.apk"
+          sha256sum "ChampCalc-${GITHUB_REF_NAME}-debug.apk" > "ChampCalc-${GITHUB_REF_NAME}-debug.apk.sha256"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          cat > release-notes.md <<'EOF'
+          ## ChampCalc テスト版
+
+          Pokémon Champions 向けオフライン・ダメージ計算アプリのテスト配布版です。Debug 署名の APK です。
+
+          ### インストール方法
+          1. 下の Assets から `ChampCalc-*-debug.apk` を Android 端末にダウンロードします。
+          2. ファイルを開き、「提供元不明のアプリ」のインストールを許可してインストールします。
+          3. 必要に応じて `.sha256` ファイルでダウンロードしたファイルの整合性を確認してください。
+
+          ### 不具合・要望
+          [Issues](https://github.com/${{ github.repository }}/issues) からお知らせください。
+
+          ---
+          EOF
+          gh release create "${GITHUB_REF_NAME}" \
+            "ChampCalc-${GITHUB_REF_NAME}-debug.apk" \
+            "ChampCalc-${GITHUB_REF_NAME}-debug.apk.sha256" \
+            --title "ChampCalc ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --generate-notes \
+            ${PRERELEASE_FLAG}

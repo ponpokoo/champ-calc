@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Overlapping backdrop shapes clipped outside the central capsule halo -->
+    <group>
+        <clip-path android:pathData="M0,0 H108 V108 H0 Z M68,42.3 H40 A11.7,11.7 0 0 0 40,65.7 H68 A11.7,11.7 0 0 0 68,42.3 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M42,25 H47 A16,16 0 0 1 63,41 V50 A16,16 0 0 1 47,66 H42 A16,16 0 0 1 26,50 V41 A16,16 0 0 1 42,25 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M61,42 H66 A16,16 0 0 1 82,58 V67 A16,16 0 0 1 66,83 H61 A16,16 0 0 1 45,67 V58 A16,16 0 0 1 61,42 Z" />
+    </group>
+
+    <!-- Hollowed central capsule frame -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M40,44.5 H68 A9.5,9.5 0 0 1 68,63.5 H40 A9.5,9.5 0 0 1 40,44.5 Z M40,48 H68 A6,6 0 0 1 68,60 H40 A6,6 0 0 1 40,48 Z" />
+
+    <!-- Gauge result bars and indicator dot -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M38.8,50.1 H57.6 A1.6,1.6 0 0 1 57.6,53.3 H38.8 A1.6,1.6 0 0 1 38.8,50.1 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M38.8,54.7 H52.8 A1.6,1.6 0 0 1 52.8,57.9 H38.8 A1.6,1.6 0 0 1 38.8,54.7 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M67.8,51.5 A2.5,2.5 0 1 1 67.8,56.5 A2.5,2.5 0 1 1 67.8,51.5 Z" />
+</vector>

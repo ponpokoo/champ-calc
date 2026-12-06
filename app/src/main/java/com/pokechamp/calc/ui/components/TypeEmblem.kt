@@ -9,9 +9,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -20,14 +23,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,6 +146,27 @@ fun PokemonTypeEmblem(
     }
 }
 
+private val typePillHorizontalPadding = 8.dp
+private val typePillMarkerSize = 8.dp
+private val typePillMarkerGap = 4.dp
+
+@Composable
+internal fun rememberFullTypePillBadgeWidth(): Dp {
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(labelStyle, textMeasurer, density) {
+        val labelWidth = TypeVisualKey.entries.maxOf { type ->
+            textMeasurer.measure(type.jpLabel, style = labelStyle, maxLines = 1, softWrap = false).size.width
+        }
+        with(density) {
+            val decorationsWidth = 2 * typePillHorizontalPadding.roundToPx() +
+                typePillMarkerSize.roundToPx() + typePillMarkerGap.roundToPx()
+            (labelWidth + decorationsWidth).toDp()
+        }
+    }
+}
+
 @Composable
 fun TypePillBadge(
     type: TypeVisualKey,
@@ -155,20 +182,20 @@ fun TypePillBadge(
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (compact) 6.dp else 8.dp,
+                horizontal = if (compact) 6.dp else typePillHorizontalPadding,
                 vertical = if (compact) 2.dp else 3.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(typePillMarkerGap)
         ) {
             Box(
                 modifier = Modifier
-                    .size(if (compact) 6.dp else 8.dp)
+                    .size(if (compact) 6.dp else typePillMarkerSize)
                     .clip(PokemonTypeShapes.forType(type))
                     .background(palette.accent)
             )
             Text(
-                text = if (compact) type.shortLabel else type.jpLabel,
+                text = type.jpLabel,
                 style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = palette.onContainer,
@@ -210,70 +237,182 @@ fun EffectiveTypeRow(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val content: @Composable () -> Unit = {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (types.isEmpty()) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
+    val typeColors = LocalTypeColorScheme.current
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (onClick != null) 6.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (types.isEmpty()) {
+            val shape = if (onClick != null) RoundedCornerShape(12.dp) else CircleShape
+            Surface(
+                shape = shape,
+                color = if (isCustomized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (isCustomized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(
+                    width = if (isCustomized) 1.4.dp else 0.9.dp,
+                    color = if (isCustomized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = if (onClick != null) {
+                    Modifier
+                        .heightIn(min = 36.dp)
+                        .clip(shape)
+                        .clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            ) {
+                Box(
+                    modifier = Modifier.padding(
+                        horizontal = if (onClick != null) 12.dp else if (compact) 7.dp else 9.dp,
+                        vertical = if (onClick != null) 6.dp else if (compact) 2.dp else 3.dp
+                    ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "タイプなし",
-                        style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+                        style = if (onClick != null || !compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(
-                            horizontal = if (compact) 7.dp else 9.dp,
-                            vertical = if (compact) 2.dp else 3.dp
-                        )
+                        softWrap = false
                     )
                 }
-            } else {
-                types.distinct().take(2).forEach { type ->
-                    TypePillBadge(type = type.toVisualKey(), compact = compact)
+            }
+        } else if (onClick != null) {
+            types.distinct().take(2).forEach { type ->
+                val visualKey = type.toVisualKey()
+                val palette = typeColors[visualKey]
+                val shape = RoundedCornerShape(12.dp)
+                Surface(
+                    shape = shape,
+                    color = palette.container,
+                    contentColor = palette.onContainer,
+                    border = BorderStroke(
+                        width = if (isCustomized) 1.6.dp else 1.dp,
+                        color = if (isCustomized) palette.accent else palette.accent.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .clip(shape)
+                        .clickable(onClick = onClick)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(PokemonTypeShapes.forType(visualKey))
+                                .background(palette.accent)
+                        )
+                        Text(
+                            text = visualKey.jpLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.onContainer,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
-            if (onClick != null) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = "タイプ変更",
-                    tint = if (isCustomized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(13.dp)
-                )
+        } else {
+            types.distinct().take(2).forEach { type ->
+                TypePillBadge(type = type.toVisualKey(), compact = compact)
             }
         }
     }
+}
 
-    if (onClick != null) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (isCustomized) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            } else {
-                Color.Transparent
-            },
-            border = if (isCustomized) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-            } else {
-                BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-            },
-            modifier = modifier
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClick = onClick)
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)) {
-                content()
+/**
+ * Vertically stacked interactive effective-type pills (for compact 2-row Pokémon header).
+ * Uniform pill width keeps single- and dual-type Pokémon cleanly aligned.
+ */
+@Composable
+fun EffectiveTypeColumn(
+    types: List<PokemonType>,
+    isCustomized: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val typeColors = LocalTypeColorScheme.current
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.End
+    ) {
+        if (types.isEmpty()) {
+            val shape = RoundedCornerShape(10.dp)
+            Surface(
+                shape = shape,
+                color = if (isCustomized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (isCustomized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(
+                    width = if (isCustomized) 1.4.dp else 0.9.dp,
+                    color = if (isCustomized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = Modifier
+                    .widthIn(min = 76.dp)
+                    .heightIn(min = 30.dp)
+                    .clip(shape)
+                    .clickable(onClick = onClick)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "タイプなし",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
-        }
-    } else {
-        Box(modifier = modifier) {
-            content()
+        } else {
+            types.distinct().take(2).forEach { type ->
+                val visualKey = type.toVisualKey()
+                val palette = typeColors[visualKey]
+                val shape = RoundedCornerShape(10.dp)
+                Surface(
+                    shape = shape,
+                    color = palette.container,
+                    contentColor = palette.onContainer,
+                    border = BorderStroke(
+                        width = if (isCustomized) 1.5.dp else 1.dp,
+                        color = if (isCustomized) palette.accent else palette.accent.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier
+                        .widthIn(min = 76.dp)
+                        .heightIn(min = 30.dp)
+                        .clip(shape)
+                        .clickable(onClick = onClick)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(PokemonTypeShapes.forType(visualKey))
+                                .background(palette.accent)
+                        )
+                        Text(
+                            text = visualKey.jpLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.onContainer,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
         }
     }
 }

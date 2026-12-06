@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -74,6 +75,7 @@ import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
+import com.pokechamp.calc.domain.model.MegaFormLink
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveHitRule
@@ -92,6 +94,7 @@ import com.pokechamp.calc.ui.components.ContextualSpeedPanel
 import com.pokechamp.calc.ui.components.ContextualSpeedState
 import com.pokechamp.calc.ui.components.DefenderHpGauge
 import com.pokechamp.calc.ui.components.DefenderHpGaugeState
+import com.pokechamp.calc.ui.components.EffectiveTypeColumn
 import com.pokechamp.calc.ui.components.EffectiveTypeRow
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
@@ -104,6 +107,7 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonTypeEditorDialog
 import com.pokechamp.calc.ui.components.StatAndSpStepperRow
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.components.VoiceInputSheet
 import com.pokechamp.calc.ui.components.fixedEventItemId
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
@@ -124,6 +128,9 @@ interface CalcScreenCallbacks {
     fun onSelectFromPartyPicker(item: SavedPokemonUiItem)
     fun onOpenDetailDialog()
     fun onDismissDetailDialog()
+    fun onOpenVoiceInputSheet()
+    fun onDismissVoiceInputSheet()
+    fun onApplyVoiceCandidates(candidates: List<String>): String?
     fun onOpenTypeEditor(asAttacker: Boolean)
     fun onDismissTypeEditor()
     fun onSetAttackerCustomTypes(customTypes: List<PokemonType>?)
@@ -134,6 +141,8 @@ interface CalcScreenCallbacks {
     fun onSelectMove(move: MoveData)
     fun onSelectAttackerAbility(ability: AbilityData?)
     fun onSelectDefenderAbility(ability: AbilityData?)
+    fun onToggleAttackerAbilityBoosted()
+    fun onToggleDefenderAbilityBoosted()
     fun onSelectAttackerItem(item: ItemData?)
     fun onSelectDefenderItem(item: ItemData?)
     fun onToggleAttackerMega(megaFormId: String?)
@@ -162,6 +171,9 @@ interface CalcScreenCallbacks {
     fun onSelectBattleFormat(format: BattleFormat)
     fun onSelectWeather(weather: Weather)
     fun onSelectTerrain(terrain: Terrain)
+    fun onToggleGravity()
+    fun onToggleAttackerGrounded()
+    fun onToggleDefenderGrounded()
     fun onToggleReflect()
     fun onToggleLightScreen()
     fun onToggleAuroraVeil()
@@ -170,8 +182,8 @@ interface CalcScreenCallbacks {
     fun onTogglePowerSpot()
     fun onSwapSides()
     fun onResetModifiers()
-    fun onAddCurrentToQueue()
-    fun onToggleFixedEventInQueue(type: FixedEventType)
+    fun onAddCurrentToQueue(): Boolean
+    fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean = false)
     fun onOpenTimelineSheet()
     fun onDismissTimelineSheet()
     fun onMoveTimelineStep(fromIndex: Int, toIndex: Int)
@@ -228,7 +240,8 @@ fun CalcScreen(
             move = move,
             field = state.field,
             allAbilities = state.allAbilities,
-            allItems = state.allItems
+            allItems = state.allItems,
+            includeSideEquipment = false
         )
     }
 
@@ -271,6 +284,7 @@ fun CalcScreen(
                 quickMoves = state.attackerQuickMoves,
                 field = state.field,
                 damageResult = state.damageResult,
+                allSpecies = state.allSpecies,
                 allAbilities = state.allAbilities,
                 allItems = state.allItems,
                 callbacks = callbacks
@@ -285,6 +299,7 @@ fun CalcScreen(
                 damageResult = state.damageResult,
                 timelineSteps = state.timelineSteps,
                 showBothDefenseStats = state.showBothDefenseStats,
+                allSpecies = state.allSpecies,
                 allAbilities = state.allAbilities,
                 allItems = state.allItems,
                 callbacks = callbacks
@@ -313,9 +328,14 @@ fun CalcScreen(
             onOpenDetailDialog = callbacks::onOpenDetailDialog,
             onOpenTimelineSheet = callbacks::onOpenTimelineSheet,
             onAddCurrentToQueue = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                callbacks.onAddCurrentToQueue()
-                Toast.makeText(context, "加算キューに追加しました", Toast.LENGTH_SHORT).show()
+                if (callbacks.onAddCurrentToQueue()) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    Toast.makeText(context, "加算キューに追加しました", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onOpenVoiceInput = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                callbacks.onOpenVoiceInputSheet()
             }
         )
     }
@@ -386,6 +406,7 @@ fun CalcScreen(
             title = "攻撃側ポケモンを選択",
             speciesList = state.allSpecies,
             recentIds = state.recentPokemonIds,
+            format = state.field.format,
             onSelect = callbacks::onSelectAttackerSpecies,
             onDismiss = callbacks::onDismissPicker
         )
@@ -394,14 +415,20 @@ fun CalcScreen(
             title = "防御側ポケモンを選択",
             speciesList = state.allSpecies,
             recentIds = state.recentPokemonIds,
+            format = state.field.format,
             onSelect = callbacks::onSelectDefenderSpecies,
             onDismiss = callbacks::onDismissPicker
         )
 
         CalcPickerTarget.MOVE -> MoveQuickPickerSheet(
             title = "技を選択",
-            moves = state.allMoves,
-            recommendedIds = (state.attackerQuickMoves.map { it.id } + attacker.species.signatureMoveIds).distinct(),
+            moves = remember(state.allMoves) {
+                state.allMoves.filter { it.category != MoveCategory.STATUS }
+            },
+            species = attacker.species,
+            format = state.field.format,
+            prioritizeDamaging = true,
+            recommendedIds = state.attackerQuickMoves.map { it.id },
             onSelect = callbacks::onSelectMove,
             onDismiss = callbacks::onDismissPicker
         )
@@ -446,7 +473,7 @@ fun CalcScreen(
             onMoveStep = callbacks::onMoveTimelineStep,
             onToggleStep = callbacks::onToggleTimelineStep,
             onRemoveStep = callbacks::onRemoveTimelineStep,
-            onToggleFixedEvent = callbacks::onToggleFixedEventInQueue,
+            onToggleFixedEvent = { callbacks.onToggleFixedEventInQueue(it, singleToggleOnly = false) },
             onSaveTimeline = {
                 callbacks.onSaveTimelineResult()
                 Toast.makeText(context, "タイムライン結果を履歴に保存しました", Toast.LENGTH_SHORT).show()
@@ -458,6 +485,18 @@ fun CalcScreen(
             },
             onClearAll = callbacks::onClearTimeline,
             onDismiss = callbacks::onDismissTimelineSheet
+        )
+    }
+
+    if (state.isVoiceInputSheetOpen) {
+        VoiceInputSheet(
+            speciesList = state.allSpecies,
+            movesList = state.allMoves,
+            onApplyCandidates = callbacks::onApplyVoiceCandidates,
+            onApplied = { summary ->
+                Toast.makeText(context, "音声反映: $summary", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = callbacks::onDismissVoiceInputSheet
         )
     }
 }
@@ -559,6 +598,7 @@ private fun AttackSectionCard(
     quickMoves: List<MoveData>,
     field: FieldState,
     damageResult: DamageResult?,
+    allSpecies: List<PokemonSpecies>,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
     callbacks: CalcScreenCallbacks
@@ -629,16 +669,12 @@ private fun AttackSectionCard(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Base Stats Mini Strip + Tappable Effective Types
-                BaseStatsAndTypesStrip(
+                // Unified Pokemon Header: Large Sprite (56dp) + Name + Base Stats, and Types + Single Mega Cycle Button
+                PokemonHeaderBlock(
                     side = attacker,
-                    onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = true) }
-                )
-
-                // Name Row: PokemonSpriteIcon(32dp) + Name Picker + Inline ⚡メガ
-                PokemonNameAndMegaRow(
-                    side = attacker,
+                    allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.ATTACKER_POKEMON) },
+                    onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = true) },
                     onToggleMega = callbacks::onToggleAttackerMega
                 )
 
@@ -888,6 +924,26 @@ private fun AttackSectionCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val atkConditionalAbility = conditionalAbilityToggleLabel(attacker.abilityId, isAttacker = true)
+                    if (atkConditionalAbility != null) {
+                        val isOn = if (attacker.abilityId == BattleIds.SLOW_START) {
+                            attacker.abilityActive
+                        } else {
+                            attacker.isAbilityBoosted
+                        }
+                        ExpressiveMorphToggleChip(
+                            label = atkConditionalAbility,
+                            selected = isOn,
+                            onToggle = callbacks::onToggleAttackerAbilityBoosted
+                        )
+                    }
+                    if (shouldShowGroundedToggle(attacker)) {
+                        ExpressiveMorphToggleChip(
+                            label = "接地",
+                            selected = attacker.isGroundedOverride == true,
+                            onToggle = callbacks::onToggleAttackerGrounded
+                        )
+                    }
                     ExpressiveMorphToggleChip(
                         label = "やけど",
                         selected = attacker.status == StatusCondition.BURN,
@@ -896,9 +952,7 @@ private fun AttackSectionCard(
                     ExpressiveMorphToggleChip(
                         label = "急所",
                         selected = field.isCriticalHit,
-                        onToggle = callbacks::onToggleCriticalHit,
-                        selectedContainerColor = tone.headerContainer,
-                        selectedContentColor = tone.headerOnContainer
+                        onToggle = callbacks::onToggleCriticalHit
                     )
                     ExpressiveMorphToggleChip(
                         label = "てだすけ",
@@ -939,6 +993,7 @@ private fun DefenseSectionCard(
     damageResult: DamageResult?,
     timelineSteps: List<TimelineStep>,
     showBothDefenseStats: Boolean,
+    allSpecies: List<PokemonSpecies>,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
     callbacks: CalcScreenCallbacks
@@ -1037,14 +1092,11 @@ private fun DefenseSectionCard(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                BaseStatsAndTypesStrip(
+                PokemonHeaderBlock(
                     side = defender,
-                    onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = false) }
-                )
-
-                PokemonNameAndMegaRow(
-                    side = defender,
+                    allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.DEFENDER_POKEMON) },
+                    onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = false) },
                     onToggleMega = callbacks::onToggleDefenderMega
                 )
 
@@ -1164,6 +1216,26 @@ private fun DefenseSectionCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val defConditionalAbility = conditionalAbilityToggleLabel(defender.abilityId, isAttacker = false)
+                    if (defConditionalAbility != null) {
+                        val isOn = if (defender.abilityId == BattleIds.SLOW_START) {
+                            defender.abilityActive
+                        } else {
+                            defender.isAbilityBoosted
+                        }
+                        ExpressiveMorphToggleChip(
+                            label = defConditionalAbility,
+                            selected = isOn,
+                            onToggle = callbacks::onToggleDefenderAbilityBoosted
+                        )
+                    }
+                    if (shouldShowGroundedToggle(defender)) {
+                        ExpressiveMorphToggleChip(
+                            label = "接地",
+                            selected = defender.isGroundedOverride == true,
+                            onToggle = callbacks::onToggleDefenderGrounded
+                        )
+                    }
                     ExpressiveMorphToggleChip(
                         label = "まもる",
                         selected = field.isProtectActive,
@@ -1191,64 +1263,124 @@ private fun DefenseSectionCard(
                     )
                 }
 
-                // Fixed-Event Chips in FlowRow (ステロ/オボン: single ON/OFF toggle; others: repeatable +1 add)
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                // Fixed-Event Chips grouped into 定数ダメージ & 回復 (single ON/OFF toggle here; repeatable additions in Queue sheet)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "定数ダメージ・回復 (ステロ/オボン: ON/OFF ・ 他: 加算)",
+                        text = "定数ダメージ",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        DEFAULT_QUICK_FIXED_EVENTS.take(6).forEach { chip ->
+                        DAMAGE_QUICK_FIXED_EVENTS.take(6).forEach { chip ->
                             val count = fixedCounts[chip.type] ?: 0
-                            val isSingle = chip.type.isSingleInstanceEvent()
                             val active = count > 0
-                            val chipTone = if (chip.type.isRecovery) semantics.recoveryEvent else semantics.fixedDamageEvent
+                            val chipTone = semantics.fixedDamageEvent
                             val spriteItemId = fixedEventItemId(chip.type)
-                            val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+                            val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
                             val chipLabel = when {
-                                isSingle && active -> "✓ ${chip.shortLabel}"
-                                isSingle -> chip.shortLabel
-                                count > 0 -> "${chip.shortLabel} ×$count"
-                                else -> "+${chip.shortLabel}"
+                                count > 1 -> "${chip.shortLabel} ×$count"
+                                active -> "✓ ${chip.shortLabel}"
+                                else -> chip.shortLabel
                             }
                             Surface(
                                 shape = shape,
                                 color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
                                 contentColor = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurface,
                                 border = BorderStroke(
-                                    width = if (active) 1.4.dp else 0.8.dp,
-                                    color = if (active) chipTone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                    width = if (active) 1.5.dp else 0.9.dp,
+                                    color = if (active) chipTone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                                 ),
                                 modifier = Modifier
-                                    .heightIn(min = 34.dp)
+                                    .heightIn(min = 40.dp)
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleFixedEventInQueue(chip.type)
+                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
                                     }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     if (spriteItemId != null) {
                                         ItemSpriteIcon(
                                             itemId = spriteItemId,
-                                            category = if (chip.type.isRecovery) ItemCategory.SURVIVAL_BERRY else ItemCategory.FIXED_EVENT,
-                                            size = 15.dp,
+                                            category = ItemCategory.FIXED_EVENT,
+                                            size = 17.dp,
                                             tintFallback = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Text(
                                         text = chipLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "回復",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
+                            val count = fixedCounts[chip.type] ?: 0
+                            val active = count > 0
+                            val chipTone = semantics.recoveryEvent
+                            val spriteItemId = fixedEventItemId(chip.type)
+                            val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
+                            val chipLabel = when {
+                                count > 1 -> "${chip.shortLabel} ×$count"
+                                active -> "✓ ${chip.shortLabel}"
+                                else -> chip.shortLabel
+                            }
+                            Surface(
+                                shape = shape,
+                                color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
+                                contentColor = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurface,
+                                border = BorderStroke(
+                                    width = if (active) 1.5.dp else 0.9.dp,
+                                    color = if (active) chipTone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 40.dp)
+                                    .clip(shape)
+                                    .clickable {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    if (spriteItemId != null) {
+                                        ItemSpriteIcon(
+                                            itemId = spriteItemId,
+                                            category = ItemCategory.SURVIVAL_BERRY,
+                                            size = 17.dp,
+                                            tintFallback = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = chipLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -1262,6 +1394,7 @@ private fun DefenseSectionCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FieldSectionCard(
     tone: SectionCardTone,
@@ -1306,45 +1439,183 @@ private fun FieldSectionCard(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 対戦形式: [シングル | ダブル]
+                // 対戦形式: [シングル (Primary) | ダブル (Tertiary)] with distinct icons & colors
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("対戦形式", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ExpressiveConnectedButtonGroup(
-                        items = BattleFormat.entries,
-                        selectedItem = field.format,
-                        onSelect = callbacks::onSelectBattleFormat,
-                        labelProvider = { it.labelJa },
-                        minHeight = 40.dp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val isSingles = field.format == BattleFormat.SINGLES
+                        val isDoubles = field.format == BattleFormat.DOUBLES
+                        val singlesShape = if (isSingles) CircleShape else RoundedCornerShape(14.dp)
+                        val doublesShape = if (isDoubles) CircleShape else RoundedCornerShape(14.dp)
+
+                        Surface(
+                            shape = singlesShape,
+                            color = if (isSingles) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = if (isSingles) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            border = BorderStroke(
+                                width = if (isSingles) 1.5.dp else 0.8.dp,
+                                color = if (isSingles) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(singlesShape)
+                                .clickable { callbacks.onSelectBattleFormat(BattleFormat.SINGLES) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_person),
+                                    contentDescription = null,
+                                    tint = if (isSingles) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = BattleFormat.SINGLES.labelJa,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSingles) FontWeight.Black else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = doublesShape,
+                            color = if (isDoubles) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = if (isDoubles) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
+                            border = BorderStroke(
+                                width = if (isDoubles) 1.5.dp else 0.8.dp,
+                                color = if (isDoubles) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .clip(doublesShape)
+                                .clickable { callbacks.onSelectBattleFormat(BattleFormat.DOUBLES) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_groups),
+                                    contentDescription = null,
+                                    tint = if (isDoubles) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = BattleFormat.DOUBLES.labelJa,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isDoubles) FontWeight.Black else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
                 }
 
-                // 天候: [なし | あめ | はれ | すな | ゆき]
+                // 天候: [なし | あめ | はれ | すな | ゆき] with weather-specific type colors
+                val typeColors = LocalTypeColorScheme.current
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("天候", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ExpressiveConnectedButtonGroup(
-                        items = weatherOrder,
-                        selectedItem = field.weather,
-                        onSelect = callbacks::onSelectWeather,
-                        labelProvider = {
-                            when (it) {
-                                Weather.SANDSTORM -> "すな"
-                                else -> it.labelJa
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        weatherOrder.forEach { weather ->
+                            val selected = field.weather == weather
+                            val palette = weather.toVisualKey()?.let { typeColors[it] }
+                            val bg = when {
+                                selected && palette != null -> palette.container
+                                selected -> MaterialTheme.colorScheme.secondaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainerLowest
                             }
-                        },
-                        minHeight = 40.dp
-                    )
+                            val fg = when {
+                                selected && palette != null -> palette.onContainer
+                                selected -> MaterialTheme.colorScheme.onSecondaryContainer
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                            val border = when {
+                                selected && palette != null -> palette.accent
+                                selected -> MaterialTheme.colorScheme.secondary
+                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            }
+                            val shape = if (selected) CircleShape else RoundedCornerShape(12.dp)
+                            val label = when (weather) {
+                                Weather.SANDSTORM -> "すな"
+                                else -> weather.labelJa
+                            }
+                            Surface(
+                                shape = shape,
+                                color = bg,
+                                contentColor = fg,
+                                border = BorderStroke(if (selected) 1.4.dp else 0.8.dp, border),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 40.dp)
+                                    .clip(shape)
+                                    .clickable { callbacks.onSelectWeather(weather) }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
-                // フィールド: [なし | エレキ | グラス | サイコ | ミスト]
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // フィールド: [なし | エレキフィールド | グラスフィールド | サイコフィールド | ミストフィールド] with terrain-specific colors
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("フィールド", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ExpressiveConnectedButtonGroup(
-                        items = Terrain.entries,
-                        selectedItem = field.terrain,
-                        onSelect = callbacks::onSelectTerrain,
-                        labelProvider = { it.labelJa },
-                        minHeight = 40.dp
-                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Terrain.entries.forEach { terrain ->
+                            val palette = terrain.toVisualKey()?.let { typeColors[it] }
+                            ExpressiveMorphToggleChip(
+                                label = terrain.labelJa,
+                                selected = field.terrain == terrain,
+                                onToggle = { callbacks.onSelectTerrain(terrain) },
+                                selectedContainerColor = palette?.container ?: MaterialTheme.colorScheme.secondaryContainer,
+                                selectedContentColor = palette?.onContainer ?: MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+
+                // その他の場の状態: じゅうりょく
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("場の状態", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ExpressiveMorphToggleChip(
+                            label = "じゅうりょく",
+                            selected = field.gravity,
+                            onToggle = callbacks::onToggleGravity
+                        )
+                    }
                 }
             }
         }
@@ -1366,7 +1637,8 @@ private fun BottomFloatingResultBar(
     timelineResult: TimelineResult?,
     onOpenDetailDialog: () -> Unit,
     onOpenTimelineSheet: () -> Unit,
-    onAddCurrentToQueue: () -> Unit
+    onAddCurrentToQueue: () -> Unit,
+    onOpenVoiceInput: () -> Unit
 ) {
     val semantics = LocalBattleSemanticColors.current
     val atkStats = StatCalculator.calculateAll(attacker)
@@ -1397,12 +1669,9 @@ private fun BottomFloatingResultBar(
 
     val shortVerdict = if (result != null) {
         when (result.koVerdict) {
-            KoVerdict.GUARANTEED_KO -> "確1"
-            KoVerdict.RANDOM_KO -> "乱1 ${(result.singleTurnKoProbability * 100.0).roundToInt()}%"
+            KoVerdict.GUARANTEED_KO -> "確定1発"
+            KoVerdict.RANDOM_KO -> "乱数1発 ${(result.singleTurnKoProbability * 100.0).roundToInt()}%"
             KoVerdict.GUARANTEED_SURVIVE -> result.koSummaryJa
-                .replace("確定", "確")
-                .replace("乱数", "乱")
-                .replace("発", "")
                 .substringBefore("(")
                 .trim()
         }
@@ -1450,13 +1719,13 @@ private fun BottomFloatingResultBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp),
+                    .height(40.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Large Queue Button (with combined KO summary when >= 2 steps)
+                // Compact Queue Button (with combined KO summary when >= 2 steps)
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = queueBg,
                     contentColor = queueFg,
                     border = BorderStroke(
@@ -1464,13 +1733,13 @@ private fun BottomFloatingResultBar(
                         color = if (isMultiStep) queueFg.copy(alpha = 0.25f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     ),
                     modifier = Modifier
-                        .weight(1.25f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .weight(1.2f)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable(onClick = onOpenTimelineSheet)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -1479,10 +1748,10 @@ private fun BottomFloatingResultBar(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(5.dp))
                         val queueText = if (isMultiStep && timelineResult != null) {
                             val summary = when (timelineResult.finalKoVerdict) {
-                                KoVerdict.GUARANTEED_KO -> "確殺"
+                                KoVerdict.GUARANTEED_KO -> "確定"
                                 KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
                                 KoVerdict.GUARANTEED_SURVIVE -> "残${timelineResult.remainingPctMin}%"
                             }
@@ -1501,29 +1770,96 @@ private fun BottomFloatingResultBar(
                     }
                 }
 
-                // Large + キュー追加 Primary Button
+                val canAddAttack = !timelineSteps.hasReachedManualAttackLimit()
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (canAddAttack) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = if (canAddAttack) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .weight(1f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onAddCurrentToQueue)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = canAddAttack, onClick = onAddCurrentToQueue)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "+ キュー追加",
+                            text = if (canAddAttack) "+ キュー追加" else "追加上限",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                             softWrap = false
                         )
+                    }
+                }
+
+                // Compact Voice Input Button
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenVoiceInput)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_mic),
+                            contentDescription = "音声でまとめて入力",
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Plan A: Compact active weather/terrain strip (shown for all active weather/terrain with distinct type colors; no numeric multiplier)
+            val envImpacts = result?.environmentImpacts.orEmpty()
+            if (envImpacts.isNotEmpty()) {
+                val typeColors = LocalTypeColorScheme.current
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    envImpacts.forEach { impact ->
+                        val palette = typeColors[impact.toVisualKey()]
+                        val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
+                        val fg = if (impact.isApplied) palette.onContainer else palette.onContainer.copy(alpha = 0.8f)
+                        val dotColor = if (impact.isApplied) palette.accent else palette.accent.copy(alpha = 0.5f)
+                        val borderColor = if (impact.isApplied) palette.accent.copy(alpha = 0.8f) else palette.accent.copy(alpha = 0.35f)
+                        Surface(
+                            shape = CircleShape,
+                            color = bg,
+                            contentColor = fg,
+                            border = BorderStroke(if (impact.isApplied) 1.2.dp else 0.9.dp, borderColor)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColor)
+                                )
+                                Text(
+                                    text = impact.nameJa,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (impact.isApplied) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1570,20 +1906,22 @@ private fun BottomFloatingResultBar(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (result != null) "${result.minDamage}〜${result.maxDamage}" else "—",
                             style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 20.sp,
-                                lineHeight = 22.sp,
+                                fontSize = 18.sp,
+                                lineHeight = 20.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         Surface(
                             shape = CircleShape,
@@ -1593,14 +1931,14 @@ private fun BottomFloatingResultBar(
                             Text(
                                 text = shortVerdict,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 13.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 11.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -1682,40 +2020,27 @@ private fun BottomFloatingResultBar(
 }
 
 @Composable
-private fun BaseStatsAndTypesStrip(
+private fun PokemonHeaderBlock(
     side: BattleSide,
-    onEditTypes: () -> Unit
-) {
-    val bs = side.species.baseStats
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = "H${bs.hp} A${bs.atk} B${bs.def} C${bs.spa} D${bs.spd} S${bs.spe}",
-            style = ExpressiveTextStyles.microNumeric,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false
-        )
-        EffectiveTypeRow(
-            types = side.effectiveTypes,
-            compact = true,
-            isCustomized = side.customTypes != null,
-            onClick = onEditTypes
-        )
-    }
-}
-
-@Composable
-private fun PokemonNameAndMegaRow(
-    side: BattleSide,
+    allSpecies: List<PokemonSpecies>,
     onOpenPokemonPicker: () -> Unit,
+    onEditTypes: () -> Unit,
     onToggleMega: (String?) -> Unit
 ) {
-    val hasMega = side.species.megaForms.isNotEmpty() || side.species.isMega
+    val bs = side.species.baseStats
+    val baseSpecies = remember(side.species.id, allSpecies) {
+        if (side.species.isMega) {
+            allSpecies.firstOrNull { it.id == side.species.baseSpeciesId }
+        } else {
+            side.species
+        }
+    }
+    val orderedForms = remember(baseSpecies?.id, baseSpecies?.megaForms) {
+        orderedMegaForms(baseSpecies?.megaForms.orEmpty())
+    }
+    val hasMega = orderedForms.isNotEmpty() || side.species.isMega
 
+    // Compact 2-row Plan 2: Left Large Sprite (56dp) + Center 2 rows (Name + Mega / Base Stats) + Right Stacked Types
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -1724,9 +2049,9 @@ private fun PokemonNameAndMegaRow(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .clickable(onClick = onOpenPokemonPicker),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLowest
         ) {
             Row(
@@ -1737,40 +2062,108 @@ private fun PokemonNameAndMegaRow(
                 PokemonSpriteIcon(
                     species = side.species,
                     isMegaEvolved = side.gimmick is GimmickState.MegaEvolved || side.species.isMega,
-                    size = 32.dp
+                    size = 56.dp
                 )
-                Text(
-                    text = side.species.nameJa,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "▸",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    // Row 1: Pokemon Name + Inline Single Cycling Mega Button (or ▸ chevron)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = side.species.nameJa,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (hasMega) {
+                            val isCurrentlyMega = side.species.isMega
+                            val currentIdx = if (isCurrentlyMega) {
+                                orderedForms.indexOfFirst { it.megaPokemonId == side.species.id }
+                            } else {
+                                -1
+                            }
+                            val nextTargetId = when {
+                                !isCurrentlyMega -> orderedForms.firstOrNull()?.megaPokemonId
+                                currentIdx >= 0 && currentIdx + 1 < orderedForms.size -> orderedForms[currentIdx + 1].megaPokemonId
+                                else -> null
+                            }
+                            val currentForm = orderedForms.getOrNull(currentIdx)
+                            val buttonLabel = when {
+                                !isCurrentlyMega -> "メガ"
+                                orderedForms.size > 1 && currentForm != null -> compactMegaLabel(currentForm.labelJa, hasMultiple = true)
+                                else -> "メガ中"
+                            }
+                            val stoneId = if (isCurrentlyMega) {
+                                (side.gimmick as? GimmickState.MegaEvolved)?.megaStoneItemId?.takeIf { it.isNotBlank() }
+                                    ?: currentForm?.requiredItemId
+                                    ?: side.itemId
+                            } else {
+                                orderedForms.firstOrNull()?.requiredItemId
+                            }
+                            InlineMegaChip(
+                                label = buttonLabel,
+                                megaStoneItemId = stoneId,
+                                active = isCurrentlyMega
+                            ) { onToggleMega(nextTargetId) }
+                        } else {
+                            Text(
+                                text = "▸",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-        if (hasMega) {
-            if (side.species.isMega) {
-                InlineMegaChip(label = "⚡メガ中", active = true) { onToggleMega(null) }
-            } else {
-                side.species.megaForms.forEach { link ->
-                    val shortTag = compactMegaLabel(link.labelJa, side.species.megaForms.size > 1)
-                    InlineMegaChip(label = "⚡$shortTag", active = false) { onToggleMega(link.megaPokemonId) }
+                    // Row 2: Compact hyphenated base stats (e.g. 108-130-95-80-85-102)
+                    Text(
+                        text = "${bs.hp}-${bs.atk}-${bs.def}-${bs.spa}-${bs.spd}-${bs.spe}",
+                        style = ExpressiveTextStyles.microNumeric.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
+
+        // Far Right: Stacked interactive type pills (2 rows matching the 56dp sprite height)
+        EffectiveTypeColumn(
+            types = side.effectiveTypes,
+            isCustomized = side.customTypes != null,
+            onClick = onEditTypes
+        )
     }
+}
+
+private fun orderedMegaForms(forms: List<MegaFormLink>): List<MegaFormLink> {
+    if (forms.size <= 1) return forms
+    val zForms = forms.filter {
+        it.labelJa.endsWith("Z", ignoreCase = true) || it.megaPokemonId.endsWith("_z", ignoreCase = true)
+    }
+    if (zForms.isEmpty()) return forms
+    val others = forms.filterNot { it in zForms }
+    return zForms + others
 }
 
 @Composable
 private fun InlineMegaChip(
     label: String,
+    megaStoneItemId: String?,
     active: Boolean,
     onClick: () -> Unit
 ) {
@@ -1779,16 +2172,23 @@ private fun InlineMegaChip(
         shape = shape,
         color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.9f else 0.5f)),
+        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.9f else 0.55f)),
         modifier = Modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 32.dp)
             .clip(shape)
             .clickable(onClick = onClick)
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            ItemSpriteIcon(
+                itemId = megaStoneItemId,
+                category = ItemCategory.MEGA_STONE,
+                size = 18.dp,
+                tintFallback = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary
+            )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -1806,7 +2206,7 @@ private fun compactMegaLabel(rawLabel: String, hasMultiple: Boolean): String {
         rawLabel.endsWith("X", ignoreCase = true) -> "メガX"
         rawLabel.endsWith("Y", ignoreCase = true) -> "メガY"
         rawLabel.endsWith("Z", ignoreCase = true) -> "メガZ"
-        else -> rawLabel.take(4)
+        else -> "メガ"
     }
 }
 
@@ -1822,38 +2222,41 @@ private fun SectionPickerChip(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 42.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, end = if (canClear && onClear != null) 4.dp else 10.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(
+                start = 9.dp,
+                end = if (canClear && onClear != null) 4.dp else 9.dp,
+                top = 7.dp,
+                bottom = 7.dp
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                Text(
-                    text = prefix,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = prefix,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             if (canClear && onClear != null) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1865,7 +2268,7 @@ private fun SectionPickerChip(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = "${prefix}をなしにする",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
@@ -1887,45 +2290,49 @@ private fun SectionItemPickerChip(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 42.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, end = if (canClear && onClear != null) 4.dp else 10.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(
+                start = 9.dp,
+                end = if (canClear && onClear != null) 4.dp else 9.dp,
+                top = 7.dp,
+                bottom = 7.dp
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             if (!itemId.isNullOrBlank()) {
                 ItemSpriteIcon(
                     itemId = itemId,
                     category = itemCategory,
-                    size = 22.dp
+                    size = 18.dp
                 )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
+            } else {
                 Text(
                     text = prefix,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    softWrap = false
                 )
             }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             if (canClear && onClear != null) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1937,7 +2344,7 @@ private fun SectionItemPickerChip(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = "${prefix}をなしにする",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
@@ -1979,7 +2386,7 @@ private fun PartyQuickLoadSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "登録済みのマイポケモンがありません。下部ナビの「パーティ」タブから登録すると1タップで呼び出せます。",
+                        text = "マイポケモンが未登録です。「パーティ」タブから登録できます。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -2030,6 +2437,26 @@ private fun PartyQuickLoadSheet(
             }
         }
     }
+}
+
+private fun shouldShowGroundedToggle(side: BattleSide): Boolean =
+    side.isGroundedOverride == true ||
+        PokemonType.FLYING in side.effectiveTypes ||
+        (side.abilityActive && BattleIds.isLevitateAbility(side.abilityId)) ||
+        (side.itemActive && side.itemId == BattleIds.AIR_BALLOON)
+
+private fun conditionalAbilityToggleLabel(abilityId: String?, isAttacker: Boolean): String? = when (abilityId) {
+    BattleIds.FLASH_FIRE -> if (isAttacker) "もらいび発動" else null
+    BattleIds.BLAZE -> if (isAttacker) "もうか発動" else null
+    BattleIds.TORRENT -> if (isAttacker) "げきりゅう発動" else null
+    BattleIds.OVERGROW -> if (isAttacker) "しんりょく発動" else null
+    BattleIds.SWARM -> if (isAttacker) "むしのしらせ発動" else null
+    BattleIds.ANALYTIC -> if (isAttacker) "アナライズ発動" else null
+    BattleIds.PROTOSYNTHESIS -> "こだいかっせい発動"
+    BattleIds.QUARK_DRIVE -> "クォークチャージ発動"
+    BattleIds.UNBURDEN -> "かるわざ発動"
+    BattleIds.SLOW_START -> "スロースタート発動"
+    else -> null
 }
 
 private fun NatureModifier.toSign(): Int = when (this) {

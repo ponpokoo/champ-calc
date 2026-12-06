@@ -5,6 +5,8 @@ import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.CalculationTraceLine
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.DefenderHpInput
+import com.pokechamp.calc.domain.model.EnvironmentImpact
+import com.pokechamp.calc.domain.model.EnvironmentKind
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.HpBoundaryMode
@@ -200,8 +202,170 @@ object DamageCalculator {
             hasHpBoundaryDivergence = divergence,
             koSummaryJa = summaryJa,
             speedDetail = rollComp.speedDetail,
-            traceLines = fullTrace
+            traceLines = fullTrace,
+            environmentImpacts = evaluateEnvironmentImpacts(
+                attacker = attacker,
+                defender = defender,
+                move = move,
+                field = field,
+                effectiveType = rollComp.effectiveMoveType
+            )
         )
+    }
+
+    internal fun evaluateEnvironmentImpacts(
+        attacker: BattleSide,
+        defender: BattleSide,
+        move: MoveData,
+        field: FieldState,
+        effectiveType: PokemonType
+    ): List<EnvironmentImpact> = buildList {
+        val isPhysicalCategory = move.category == MoveCategory.PHYSICAL
+        val usesPhysicalDefense = isPhysicalCategory || move.specialRule == MoveSpecialRule.PSYSHOCK
+        val isBodyPress = move.specialRule == MoveSpecialRule.BODY_PRESS
+        val moldBreaker = (attacker.abilityActive && BattleIds.isMoldBreakerAbility(attacker.abilityId)) ||
+            move.id == "sunsteel_strike" || move.id == "moongeist_beam" || move.id == "photon_geyser"
+        val attackerUmbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA
+        val defenderUmbrella = defender.itemActive && defender.itemId == BattleIds.UTILITY_UMBRELLA
+        val attackerGrounded = TypeChart.isGrounded(attacker, field, moldBreaker = false)
+        val defenderGrounded = TypeChart.isGrounded(defender, field, moldBreaker = moldBreaker)
+
+        if (field.weather != Weather.NONE) {
+            val effects = mutableListOf<String>()
+            when (field.weather) {
+                Weather.SUN -> {
+                    if (!defenderUmbrella) {
+                        when {
+                            effectiveType == PokemonType.FIRE -> effects.add("ほのお技 1.5×")
+                            effectiveType == PokemonType.WATER && move.id == "hydro_steam" -> effects.add("ハイドロスチーム 1.5×")
+                            effectiveType == PokemonType.WATER -> effects.add("みず技 0.5×")
+                        }
+                    }
+                    if (!attackerUmbrella) {
+                        if (move.specialRule == MoveSpecialRule.WEATHER_BALL) effects.add("ウェザーボール ほのお・威力100")
+                        if (!isPhysicalCategory && attacker.abilityActive && attacker.abilityId == BattleIds.SOLAR_POWER) {
+                            effects.add("サンパワー 特攻1.5×")
+                        }
+                        if (isPhysicalCategory && !isBodyPress && attacker.abilityActive && attacker.abilityId == "flower_gift") {
+                            effects.add("フラワーギフト 攻撃1.5×")
+                        }
+                        if (attacker.abilityActive && attacker.abilityId == BattleIds.PROTOSYNTHESIS) {
+                            effects.add("こだいかっせい 発動")
+                        }
+                    }
+                    if (!defenderUmbrella && defender.abilityActive && defender.abilityId == BattleIds.PROTOSYNTHESIS) {
+                        effects.add("防御側 こだいかっせい")
+                    }
+                }
+                Weather.RAIN -> {
+                    if (!defenderUmbrella) {
+                        when (effectiveType) {
+                            PokemonType.WATER -> effects.add("みず技 1.5×")
+                            PokemonType.FIRE -> effects.add("ほのお技 0.5×")
+                            else -> Unit
+                        }
+                    }
+                    if (!attackerUmbrella && move.specialRule == MoveSpecialRule.WEATHER_BALL) {
+                        effects.add("ウェザーボール みず・威力100")
+                    }
+                }
+                Weather.SANDSTORM -> {
+                    if (!usesPhysicalDefense && PokemonType.ROCK in defender.effectiveTypes) {
+                        effects.add("いわ特防 1.5×")
+                    }
+                    if (attacker.abilityActive && attacker.abilityId == BattleIds.SAND_FORCE &&
+                        effectiveType in setOf(PokemonType.ROCK, PokemonType.GROUND, PokemonType.STEEL)
+                    ) {
+                        effects.add("すなのちから 1.3×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.WEATHER_BALL) {
+                        effects.add("ウェザーボール いわ・威力100")
+                    }
+                }
+                Weather.SNOW -> {
+                    if (usesPhysicalDefense && PokemonType.ICE in defender.effectiveTypes) {
+                        effects.add("こおり防御 1.5×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.WEATHER_BALL) {
+                        effects.add("ウェザーボール こおり・威力100")
+                    }
+                }
+                Weather.NONE -> Unit
+            }
+            add(
+                EnvironmentImpact(
+                    kind = EnvironmentKind.WEATHER,
+                    nameJa = field.weather.labelJa,
+                    isApplied = effects.isNotEmpty(),
+                    effectSummaryJa = effects.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+                )
+            )
+        }
+
+        if (field.terrain != Terrain.NONE) {
+            val effects = mutableListOf<String>()
+            when (field.terrain) {
+                Terrain.ELECTRIC -> {
+                    if (attackerGrounded && effectiveType == PokemonType.ELECTRIC) {
+                        effects.add("でんき技 1.3×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.RISING_VOLTAGE && defenderGrounded) {
+                        effects.add("ライジングボルト 2.0×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.TERRAIN_PULSE && attackerGrounded) {
+                        effects.add("だいちのはどう でんき・威力100")
+                    }
+                    if (!isPhysicalCategory && attacker.abilityActive && attacker.abilityId == BattleIds.HADRON_ENGINE) {
+                        effects.add("ハドロンエンジン 特攻1.33×")
+                    }
+                    if (attacker.abilityActive && attacker.abilityId == BattleIds.QUARK_DRIVE) {
+                        effects.add("クォークチャージ 発動")
+                    }
+                    if (defender.abilityActive && defender.abilityId == BattleIds.QUARK_DRIVE) {
+                        effects.add("防御側 クォークチャージ")
+                    }
+                }
+                Terrain.GRASSY -> {
+                    if (attackerGrounded && effectiveType == PokemonType.GRASS) {
+                        effects.add("くさ技 1.3×")
+                    }
+                    if (defenderGrounded && move.specialRule == MoveSpecialRule.GROUND_HALF_IN_GF) {
+                        effects.add("${move.nameJa} 0.5×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.TERRAIN_PULSE && attackerGrounded) {
+                        effects.add("だいちのはどう くさ・威力100")
+                    }
+                    if (usesPhysicalDefense && !moldBreaker && defender.abilityActive && defender.abilityId == BattleIds.GRASS_PELT) {
+                        effects.add("くさのけがわ 防御1.5×")
+                    }
+                }
+                Terrain.PSYCHIC -> {
+                    if (attackerGrounded && effectiveType == PokemonType.PSYCHIC) {
+                        effects.add("エスパー技 1.3×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.TERRAIN_PULSE && attackerGrounded) {
+                        effects.add("だいちのはどう エスパー・威力100")
+                    }
+                }
+                Terrain.MISTY -> {
+                    if (defenderGrounded && effectiveType == PokemonType.DRAGON) {
+                        effects.add("ドラゴン技 0.5×")
+                    }
+                    if (move.specialRule == MoveSpecialRule.TERRAIN_PULSE && attackerGrounded) {
+                        effects.add("だいちのはどう フェアリー・威力100")
+                    }
+                }
+                Terrain.NONE -> Unit
+            }
+            add(
+                EnvironmentImpact(
+                    kind = EnvironmentKind.TERRAIN,
+                    nameJa = field.terrain.labelJa,
+                    isApplied = effects.isNotEmpty(),
+                    effectSummaryJa = effects.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+                )
+            )
+        }
     }
 
     internal fun computeRolls(
@@ -367,6 +531,8 @@ object DamageCalculator {
             move = move,
             field = field,
             attackerMaxHp = attackerStats.hp,
+            defenderMaxHp = defenderStats.hp,
+            referenceDefenderCurrentHp = referenceDefenderCurrentHp,
             attackerGrounded = attackerGrounded,
             defenderGrounded = defenderGrounded,
             moldBreaker = moldBreaker,
@@ -572,13 +738,16 @@ object DamageCalculator {
             piercingDrillActive = piercingDrillActive
         )
 
+        val attackerMegaSol = attacker.abilityActive && attacker.abilityId == BattleIds.MEGA_SOL
+        val effectiveMoveWeather = if (attackerMegaSol) Weather.SUN else field.weather
+
         val rollsFull = generateRolls(
             baseDamage = baseDamage,
             isParentalBondSecondHit = false,
             effectiveType = effectiveType,
             move = move,
             defender = defender,
-            field = field,
+            effectiveWeather = effectiveMoveWeather,
             isCrit = isCrit,
             stabMod = stabMod,
             effectivenessQuarter = effectivenessQuarter,
@@ -594,7 +763,7 @@ object DamageCalculator {
                 effectiveType = effectiveType,
                 move = move,
                 defender = defender,
-                field = field,
+                effectiveWeather = effectiveMoveWeather,
                 isCrit = isCrit,
                 stabMod = stabMod,
                 effectivenessQuarter = effectivenessQuarter,
@@ -610,7 +779,7 @@ object DamageCalculator {
                 effectiveType = effectiveType,
                 move = move,
                 defender = defender,
-                field = field,
+                effectiveWeather = effectiveMoveWeather,
                 isCrit = isCrit,
                 stabMod = stabMod,
                 effectivenessQuarter = effectivenessQuarter,
@@ -629,7 +798,7 @@ object DamageCalculator {
                     effectiveType = effectiveType,
                     move = move,
                     defender = defender,
-                    field = field,
+                    effectiveWeather = effectiveMoveWeather,
                     isCrit = isCrit,
                     stabMod = stabMod,
                     effectivenessQuarter = effectivenessQuarter,
@@ -706,11 +875,12 @@ object DamageCalculator {
             }
             val defenderUmbrella = defender.itemActive && defender.itemId == BattleIds.UTILITY_UMBRELLA
             if (!defenderUmbrella) {
-                val weatherStep = when (field.weather) {
+                val sunSource = if (attackerMegaSol && field.weather != Weather.SUN) "メガソーラー" else "晴れ"
+                val weatherStep = when (effectiveMoveWeather) {
                     Weather.SUN -> when {
-                        effectiveType == PokemonType.FIRE -> "晴れ強化 1.5倍" to Math4096.MOD_1_5
-                        effectiveType == PokemonType.WATER && move.id == "hydro_steam" -> "晴れ強化 1.5倍" to Math4096.MOD_1_5
-                        effectiveType == PokemonType.WATER -> "晴れ半減 0.5倍" to Math4096.MOD_HALF
+                        effectiveType == PokemonType.FIRE -> "${sunSource}強化 1.5倍" to Math4096.MOD_1_5
+                        effectiveType == PokemonType.WATER && move.id == "hydro_steam" -> "${sunSource}強化 1.5倍" to Math4096.MOD_1_5
+                        effectiveType == PokemonType.WATER -> "${sunSource}半減 0.5倍" to Math4096.MOD_HALF
                         else -> null
                     }
                     Weather.RAIN -> when (effectiveType) {
@@ -767,7 +937,7 @@ object DamageCalculator {
         effectiveType: PokemonType,
         move: MoveData,
         defender: BattleSide,
-        field: FieldState,
+        effectiveWeather: Weather,
         isCrit: Boolean,
         stabMod: Int,
         effectivenessQuarter: Int,
@@ -784,7 +954,7 @@ object DamageCalculator {
         // Step 7: Weather damage modifier (ignored if defender holds Utility Umbrella)
         val defenderUmbrella = defender.itemActive && defender.itemId == BattleIds.UTILITY_UMBRELLA
         if (!defenderUmbrella) {
-            when (field.weather) {
+            when (effectiveWeather) {
                 Weather.SUN -> when {
                     effectiveType == PokemonType.FIRE -> dmg = Math4096.pokeRound(dmg, Math4096.MOD_1_5)
                     effectiveType == PokemonType.WATER && move.id == "hydro_steam" ->
@@ -842,7 +1012,12 @@ object DamageCalculator {
     ): Pair<PokemonType, Boolean> {
         if (move.specialRule == MoveSpecialRule.WEATHER_BALL) {
             val umbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA
-            val weatherType = when (field.weather) {
+            val activeWeather = if (attacker.abilityActive && attacker.abilityId == BattleIds.MEGA_SOL) {
+                Weather.SUN
+            } else {
+                field.weather
+            }
+            val weatherType = when (activeWeather) {
                 Weather.SUN -> if (umbrella) null else PokemonType.FIRE
                 Weather.RAIN -> if (umbrella) null else PokemonType.WATER
                 Weather.SANDSTORM -> PokemonType.ROCK
@@ -870,6 +1045,7 @@ object DamageCalculator {
                     BattleIds.PIXILATE -> return PokemonType.FAIRY to true
                     BattleIds.REFRIGERATE -> return PokemonType.ICE to true
                     BattleIds.GALVANIZE -> return PokemonType.ELECTRIC to true
+                    BattleIds.DRAGONIZE -> return PokemonType.DRAGON to true
                 }
             }
             if (attacker.abilityId == BattleIds.NORMALIZE) {
@@ -889,6 +1065,8 @@ object DamageCalculator {
         move: MoveData,
         field: FieldState,
         attackerMaxHp: Int,
+        defenderMaxHp: Int,
+        referenceDefenderCurrentHp: Int,
         attackerGrounded: Boolean,
         defenderGrounded: Boolean,
         moldBreaker: Boolean,
@@ -931,12 +1109,21 @@ object DamageCalculator {
                 ).maxHp
                 maxOf(1, (150 * curHp) / attackerMaxHp) to null
             }
+            MoveSpecialRule.HP_SCALING_TARGET -> {
+                val base = if (move.basePower > 0) move.basePower else 100
+                maxOf(1, (base * referenceDefenderCurrentHp) / maxOf(1, defenderMaxHp)) to null
+            }
             MoveSpecialRule.STORED_POWER -> {
                 (20 + 20 * attacker.stages.positiveSum) to null
             }
             MoveSpecialRule.WEATHER_BALL -> {
                 val umbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA
-                val activeWeather = when (field.weather) {
+                val activeWeatherEnum = if (attacker.abilityActive && attacker.abilityId == BattleIds.MEGA_SOL) {
+                    Weather.SUN
+                } else {
+                    field.weather
+                }
+                val activeWeather = when (activeWeatherEnum) {
                     Weather.SUN, Weather.RAIN -> !umbrella
                     Weather.SANDSTORM, Weather.SNOW -> true
                     Weather.NONE -> false
@@ -948,6 +1135,10 @@ object DamageCalculator {
             }
             MoveSpecialRule.RISING_VOLTAGE -> {
                 (if (field.terrain == Terrain.ELECTRIC && defenderGrounded) move.basePower * 2 else move.basePower) to null
+            }
+            MoveSpecialRule.ACROBATICS -> {
+                val itemless = attacker.itemId.isNullOrBlank() || !attacker.itemActive
+                (if (itemless) move.basePower * 2 else move.basePower) to null
             }
             else -> move.basePower to null
         }
@@ -1011,7 +1202,7 @@ object DamageCalculator {
                 BattleIds.TOXIC_BOOST -> if (move.category == MoveCategory.PHYSICAL &&
                     (attacker.status == StatusCondition.POISON || attacker.status == StatusCondition.BADLY_POISONED)
                 ) {
-                    powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
+                    powerMod = Math4096.chainMod(powerMod, Math4096.MOD_2_0)
                 }
             }
             if (ateBoosted) {
@@ -1050,7 +1241,7 @@ object DamageCalculator {
         // Attacker items
         if (attacker.itemActive) {
             val boostedType = BattleIds.boostedTypeForItem(attacker.itemId)
-            if (boostedType != null && boostedType == effectiveType) {
+            if (attacker.itemId == BattleIds.GENERIC_TYPE_BOOST_ITEM || (boostedType != null && boostedType == effectiveType)) {
                 powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_2)
             }
             when (attacker.itemId) {
@@ -1067,6 +1258,11 @@ object DamageCalculator {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
                 }
             }
+        }
+
+        // Grav Apple 1.5x power boost under Gravity
+        if (field.gravity && move.id == "grav_apple") {
+            powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
         }
 
         // Knock Off 1.5x bonus when defender holds a removable item (Mega Stones are NOT removable!)
@@ -1204,6 +1400,11 @@ object DamageCalculator {
                 }
                 BattleIds.STEELWORKER, BattleIds.STEELY_SPIRIT -> {
                     if (effectiveType == PokemonType.STEEL) {
+                        atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
+                    }
+                }
+                BattleIds.FIRE_MANE -> {
+                    if (effectiveType == PokemonType.FIRE) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                     }
                 }
@@ -1513,11 +1714,18 @@ object DamageCalculator {
         }
 
         if (defender.itemActive) {
-            val resistedType = BattleIds.resistedTypeForBerry(defender.itemId)
-            if (resistedType != null && resistedType == effectiveType) {
-                val activates = (resistedType == PokemonType.NORMAL) || (effectivenessQuarter >= 8)
+            if (defender.itemId == BattleIds.GENERIC_TYPE_RESIST_BERRY) {
+                val activates = (effectivenessQuarter >= 8) || (effectiveType == PokemonType.NORMAL && effectivenessQuarter == 4)
                 if (activates) {
                     mod = Math4096.chainMod(mod, Math4096.MOD_HALF)
+                }
+            } else {
+                val resistedType = BattleIds.resistedTypeForBerry(defender.itemId)
+                if (resistedType != null && resistedType == effectiveType) {
+                    val activates = (resistedType == PokemonType.NORMAL) || (effectivenessQuarter >= 8)
+                    if (activates) {
+                        mod = Math4096.chainMod(mod, Math4096.MOD_HALF)
+                    }
                 }
             }
         }
@@ -1632,14 +1840,14 @@ object DamageCalculator {
             return Triple(0, 0, "無効")
         }
         if (maxDamage <= 0) {
-            return Triple(0, 0, "0ダメ")
+            return Triple(0, 0, "0ダメージ")
         }
         if (oneTurnKoProb >= 1.0 - 1e-12) {
-            return Triple(1, 1, "確1")
+            return Triple(1, 1, "確定1発")
         }
         if (oneTurnKoProb > 1e-12) {
             val maxHits = maxOf(2, ceilDiv(startHp, maxOf(1, minDamage)))
-            return Triple(1, maxHits, "乱1 (${formatPct(oneTurnKoProb * 100.0)}%)")
+            return Triple(1, maxHits, "乱数1発 (${formatPct(oneTurnKoProb * 100.0)}%)")
         }
 
         // Exact 2-turn DP check when 1-turn cannot KO (captures Sash / Multiscale / Sitrus accurately)
@@ -1649,17 +1857,17 @@ object DamageCalculator {
             val sim2 = TimelineSimulator.simulate(defender, twoSteps, defenderHpInput)
             val prob2 = sim2.finalKoProbability
             if (prob2 >= 1.0 - 1e-12) {
-                return Triple(2, 2, "確2")
+                return Triple(2, 2, "確定2発")
             }
             if (prob2 > 1e-12) {
                 val maxHits = maxOf(3, ceilDiv(startHp, maxOf(1, minDamage)))
-                return Triple(2, maxHits, "乱2 (${formatPct(prob2 * 100.0)}%)")
+                return Triple(2, maxHits, "乱数2発 (${formatPct(prob2 * 100.0)}%)")
             }
         }
 
         val hitsMin = maxOf(3, ceilDiv(startHp, maxDamage))
         val hitsMax = maxOf(hitsMin, ceilDiv(startHp, maxOf(1, minDamage)))
-        val label = if (hitsMin == hitsMax) "確$hitsMin" else "乱$hitsMin"
+        val label = if (hitsMin == hitsMax) "確定${hitsMin}発" else "乱数${hitsMin}発"
         return Triple(hitsMin, hitsMax, label)
     }
 

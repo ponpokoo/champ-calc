@@ -216,6 +216,10 @@ object TimelineSimulator {
                 if (hasMagicGuard || (defender.abilityActive && defender.abilityId == BattleIds.SHEER_FORCE)) 0
                 else maxOf(1, maxHp / 10)
             }
+            FixedEventType.FRACTION_1_16 -> maxOf(1, maxHp / 16)
+            FixedEventType.FRACTION_1_8 -> maxOf(1, maxHp / 8)
+            FixedEventType.FRACTION_1_6 -> maxOf(1, maxHp / 6)
+            FixedEventType.FRACTION_1_4 -> maxOf(1, maxHp / 4)
             FixedEventType.CUSTOM_PERCENT -> {
                 val pct = event.customValue.coerceIn(0, 100)
                 if (pct == 0) 0 else maxOf(1, (maxHp * pct) / 100)

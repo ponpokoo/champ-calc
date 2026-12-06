@@ -93,7 +93,7 @@ object BenchmarkScanner {
             val minDmg = (startHp - sim.remainingHpMax).coerceAtLeast(0)
             val maxDmg = (startHp - sim.remainingHpMin).coerceAtLeast(0)
             val summary = when {
-                sim.finalKoProbability >= 1.0 - 1e-12 -> "確定撃破"
+                sim.finalKoProbability >= 1.0 - 1e-12 -> "確定"
                 sim.finalKoProbability <= 1e-12 -> "確定耐え"
                 else -> "乱数 (${String.format(Locale.US, "%.1f", sim.finalKoProbability * 100.0)}%)"
             }

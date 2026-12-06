@@ -74,7 +74,11 @@ SHOWDOWN_SLUG_OVERRIDES: Dict[str, List[str]] = {
     "lucario_mega_z": ["lucario-megaz", "lucario-mega-z"],
     "garchomp_mega_z": ["garchomp-megaz", "garchomp-mega-z"],
     "absol_mega_z": ["absol-megaz", "absol-mega-z"],
-    "tatsugiri_mega": ["tatsugiri-curly-mega", "tatsugiri-mega", "tatsugiri-droopy-mega", "tatsugiri-stretchy-mega"],
+    "meowstic_mega": ["meowstic-mmega"],
+    "meowstic_f_mega": ["meowstic-fmega"],
+    "tatsugiri_mega": ["tatsugiri-curlymega"],
+    "tatsugiri_droopy_mega": ["tatsugiri-droopymega"],
+    "tatsugiri_stretchy_mega": ["tatsugiri-stretchymega"],
 }
 
 # Explicit PokeAPI/pokesprite item slug overrides where community repo naming differs from internal item_id

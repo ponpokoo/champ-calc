@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.02-md",
+  "dataVersion": "2026.12.06-md-full",
   "abilities": [
     {
       "id": "aura_guard",
       "nameJa": "はどうのぼうご",
       "nameEn": "Aura Guard",
-      "searchKeys": ["はどうのぼうご", "ハドウノボウゴ", "ぼうご", "aura guard"],
+      "searchKeys": [
+        "はどうのぼうご",
+        "ハドウノボウゴ",
+        "ぼうご",
+        "aura guard",
+        "auraguard"
+      ],
       "introducedInChampions": true,
       "phase": "FINAL_DAMAGE",
       "mod4096": 2048,
@@ -18,7 +24,12 @@
       "id": "special_order",
       "nameJa": "とくじょう",
       "nameEn": "Special Order",
-      "searchKeys": ["とくじょう", "トクジョウ", "special order"],
+      "searchKeys": [
+        "とくじょう",
+        "トクジョウ",
+        "special order",
+        "specialorder"
+      ],
       "introducedInChampions": true,
       "phase": "NONE",
       "ignoredByMoldBreaker": false,
@@ -28,8 +39,14 @@
     {
       "id": "eel_ascension",
       "nameJa": "うなぎのぼり",
-      "nameEn": "Eel Ascension",
-      "searchKeys": ["うなぎのぼり", "ウナギノボリ", "うなぎ", "eel ascension"],
+      "nameEn": "Eelevate",
+      "searchKeys": [
+        "うなぎのぼり",
+        "ウナギノボリ",
+        "うなぎ",
+        "eel ascension",
+        "eelevate"
+      ],
       "introducedInChampions": true,
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
@@ -40,7 +57,14 @@
       "id": "piercing_drill",
       "nameJa": "かんつうドリル",
       "nameEn": "Piercing Drill",
-      "searchKeys": ["かんつうどりる", "カンツウドリル", "どりる", "piercing drill"],
+      "searchKeys": [
+        "かんつうどりる",
+        "カンツウドリル",
+        "どりる",
+        "piercing drill",
+        "かんつうドリル",
+        "piercingdrill"
+      ],
       "introducedInChampions": true,
       "phase": "FINAL_DAMAGE",
       "mod4096": 1024,
@@ -53,7 +77,11 @@
       "id": "water_compaction",
       "nameJa": "みずがため",
       "nameEn": "Water Compaction",
-      "searchKeys": ["みずがため", "ミズガタメ", "water compaction"],
+      "searchKeys": [
+        "みずがため",
+        "ミズガタメ",
+        "water compaction"
+      ],
       "phase": "NONE",
       "shortDescJa": "水技を受けると防御ランクが2段階上がる"
     },
@@ -61,7 +89,11 @@
       "id": "thermal_exchange",
       "nameJa": "ねつこうかん",
       "nameEn": "Thermal Exchange",
-      "searchKeys": ["ねつこうかん", "ネツコウカン", "thermal exchange"],
+      "searchKeys": [
+        "ねつこうかん",
+        "ネツコウカン",
+        "thermal exchange"
+      ],
       "phase": "NONE",
       "shortDescJa": "炎技を受けると攻撃+1、やけど状態にならない"
     },
@@ -69,7 +101,12 @@
       "id": "technician",
       "nameJa": "テクニシャン",
       "nameEn": "Technician",
-      "searchKeys": ["てくにしゃん", "テクニシャン", "てくに", "technician"],
+      "searchKeys": [
+        "てくにしゃん",
+        "テクニシャン",
+        "てくに",
+        "technician"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 6144,
       "shortDescJa": "威力60以下の技の威力を1.5倍にする"
@@ -78,7 +115,11 @@
       "id": "sharpness",
       "nameJa": "きれあじ",
       "nameEn": "Sharpness",
-      "searchKeys": ["きれあじ", "キレアジ", "sharpness"],
+      "searchKeys": [
+        "きれあじ",
+        "キレアジ",
+        "sharpness"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 6144,
       "shortDescJa": "切る技の威力を1.5倍にする"
@@ -87,7 +128,13 @@
       "id": "tough_claws",
       "nameJa": "かたいツメ",
       "nameEn": "Tough Claws",
-      "searchKeys": ["かたいため", "かたいつめ", "カタイツメ", "つめ", "tough claws"],
+      "searchKeys": [
+        "かたいため",
+        "かたいつめ",
+        "カタイツメ",
+        "つめ",
+        "tough claws"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 5325,
       "shortDescJa": "接触技の威力を1.3倍にする"
@@ -96,7 +143,11 @@
       "id": "sheer_force",
       "nameJa": "ちからずく",
       "nameEn": "Sheer Force",
-      "searchKeys": ["ちからずく", "チカラズク", "sheer force"],
+      "searchKeys": [
+        "ちからずく",
+        "チカラズク",
+        "sheer force"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 5325,
       "shortDescJa": "追加効果のある技の威力を1.3倍にする（追加効果は消える）"
@@ -105,7 +156,12 @@
       "id": "iron_fist",
       "nameJa": "てつのこぶし",
       "nameEn": "Iron Fist",
-      "searchKeys": ["てつのこぶし", "テツノコブシ", "こぶし", "iron fist"],
+      "searchKeys": [
+        "てつのこぶし",
+        "テツノコブシ",
+        "こぶし",
+        "iron fist"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 4915,
       "shortDescJa": "パンチ技の威力を1.2倍にする"
@@ -114,7 +170,11 @@
       "id": "reckless",
       "nameJa": "すてみ",
       "nameEn": "Reckless",
-      "searchKeys": ["すてみ", "ステミ", "reckless"],
+      "searchKeys": [
+        "すてみ",
+        "ステミ",
+        "reckless"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 4915,
       "shortDescJa": "反動を受ける技の威力を1.2倍にする"
@@ -123,7 +183,12 @@
       "id": "strong_jaw",
       "nameJa": "がんじょうあご",
       "nameEn": "Strong Jaw",
-      "searchKeys": ["がんじょうあご", "ガンジョウアゴ", "あご", "strong jaw"],
+      "searchKeys": [
+        "がんじょうあご",
+        "ガンジョウアゴ",
+        "あご",
+        "strong jaw"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 6144,
       "shortDescJa": "牙・噛みつき技の威力を1.5倍にする"
@@ -132,7 +197,11 @@
       "id": "mega_launcher",
       "nameJa": "メガランチャー",
       "nameEn": "Mega Launcher",
-      "searchKeys": ["めがらんちゃー", "メガランチャー", "mega launcher"],
+      "searchKeys": [
+        "めがらんちゃー",
+        "メガランチャー",
+        "mega launcher"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 6144,
       "shortDescJa": "波動技の威力を1.5倍にする"
@@ -141,7 +210,11 @@
       "id": "sand_force",
       "nameJa": "すなのちから",
       "nameEn": "Sand Force",
-      "searchKeys": ["すなのちから", "スナノチカラ", "sand force"],
+      "searchKeys": [
+        "すなのちから",
+        "スナノチカラ",
+        "sand force"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 5325,
       "shortDescJa": "砂嵐時、岩・地面・鋼技の威力を1.3倍にする"
@@ -150,7 +223,11 @@
       "id": "punk_rock",
       "nameJa": "パンクロック",
       "nameEn": "Punk Rock",
-      "searchKeys": ["ぱんくろっく", "パンクロック", "punk rock"],
+      "searchKeys": [
+        "ぱんくろっく",
+        "パンクロック",
+        "punk rock"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 5325,
       "shortDescJa": "音技の威力1.3倍・受ける音技のダメージを半減する"
@@ -159,7 +236,11 @@
       "id": "analytic",
       "nameJa": "アナライズ",
       "nameEn": "Analytic",
-      "searchKeys": ["あならいず", "アナライズ", "analytic"],
+      "searchKeys": [
+        "あならいず",
+        "アナライズ",
+        "analytic"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 5325,
       "requiresManualToggle": true,
@@ -170,7 +251,11 @@
       "id": "aerilate",
       "nameJa": "スカイスキン",
       "nameEn": "Aerilate",
-      "searchKeys": ["すかいすきん", "スカイスキン", "aerilate"],
+      "searchKeys": [
+        "すかいすきん",
+        "スカイスキン",
+        "aerilate"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 4915,
       "shortDescJa": "ノーマル技がひこうタイプになり威力1.2倍"
@@ -179,7 +264,11 @@
       "id": "pixilate",
       "nameJa": "フェアリースキン",
       "nameEn": "Pixilate",
-      "searchKeys": ["ふぇありーすきん", "フェアリースキン", "pixilate"],
+      "searchKeys": [
+        "ふぇありーすきん",
+        "フェアリースキン",
+        "pixilate"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 4915,
       "shortDescJa": "ノーマル技がフェアリータイプになり威力1.2倍"
@@ -188,7 +277,11 @@
       "id": "refrigerate",
       "nameJa": "フリーズスキン",
       "nameEn": "Refrigerate",
-      "searchKeys": ["ふりーずすきん", "フリーズスキン", "refrigerate"],
+      "searchKeys": [
+        "ふりーずすきん",
+        "フリーズスキン",
+        "refrigerate"
+      ],
       "phase": "BASE_POWER",
       "mod4096": 4915,
       "shortDescJa": "ノーマル技がこおりタイプになり威力1.2倍"
@@ -197,7 +290,11 @@
       "id": "liquid_voice",
       "nameJa": "うるおいボイス",
       "nameEn": "Liquid Voice",
-      "searchKeys": ["うるおいぼいす", "ウルオイボイス", "liquid voice"],
+      "searchKeys": [
+        "うるおいぼいす",
+        "ウルオイボイス",
+        "liquid voice"
+      ],
       "phase": "BASE_POWER",
       "shortDescJa": "音技がみずタイプになる"
     },
@@ -205,7 +302,11 @@
       "id": "huge_power",
       "nameJa": "ちからもち",
       "nameEn": "Huge Power",
-      "searchKeys": ["ちからもち", "チカラモチ", "huge power"],
+      "searchKeys": [
+        "ちからもち",
+        "チカラモチ",
+        "huge power"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 8192,
       "shortDescJa": "物理攻撃の攻撃実数値が2倍になる"
@@ -214,7 +315,11 @@
       "id": "pure_power",
       "nameJa": "ヨガパワー",
       "nameEn": "Pure Power",
-      "searchKeys": ["よがぱわー", "ヨガパワー", "pure power"],
+      "searchKeys": [
+        "よがぱわー",
+        "ヨガパワー",
+        "pure power"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 8192,
       "shortDescJa": "物理攻撃の攻撃実数値が2倍になる"
@@ -223,7 +328,11 @@
       "id": "guts",
       "nameJa": "こんじょう",
       "nameEn": "Guts",
-      "searchKeys": ["こんじょう", "コンジョウ", "guts"],
+      "searchKeys": [
+        "こんじょう",
+        "コンジョウ",
+        "guts"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "requiresManualToggle": false,
@@ -233,7 +342,11 @@
       "id": "hustle",
       "nameJa": "はりきり",
       "nameEn": "Hustle",
-      "searchKeys": ["はりきり", "ハリキリ", "hustle"],
+      "searchKeys": [
+        "はりきり",
+        "ハリキリ",
+        "hustle"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "shortDescJa": "攻撃が1.5倍になるが物理技の命中が0.8倍"
@@ -242,7 +355,11 @@
       "id": "solar_power",
       "nameJa": "サンパワー",
       "nameEn": "Solar Power",
-      "searchKeys": ["さんぱわー", "サンパワー", "solar power"],
+      "searchKeys": [
+        "さんぱわー",
+        "サンパワー",
+        "solar power"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "shortDescJa": "晴れのとき特攻1.5倍（毎ターンHP1/8減少）"
@@ -251,7 +368,11 @@
       "id": "blaze",
       "nameJa": "もうか",
       "nameEn": "Blaze",
-      "searchKeys": ["もうか", "モウカ", "blaze"],
+      "searchKeys": [
+        "もうか",
+        "モウカ",
+        "blaze"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "requiresManualToggle": true,
@@ -262,7 +383,11 @@
       "id": "torrent",
       "nameJa": "げきりゅう",
       "nameEn": "Torrent",
-      "searchKeys": ["げきりゅう", "ゲキリュウ", "torrent"],
+      "searchKeys": [
+        "げきりゅう",
+        "ゲキリュウ",
+        "torrent"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "requiresManualToggle": true,
@@ -273,7 +398,11 @@
       "id": "overgrow",
       "nameJa": "しんりょく",
       "nameEn": "Overgrow",
-      "searchKeys": ["しんりょく", "シンリョク", "overgrow"],
+      "searchKeys": [
+        "しんりょく",
+        "シンリョク",
+        "overgrow"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "requiresManualToggle": true,
@@ -284,7 +413,11 @@
       "id": "swarm",
       "nameJa": "むしのしらせ",
       "nameEn": "Swarm",
-      "searchKeys": ["むしのしらせ", "ムシノシラセ", "swarm"],
+      "searchKeys": [
+        "むしのしらせ",
+        "ムシノシラセ",
+        "swarm"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "requiresManualToggle": true,
@@ -295,7 +428,11 @@
       "id": "transistor",
       "nameJa": "トランジスタ",
       "nameEn": "Transistor",
-      "searchKeys": ["とらんじすた", "トランジスタ", "transistor"],
+      "searchKeys": [
+        "とらんじすた",
+        "トランジスタ",
+        "transistor"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 5325,
       "shortDescJa": "でんき技使用時の攻撃・特攻が1.3倍になる"
@@ -304,7 +441,12 @@
       "id": "dragons_maw",
       "nameJa": "りゅうのあぎと",
       "nameEn": "Dragon's Maw",
-      "searchKeys": ["りゅうのあぎと", "リュウノアギト", "あぎと", "dragons maw"],
+      "searchKeys": [
+        "りゅうのあぎと",
+        "リュウノアギト",
+        "あぎと",
+        "dragons maw"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 6144,
       "shortDescJa": "ドラゴン技使用時の攻撃・特攻が1.5倍になる"
@@ -313,7 +455,11 @@
       "id": "slow_start",
       "nameJa": "スロースタート",
       "nameEn": "Slow Start",
-      "searchKeys": ["すろーすたーと", "スロースタート", "slow start"],
+      "searchKeys": [
+        "すろーすたーと",
+        "スロースタート",
+        "slow start"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 2048,
       "requiresManualToggle": true,
@@ -324,7 +470,12 @@
       "id": "thick_fat",
       "nameJa": "あついしぼう",
       "nameEn": "Thick Fat",
-      "searchKeys": ["あついしぼう", "アツイシボウ", "しぼう", "thick fat"],
+      "searchKeys": [
+        "あついしぼう",
+        "アツイシボウ",
+        "しぼう",
+        "thick fat"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 2048,
       "ignoredByMoldBreaker": true,
@@ -334,7 +485,12 @@
       "id": "purifying_salt",
       "nameJa": "きよめのしお",
       "nameEn": "Purifying Salt",
-      "searchKeys": ["きよめのしお", "キヨメノシオ", "しお", "purifying salt"],
+      "searchKeys": [
+        "きよめのしお",
+        "キヨメノシオ",
+        "しお",
+        "purifying salt"
+      ],
       "phase": "ATK_STAT",
       "mod4096": 2048,
       "ignoredByMoldBreaker": true,
@@ -344,7 +500,11 @@
       "id": "supreme_overlord",
       "nameJa": "そうだいしょう",
       "nameEn": "Supreme Overlord",
-      "searchKeys": ["そうだいしょう", "ソウダイショウ", "supreme overlord"],
+      "searchKeys": [
+        "そうだいしょう",
+        "ソウダイショウ",
+        "supreme overlord"
+      ],
       "phase": "BASE_POWER",
       "requiresManualToggle": true,
       "defaultToggleState": false,
@@ -354,7 +514,11 @@
       "id": "fur_coat",
       "nameJa": "ファーコート",
       "nameEn": "Fur Coat",
-      "searchKeys": ["ふぁーこーと", "ファーコート", "fur coat"],
+      "searchKeys": [
+        "ふぁーこーと",
+        "ファーコート",
+        "fur coat"
+      ],
       "phase": "DEF_STAT",
       "mod4096": 8192,
       "ignoredByMoldBreaker": true,
@@ -364,7 +528,12 @@
       "id": "marvel_scale",
       "nameJa": "ふしぎなうろこ",
       "nameEn": "Marvel Scale",
-      "searchKeys": ["ふしぎなうろこ", "フシギナウロコ", "うろこ", "marvel scale"],
+      "searchKeys": [
+        "ふしぎなうろこ",
+        "フシギナウロコ",
+        "うろこ",
+        "marvel scale"
+      ],
       "phase": "DEF_STAT",
       "mod4096": 6144,
       "ignoredByMoldBreaker": true,
@@ -374,7 +543,12 @@
       "id": "multiscale",
       "nameJa": "マルチスケイル",
       "nameEn": "Multiscale",
-      "searchKeys": ["まるちすけいる", "マルチスケイル", "まるすけ", "multiscale"],
+      "searchKeys": [
+        "まるちすけいる",
+        "マルチスケイル",
+        "まるすけ",
+        "multiscale"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 2048,
       "ignoredByMoldBreaker": true,
@@ -384,7 +558,11 @@
       "id": "shadow_shield",
       "nameJa": "ファントムガード",
       "nameEn": "Shadow Shield",
-      "searchKeys": ["ふぁんとむがーど", "ファントムガード", "shadow shield"],
+      "searchKeys": [
+        "ふぁんとむがーど",
+        "ファントムガード",
+        "shadow shield"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 2048,
       "ignoredByMoldBreaker": false,
@@ -394,7 +572,12 @@
       "id": "ice_scales",
       "nameJa": "こおりのりんぷん",
       "nameEn": "Ice Scales",
-      "searchKeys": ["こおりのりんぷん", "コオリノリンプン", "りんぷん", "ice scales"],
+      "searchKeys": [
+        "こおりのりんぷん",
+        "コオリノリンプン",
+        "りんぷん",
+        "ice scales"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 2048,
       "ignoredByMoldBreaker": true,
@@ -404,7 +587,11 @@
       "id": "fluffy",
       "nameJa": "もふもふ",
       "nameEn": "Fluffy",
-      "searchKeys": ["もふもふ", "モフモフ", "fluffy"],
+      "searchKeys": [
+        "もふもふ",
+        "モフモフ",
+        "fluffy"
+      ],
       "phase": "FINAL_DAMAGE",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "接触技のダメージ半減、ほのお技のダメージ2倍"
@@ -413,7 +600,12 @@
       "id": "friend_guard",
       "nameJa": "フレンドガード",
       "nameEn": "Friend Guard",
-      "searchKeys": ["ふれんどがーど", "フレンドガード", "ふれが", "friend guard"],
+      "searchKeys": [
+        "ふれんどがーど",
+        "フレンドガード",
+        "ふれが",
+        "friend guard"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 3072,
       "ignoredByMoldBreaker": true,
@@ -423,7 +615,11 @@
       "id": "filter",
       "nameJa": "フィルター",
       "nameEn": "Filter",
-      "searchKeys": ["ふぃるたー", "フィルター", "filter"],
+      "searchKeys": [
+        "ふぃるたー",
+        "フィルター",
+        "filter"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 3072,
       "ignoredByMoldBreaker": true,
@@ -433,7 +629,11 @@
       "id": "solid_rock",
       "nameJa": "ハードロック",
       "nameEn": "Solid Rock",
-      "searchKeys": ["はーどろっく", "ハードロック", "solid rock"],
+      "searchKeys": [
+        "はーどろっく",
+        "ハードロック",
+        "solid rock"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 3072,
       "ignoredByMoldBreaker": true,
@@ -443,7 +643,11 @@
       "id": "tinted_lens",
       "nameJa": "いろめがね",
       "nameEn": "Tinted Lens",
-      "searchKeys": ["いろめがね", "イロメガネ", "tinted lens"],
+      "searchKeys": [
+        "いろめがね",
+        "イロメガネ",
+        "tinted lens"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 8192,
       "shortDescJa": "効果いまひとつの技のダメージを2倍にする"
@@ -452,7 +656,11 @@
       "id": "sniper",
       "nameJa": "スナイパー",
       "nameEn": "Sniper",
-      "searchKeys": ["すないぱー", "スナイパー", "sniper"],
+      "searchKeys": [
+        "すないぱー",
+        "スナイパー",
+        "sniper"
+      ],
       "phase": "FINAL_DAMAGE",
       "mod4096": 6144,
       "shortDescJa": "急所に当たったときのダメージをさらに1.5倍にする"
@@ -461,7 +669,11 @@
       "id": "adaptability",
       "nameJa": "てきおうりょく",
       "nameEn": "Adaptability",
-      "searchKeys": ["てきおうりょく", "テキオウリョク", "adaptability"],
+      "searchKeys": [
+        "てきおうりょく",
+        "テキオウリョク",
+        "adaptability"
+      ],
       "phase": "STAB",
       "mod4096": 8192,
       "shortDescJa": "タイプ一致補正が1.5倍から2.0倍になる"
@@ -470,7 +682,11 @@
       "id": "protean",
       "nameJa": "へんげんじざい",
       "nameEn": "Protean",
-      "searchKeys": ["へんげんじざい", "ヘンゲンジザイ", "protean"],
+      "searchKeys": [
+        "へんげんじざい",
+        "ヘンゲンジザイ",
+        "protean"
+      ],
       "phase": "STAB",
       "shortDescJa": "使う技と同じタイプに変化する（1交代1回）"
     },
@@ -478,7 +694,11 @@
       "id": "libero",
       "nameJa": "リベロ",
       "nameEn": "Libero",
-      "searchKeys": ["りべろ", "リベロ", "libero"],
+      "searchKeys": [
+        "りべろ",
+        "リベロ",
+        "libero"
+      ],
       "phase": "STAB",
       "shortDescJa": "使う技と同じタイプに変化する（1交代1回）"
     },
@@ -486,7 +706,11 @@
       "id": "swift_swim",
       "nameJa": "すいすい",
       "nameEn": "Swift Swim",
-      "searchKeys": ["すいすい", "スイスイ", "swift swim"],
+      "searchKeys": [
+        "すいすい",
+        "スイスイ",
+        "swift swim"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "shortDescJa": "雨のとき素早さが2倍になる"
@@ -495,7 +719,11 @@
       "id": "chlorophyll",
       "nameJa": "ようりょくそ",
       "nameEn": "Chlorophyll",
-      "searchKeys": ["ようりょくそ", "ヨウリョクソ", "chlorophyll"],
+      "searchKeys": [
+        "ようりょくそ",
+        "ヨウリョクソ",
+        "chlorophyll"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "shortDescJa": "晴れのとき素早さが2倍になる"
@@ -504,7 +732,11 @@
       "id": "sand_rush",
       "nameJa": "すなかき",
       "nameEn": "Sand Rush",
-      "searchKeys": ["すなかき", "スナカキ", "sand rush"],
+      "searchKeys": [
+        "すなかき",
+        "スナカキ",
+        "sand rush"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "shortDescJa": "砂嵐のとき素早さ2倍・砂ダメージ無効"
@@ -513,7 +745,11 @@
       "id": "slush_rush",
       "nameJa": "ゆきかき",
       "nameEn": "Slush Rush",
-      "searchKeys": ["ゆきかき", "ユキカキ", "slush rush"],
+      "searchKeys": [
+        "ゆきかき",
+        "ユキカキ",
+        "slush rush"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "shortDescJa": "雪のとき素早さが2倍になる"
@@ -522,7 +758,11 @@
       "id": "surge_surfer",
       "nameJa": "サーフテール",
       "nameEn": "Surge Surfer",
-      "searchKeys": ["さーふてーる", "サーフテール", "surge surfer"],
+      "searchKeys": [
+        "さーふてーる",
+        "サーフテール",
+        "surge surfer"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "shortDescJa": "エレキフィールド時、素早さが2倍になる"
@@ -531,7 +771,11 @@
       "id": "unburden",
       "nameJa": "かるわざ",
       "nameEn": "Unburden",
-      "searchKeys": ["かるわざ", "カルワザ", "unburden"],
+      "searchKeys": [
+        "かるわざ",
+        "カルワザ",
+        "unburden"
+      ],
       "phase": "SPEED",
       "mod4096": 8192,
       "requiresManualToggle": true,
@@ -542,7 +786,11 @@
       "id": "quick_feet",
       "nameJa": "はやあし",
       "nameEn": "Quick Feet",
-      "searchKeys": ["はやあし", "ハヤアシ", "quick feet"],
+      "searchKeys": [
+        "はやあし",
+        "ハヤアシ",
+        "quick feet"
+      ],
       "phase": "SPEED",
       "mod4096": 6144,
       "shortDescJa": "状態異常のとき素早さ1.5倍・まひのS半減無効"
@@ -551,7 +799,11 @@
       "id": "tablets_of_ruin",
       "nameJa": "わざわいのおふだ",
       "nameEn": "Tablets of Ruin",
-      "searchKeys": ["わざわいのおふだ", "おふだ", "tablets of ruin"],
+      "searchKeys": [
+        "わざわいのおふだ",
+        "おふだ",
+        "tablets of ruin"
+      ],
       "phase": "RUIN_AURA",
       "mod4096": 3072,
       "shortDescJa": "場の他ポケモンの攻撃実数値を0.75倍にする"
@@ -560,7 +812,11 @@
       "id": "sword_of_ruin",
       "nameJa": "わざわいのつるぎ",
       "nameEn": "Sword of Ruin",
-      "searchKeys": ["わざわいのつるぎ", "つるぎ", "sword of ruin"],
+      "searchKeys": [
+        "わざわいのつるぎ",
+        "つるぎ",
+        "sword of ruin"
+      ],
       "phase": "RUIN_AURA",
       "mod4096": 3072,
       "shortDescJa": "場の他ポケモンの防御実数値を0.75倍にする"
@@ -569,7 +825,11 @@
       "id": "vessel_of_ruin",
       "nameJa": "わざわいのうつわ",
       "nameEn": "Vessel of Ruin",
-      "searchKeys": ["わざわいのうつわ", "うつわ", "vessel of ruin"],
+      "searchKeys": [
+        "わざわいのうつわ",
+        "うつわ",
+        "vessel of ruin"
+      ],
       "phase": "RUIN_AURA",
       "mod4096": 3072,
       "shortDescJa": "場の他ポケモンの特攻実数値を0.75倍にする"
@@ -578,7 +838,11 @@
       "id": "beads_of_ruin",
       "nameJa": "わざわいのたま",
       "nameEn": "Beads of Ruin",
-      "searchKeys": ["わざわいのたま", "たま", "beads of ruin"],
+      "searchKeys": [
+        "わざわいのたま",
+        "たま",
+        "beads of ruin"
+      ],
       "phase": "RUIN_AURA",
       "mod4096": 3072,
       "shortDescJa": "場の他ポケモンの特防実数値を0.75倍にする"
@@ -587,7 +851,11 @@
       "id": "levitate",
       "nameJa": "ふゆう",
       "nameEn": "Levitate",
-      "searchKeys": ["ふゆう", "フユウ", "levitate"],
+      "searchKeys": [
+        "ふゆう",
+        "フユウ",
+        "levitate"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "じめんタイプの攻撃技を無効化する"
@@ -596,7 +864,11 @@
       "id": "flash_fire",
       "nameJa": "もらいび",
       "nameEn": "Flash Fire",
-      "searchKeys": ["もらいび", "モライビ", "flash fire"],
+      "searchKeys": [
+        "もらいび",
+        "モライビ",
+        "flash fire"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "requiresManualToggle": true,
@@ -607,7 +879,11 @@
       "id": "water_absorb",
       "nameJa": "ちょすい",
       "nameEn": "Water Absorb",
-      "searchKeys": ["ちょすい", "チョスイ", "water absorb"],
+      "searchKeys": [
+        "ちょすい",
+        "チョスイ",
+        "water absorb"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "みずタイプの技を無効化しHPを1/4回復する"
@@ -616,7 +892,11 @@
       "id": "volt_absorb",
       "nameJa": "ちくでん",
       "nameEn": "Volt Absorb",
-      "searchKeys": ["ちくでん", "チクデン", "volt absorb"],
+      "searchKeys": [
+        "ちくでん",
+        "チクデン",
+        "volt absorb"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "でんきタイプの技を無効化しHPを1/4回復する"
@@ -625,7 +905,11 @@
       "id": "storm_drain",
       "nameJa": "よびみず",
       "nameEn": "Storm Drain",
-      "searchKeys": ["よびみず", "ヨビミズ", "storm drain"],
+      "searchKeys": [
+        "よびみず",
+        "ヨビミズ",
+        "storm drain"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "みず技を引き寄せて無効化し特攻+1"
@@ -634,7 +918,11 @@
       "id": "lightning_rod",
       "nameJa": "ひらいしん",
       "nameEn": "Lightning Rod",
-      "searchKeys": ["ひらいしん", "ヒライシン", "lightning rod"],
+      "searchKeys": [
+        "ひらいしん",
+        "ヒライシン",
+        "lightning rod"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "でんき技を引き寄せて無効化し特攻+1"
@@ -643,7 +931,11 @@
       "id": "earth_eater",
       "nameJa": "どしょく",
       "nameEn": "Earth Eater",
-      "searchKeys": ["どしょく", "ドショク", "earth eater"],
+      "searchKeys": [
+        "どしょく",
+        "ドショク",
+        "earth eater"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "じめん技を無効化しHPを1/4回復する"
@@ -652,7 +944,11 @@
       "id": "sap_sipper",
       "nameJa": "そうしょく",
       "nameEn": "Sap Sipper",
-      "searchKeys": ["そうしょく", "ソウショク", "sap sipper"],
+      "searchKeys": [
+        "そうしょく",
+        "ソウショク",
+        "sap sipper"
+      ],
       "phase": "TYPE_IMMUNITY",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "くさ技を無効化し攻撃+1"
@@ -661,7 +957,11 @@
       "id": "skill_link",
       "nameJa": "スキルリンク",
       "nameEn": "Skill Link",
-      "searchKeys": ["すきるりんく", "スキルリンク", "skill link"],
+      "searchKeys": [
+        "すきるりんく",
+        "スキルリンク",
+        "skill link"
+      ],
       "phase": "MULTI_HIT",
       "shortDescJa": "2〜5回連続技が必ず5回当たる"
     },
@@ -669,7 +969,11 @@
       "id": "parental_bond",
       "nameJa": "おやこあい",
       "nameEn": "Parental Bond",
-      "searchKeys": ["おやこあい", "オヤコアイ", "parental bond"],
+      "searchKeys": [
+        "おやこあい",
+        "オヤコアイ",
+        "parental bond"
+      ],
       "phase": "MULTI_HIT",
       "mod4096": 1024,
       "shortDescJa": "単体攻撃技が2回攻撃になる（2撃目は0.25倍）"
@@ -678,7 +982,11 @@
       "id": "sturdy",
       "nameJa": "がんじょう",
       "nameEn": "Sturdy",
-      "searchKeys": ["がんじょう", "ガンジョウ", "sturdy"],
+      "searchKeys": [
+        "がんじょう",
+        "ガンジョウ",
+        "sturdy"
+      ],
       "phase": "TIMELINE_SURVIVAL",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "HP満タンのとき致死ダメージをHP1で耐える"
@@ -687,7 +995,11 @@
       "id": "disguise",
       "nameJa": "ばけのかわ",
       "nameEn": "Disguise",
-      "searchKeys": ["ばけのかわ", "バケノカワ", "disguise"],
+      "searchKeys": [
+        "ばけのかわ",
+        "バケノカワ",
+        "disguise"
+      ],
       "phase": "TIMELINE_SURVIVAL",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "攻撃ダメージを1度だけ防ぎ、最大HPの1/8のダメージを受ける"
@@ -696,7 +1008,11 @@
       "id": "unaware",
       "nameJa": "てんねん",
       "nameEn": "Unaware",
-      "searchKeys": ["てんねん", "テンネン", "unaware"],
+      "searchKeys": [
+        "てんねん",
+        "テンネン",
+        "unaware"
+      ],
       "phase": "NONE",
       "ignoredByMoldBreaker": true,
       "shortDescJa": "相手の攻撃・防御の能力ランク変化を無視して計算する"
@@ -705,7 +1021,11 @@
       "id": "mold_breaker",
       "nameJa": "かたやぶり",
       "nameEn": "Mold Breaker",
-      "searchKeys": ["かたやぶり", "カタヤブリ", "mold breaker"],
+      "searchKeys": [
+        "かたやぶり",
+        "カタヤブリ",
+        "mold breaker"
+      ],
       "phase": "NONE",
       "shortDescJa": "防御側のダメージ軽減・無効化特性を無視して攻撃する"
     },
@@ -713,7 +1033,11 @@
       "id": "infiltrator",
       "nameJa": "すりぬけ",
       "nameEn": "Infiltrator",
-      "searchKeys": ["すりぬけ", "スリヌケ", "infiltrator"],
+      "searchKeys": [
+        "すりぬけ",
+        "スリヌケ",
+        "infiltrator"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手の壁（リフレクター・ひかりのかべ・オーロラベール）を無視する"
     },
@@ -721,7 +1045,11 @@
       "id": "scrappy",
       "nameJa": "きもったま",
       "nameEn": "Scrappy",
-      "searchKeys": ["きもったま", "キモッタマ", "scrappy"],
+      "searchKeys": [
+        "きもったま",
+        "キモッタマ",
+        "scrappy"
+      ],
       "phase": "NONE",
       "shortDescJa": "ゴーストタイプにノーマル・かくとう技が当たる"
     },
@@ -729,7 +1057,11 @@
       "id": "intimidate",
       "nameJa": "いかく",
       "nameEn": "Intimidate",
-      "searchKeys": ["いかく", "イカク", "intimidate"],
+      "searchKeys": [
+        "いかく",
+        "イカク",
+        "intimidate"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たとき相手の攻撃ランクを1段階下げる"
     },
@@ -737,7 +1069,11 @@
       "id": "drought",
       "nameJa": "ひでり",
       "nameEn": "Drought",
-      "searchKeys": ["ひでり", "ヒデリ", "drought"],
+      "searchKeys": [
+        "ひでり",
+        "ヒデリ",
+        "drought"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たとき天候を晴れにする"
     },
@@ -745,7 +1081,11 @@
       "id": "drizzle",
       "nameJa": "あめふらし",
       "nameEn": "Drizzle",
-      "searchKeys": ["あめふらし", "アメフラシ", "drizzle"],
+      "searchKeys": [
+        "あめふらし",
+        "アメフラシ",
+        "drizzle"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たとき天候を雨にする"
     },
@@ -753,7 +1093,11 @@
       "id": "sand_stream",
       "nameJa": "すなおこし",
       "nameEn": "Sand Stream",
-      "searchKeys": ["すなおこし", "スナオコシ", "sand stream"],
+      "searchKeys": [
+        "すなおこし",
+        "スナオコシ",
+        "sand stream"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たとき天候を砂嵐にする"
     },
@@ -761,7 +1105,11 @@
       "id": "snow_warning",
       "nameJa": "ゆきふらし",
       "nameEn": "Snow Warning",
-      "searchKeys": ["ゆきふらし", "ユキフラシ", "snow warning"],
+      "searchKeys": [
+        "ゆきふらし",
+        "ユキフラシ",
+        "snow warning"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たとき天候を雪にする"
     },
@@ -769,7 +1117,11 @@
       "id": "grassy_surge",
       "nameJa": "グラスメイカー",
       "nameEn": "Grassy Surge",
-      "searchKeys": ["ぐらすめいかー", "グラスメイカー", "grassy surge"],
+      "searchKeys": [
+        "ぐらすめいかー",
+        "グラスメイカー",
+        "grassy surge"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たときグラスフィールドを展開する"
     },
@@ -777,7 +1129,11 @@
       "id": "psychic_surge",
       "nameJa": "サイコメイカー",
       "nameEn": "Psychic Surge",
-      "searchKeys": ["さいこめいかー", "サイコメイカー", "psychic surge"],
+      "searchKeys": [
+        "さいこめいかー",
+        "サイコメイカー",
+        "psychic surge"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たときサイコフィールドを展開する"
     },
@@ -785,7 +1141,11 @@
       "id": "electric_surge",
       "nameJa": "エレキメイカー",
       "nameEn": "Electric Surge",
-      "searchKeys": ["えれきめいかー", "エレキメイカー", "electric surge"],
+      "searchKeys": [
+        "えれきめいかー",
+        "エレキメイカー",
+        "electric surge"
+      ],
       "phase": "NONE",
       "shortDescJa": "場に出たときエレキフィールドを展開する"
     },
@@ -793,7 +1153,11 @@
       "id": "stamina",
       "nameJa": "じきゅうりょく",
       "nameEn": "Stamina",
-      "searchKeys": ["じきゅうりょく", "ジキュウリョク", "stamina"],
+      "searchKeys": [
+        "じきゅうりょく",
+        "ジキュウリョク",
+        "stamina"
+      ],
       "phase": "NONE",
       "shortDescJa": "攻撃を受けるたび防御ランクが1段階上がる"
     },
@@ -801,7 +1165,11 @@
       "id": "good_as_gold",
       "nameJa": "おうごんのからだ",
       "nameEn": "Good as Gold",
-      "searchKeys": ["おうごんのからだ", "オウゴンノカラダ", "good as gold"],
+      "searchKeys": [
+        "おうごんのからだ",
+        "オウゴンノカラダ",
+        "good as gold"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手の変化技を無効化する"
     },
@@ -809,7 +1177,11 @@
       "id": "prankster",
       "nameJa": "いたずらごころ",
       "nameEn": "Prankster",
-      "searchKeys": ["いたずらごころ", "イタズラゴコロ", "prankster"],
+      "searchKeys": [
+        "いたずらごころ",
+        "イタズラゴコロ",
+        "prankster"
+      ],
       "phase": "NONE",
       "shortDescJa": "変化技を優先度+1で出せる"
     },
@@ -817,7 +1189,11 @@
       "id": "regenerator",
       "nameJa": "さいせいりょく",
       "nameEn": "Regenerator",
-      "searchKeys": ["さいせいりょく", "サイセイリョク", "regenerator"],
+      "searchKeys": [
+        "さいせいりょく",
+        "サイセイリョク",
+        "regenerator"
+      ],
       "phase": "NONE",
       "shortDescJa": "手持ちに戻ると最大HPの1/3回復する"
     },
@@ -825,7 +1201,11 @@
       "id": "commander",
       "nameJa": "しれいとう",
       "nameEn": "Commander",
-      "searchKeys": ["しれいとう", "シレイトウ", "commander"],
+      "searchKeys": [
+        "しれいとう",
+        "シレイトウ",
+        "commander"
+      ],
       "phase": "NONE",
       "shortDescJa": "ダブルで味方ヘイラッシャと合体し全能力ランク+2"
     },
@@ -833,7 +1213,11 @@
       "id": "download",
       "nameJa": "ダウンロード",
       "nameEn": "Download",
-      "searchKeys": ["だうんろーど", "ダウンロード", "download"],
+      "searchKeys": [
+        "だうんろーど",
+        "ダウンロード",
+        "download"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手のB<Dなら攻撃+1、B>=Dなら特攻+1"
     },
@@ -841,7 +1225,11 @@
       "id": "rough_skin",
       "nameJa": "さめはだ",
       "nameEn": "Rough Skin",
-      "searchKeys": ["さめはだ", "サメハダ", "rough skin"],
+      "searchKeys": [
+        "さめはだ",
+        "サメハダ",
+        "rough skin"
+      ],
       "phase": "NONE",
       "shortDescJa": "接触技を受けると相手に最大HP1/8ダメージ"
     },
@@ -849,7 +1237,11 @@
       "id": "flame_body",
       "nameJa": "ほのおのからだ",
       "nameEn": "Flame Body",
-      "searchKeys": ["ほのおのからだ", "ホノオノカラダ", "flame body"],
+      "searchKeys": [
+        "ほのおのからだ",
+        "ホノオノカラダ",
+        "flame body"
+      ],
       "phase": "NONE",
       "shortDescJa": "接触技を受けると30%でやけどにする"
     },
@@ -857,7 +1249,11 @@
       "id": "inner_focus",
       "nameJa": "せいしんりょく",
       "nameEn": "Inner Focus",
-      "searchKeys": ["せいしんりょく", "セイシンリョク", "inner focus"],
+      "searchKeys": [
+        "せいしんりょく",
+        "セイシンリョク",
+        "inner focus"
+      ],
       "phase": "NONE",
       "shortDescJa": "ひるまない・いかくを無効化する"
     },
@@ -865,7 +1261,11 @@
       "id": "clear_body",
       "nameJa": "クリアボディ",
       "nameEn": "Clear Body",
-      "searchKeys": ["くりあぼでぃ", "クリアボディ", "clear body"],
+      "searchKeys": [
+        "くりあぼでぃ",
+        "クリアボディ",
+        "clear body"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手による能力ランク低下を無効化する"
     },
@@ -873,7 +1273,11 @@
       "id": "justified",
       "nameJa": "せいぎのこころ",
       "nameEn": "Justified",
-      "searchKeys": ["せいぎのこころ", "セイギノココロ", "justified"],
+      "searchKeys": [
+        "せいぎのこころ",
+        "セイギノココロ",
+        "justified"
+      ],
       "phase": "NONE",
       "shortDescJa": "あく技を受けると攻撃ランクが1段階上がる"
     },
@@ -881,7 +1285,11 @@
       "id": "magic_guard",
       "nameJa": "マジックガード",
       "nameEn": "Magic Guard",
-      "searchKeys": ["まじっくがーど", "マジックガード", "magic guard"],
+      "searchKeys": [
+        "まじっくがーど",
+        "マジックガード",
+        "magic guard"
+      ],
       "phase": "NONE",
       "shortDescJa": "攻撃技以外の定数ダメージを受けない"
     },
@@ -889,7 +1297,11 @@
       "id": "battle_bond",
       "nameJa": "きずなへんげ",
       "nameEn": "Battle Bond",
-      "searchKeys": ["きずなへんげ", "キズナヘンゲ", "battle bond"],
+      "searchKeys": [
+        "きずなへんげ",
+        "キズナヘンゲ",
+        "battle bond"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手を倒すと1バトル1度だけ攻撃・特攻・素早さ+1"
     },
@@ -897,7 +1309,11 @@
       "id": "poison_touch",
       "nameJa": "どくしゅ",
       "nameEn": "Poison Touch",
-      "searchKeys": ["どくしゅ", "ドクシュ", "poison touch"],
+      "searchKeys": [
+        "どくしゅ",
+        "ドクシュ",
+        "poison touch"
+      ],
       "phase": "NONE",
       "shortDescJa": "接触技で攻撃すると30%で毒にする"
     },
@@ -905,7 +1321,11 @@
       "id": "sand_veil",
       "nameJa": "すながくれ",
       "nameEn": "Sand Veil",
-      "searchKeys": ["すながくれ", "スナガクレ", "sand veil"],
+      "searchKeys": [
+        "すながくれ",
+        "スナガクレ",
+        "sand veil"
+      ],
       "phase": "NONE",
       "shortDescJa": "砂嵐時、回避率上昇・砂ダメージ無効"
     },
@@ -913,7 +1333,11 @@
       "id": "shadow_tag",
       "nameJa": "かげふみ",
       "nameEn": "Shadow Tag",
-      "searchKeys": ["かげふみ", "カゲフミ", "shadow tag"],
+      "searchKeys": [
+        "かげふみ",
+        "カゲフミ",
+        "shadow tag"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手を交代できなくする"
     },
@@ -921,7 +1345,11 @@
       "id": "cursed_body",
       "nameJa": "のろわれボディ",
       "nameEn": "Cursed Body",
-      "searchKeys": ["のろわれぼでぃ", "ノロワレボディ", "cursed body"],
+      "searchKeys": [
+        "のろわれぼでぃ",
+        "ノロワレボディ",
+        "cursed body"
+      ],
       "phase": "NONE",
       "shortDescJa": "技を受けると30%でかなしばりにする"
     },
@@ -929,7 +1357,11 @@
       "id": "defiant",
       "nameJa": "まけんき",
       "nameEn": "Defiant",
-      "searchKeys": ["まけんき", "マケンキ", "defiant"],
+      "searchKeys": [
+        "まけんき",
+        "マケンキ",
+        "defiant"
+      ],
       "phase": "NONE",
       "shortDescJa": "相手に能力を下げられると攻撃ランクが2段階上がる"
     },
@@ -937,7 +1369,12 @@
       "id": "heavy_metal",
       "nameJa": "ヘヴィメタル",
       "nameEn": "Heavy Metal",
-      "searchKeys": ["へヴぃめたる", "へびぃめたる", "ヘヴィメタル", "heavy metal"],
+      "searchKeys": [
+        "へヴぃめたる",
+        "へびぃめたる",
+        "ヘヴィメタル",
+        "heavy metal"
+      ],
       "phase": "NONE",
       "shortDescJa": "自分の体重が2倍になる"
     },
@@ -945,7 +1382,11 @@
       "id": "light_metal",
       "nameJa": "ライトメタル",
       "nameEn": "Light Metal",
-      "searchKeys": ["らいとめたる", "ライトメタル", "light metal"],
+      "searchKeys": [
+        "らいとめたる",
+        "ライトメタル",
+        "light metal"
+      ],
       "phase": "NONE",
       "shortDescJa": "自分の体重が半分になる"
     },
@@ -953,7 +1394,11 @@
       "id": "stalwart",
       "nameJa": "すじがねいり",
       "nameEn": "Stalwart",
-      "searchKeys": ["すじがねいり", "スジガネイリ", "stalwart"],
+      "searchKeys": [
+        "すじがねいり",
+        "スジガネイリ",
+        "stalwart"
+      ],
       "phase": "NONE",
       "shortDescJa": "このゆびとまれ等を無視し、シングルではみがわりを貫通"
     },
@@ -961,9 +1406,1872 @@
       "id": "none",
       "nameJa": "特性なし",
       "nameEn": "None",
-      "searchKeys": ["なし", "とくせいなし", "none"],
+      "searchKeys": [
+        "なし",
+        "とくせいなし",
+        "none"
+      ],
       "phase": "NONE",
       "shortDescJa": "ダメージ計算に影響する特性なし"
+    },
+    {
+      "id": "dragonize",
+      "nameJa": "ドラゴンスキン",
+      "introducedInChampions": true,
+      "phase": "BASE_POWER",
+      "mod4096": 4915,
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "ノーマルタイプの技がドラゴンタイプになり、威力が1.2倍になる",
+      "nameEn": "Dragonize",
+      "searchKeys": [
+        "どらごんすきん",
+        "ドラゴンスキン",
+        "dragonize"
+      ]
+    },
+    {
+      "id": "mega_sol",
+      "nameJa": "メガソーラー",
+      "introducedInChampions": true,
+      "phase": "FINAL_DAMAGE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "自分が技を使うとき、天気がにほんばれ状態と同じ効果を受ける",
+      "nameEn": "Mega Sol",
+      "searchKeys": [
+        "めがそーらー",
+        "メガソーラー",
+        "mega sol",
+        "megasol"
+      ]
+    },
+    {
+      "id": "fire_mane",
+      "nameJa": "ほのおのたてがみ",
+      "introducedInChampions": true,
+      "phase": "ATK_STAT",
+      "mod4096": 6144,
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "ほのおタイプの技の威力が1.5倍になる",
+      "nameEn": "Fire Mane",
+      "searchKeys": [
+        "ほのおのたてがみ",
+        "fire mane",
+        "firemane"
+      ]
+    },
+    {
+      "id": "spicy_spray",
+      "nameJa": "とびだすハバネロ",
+      "introducedInChampions": true,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "技のダメージを受けると相手をやけど状態にする",
+      "nameEn": "Spicy Spray",
+      "searchKeys": [
+        "とびだすはばねろ",
+        "とびだすハバネロ",
+        "spicy spray",
+        "spicyspray"
+      ]
+    },
+    {
+      "id": "rain_dish",
+      "nameJa": "あめうけざら",
+      "nameEn": "Rain Dish",
+      "searchKeys": [
+        "あめうけざら",
+        "rain dish"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "keen_eye",
+      "nameJa": "するどいめ",
+      "nameEn": "Keen Eye",
+      "searchKeys": [
+        "するどいめ",
+        "keen eye"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "tangled_feet",
+      "nameJa": "ちどりあし",
+      "nameEn": "Tangled Feet",
+      "searchKeys": [
+        "ちどりあし",
+        "tangled feet"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "big_pecks",
+      "nameJa": "はとむね",
+      "nameEn": "Big Pecks",
+      "searchKeys": [
+        "はとむね",
+        "big pecks"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "no_guard",
+      "nameJa": "ノーガード",
+      "nameEn": "No Guard",
+      "searchKeys": [
+        "のーがーど",
+        "ノーガード",
+        "no guard"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "shed_skin",
+      "nameJa": "だっぴ",
+      "nameEn": "Shed Skin",
+      "searchKeys": [
+        "だっぴ",
+        "shed skin"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "unnerve",
+      "nameJa": "きんちょうかん",
+      "nameEn": "Unnerve",
+      "searchKeys": [
+        "きんちょうかん",
+        "unnerve"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "static",
+      "nameJa": "せいでんき",
+      "nameEn": "Static",
+      "searchKeys": [
+        "せいでんき",
+        "static"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "cute_charm",
+      "nameJa": "メロメロボディ",
+      "nameEn": "Cute Charm",
+      "searchKeys": [
+        "めろめろぼでぃ",
+        "メロメロボディ",
+        "cute charm"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "magic_bounce",
+      "nameJa": "マジックミラー",
+      "nameEn": "Magic Bounce",
+      "searchKeys": [
+        "まじっくみらー",
+        "マジックミラー",
+        "magic bounce"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "snow_cloak",
+      "nameJa": "ゆきがくれ",
+      "nameEn": "Snow Cloak",
+      "searchKeys": [
+        "ゆきがくれ",
+        "snow cloak"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "competitive",
+      "nameJa": "かちき",
+      "nameEn": "Competitive",
+      "searchKeys": [
+        "かちき",
+        "competitive"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "frisk",
+      "nameJa": "おみとおし",
+      "nameEn": "Frisk",
+      "searchKeys": [
+        "おみとおし",
+        "frisk"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "effect_spore",
+      "nameJa": "ほうし",
+      "nameEn": "Effect Spore",
+      "searchKeys": [
+        "ほうし",
+        "effect spore"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "limber",
+      "nameJa": "じゅうなん",
+      "nameEn": "Limber",
+      "searchKeys": [
+        "じゅうなん",
+        "limber"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "rattled",
+      "nameJa": "びびり",
+      "nameEn": "Rattled",
+      "searchKeys": [
+        "びびり",
+        "rattled"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "battle_armor",
+      "nameJa": "カブトアーマー",
+      "nameEn": "Battle Armor",
+      "searchKeys": [
+        "かぶとあーまー",
+        "カブトアーマー",
+        "battle armor"
+      ],
+      "introducedInChampions": false,
+      "phase": "FINAL_DAMAGE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "相手の攻撃が急所に当たらない"
+    },
+    {
+      "id": "steely_spirit",
+      "nameJa": "はがねのせいしん",
+      "nameEn": "Steely Spirit",
+      "searchKeys": [
+        "はがねのせいしん",
+        "steely spirit"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "rock_head",
+      "nameJa": "いしあたま",
+      "nameEn": "Rock Head",
+      "searchKeys": [
+        "いしあたま",
+        "rock head"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "damp",
+      "nameJa": "しめりけ",
+      "nameEn": "Damp",
+      "searchKeys": [
+        "しめりけ",
+        "damp"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "synchronize",
+      "nameJa": "シンクロ",
+      "nameEn": "Synchronize",
+      "searchKeys": [
+        "しんくろ",
+        "シンクロ",
+        "synchronize"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "trace",
+      "nameJa": "トレース",
+      "nameEn": "Trace",
+      "searchKeys": [
+        "とれーす",
+        "トレース",
+        "trace"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "steadfast",
+      "nameJa": "ふくつのこころ",
+      "nameEn": "Steadfast",
+      "searchKeys": [
+        "ふくつのこころ",
+        "steadfast"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "gluttony",
+      "nameJa": "くいしんぼう",
+      "nameEn": "Gluttony",
+      "searchKeys": [
+        "くいしんぼう",
+        "gluttony"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "innards_out",
+      "nameJa": "とびだすなかみ",
+      "nameEn": "Innards Out",
+      "searchKeys": [
+        "とびだすなかみ",
+        "innards out"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "oblivious",
+      "nameJa": "どんかん",
+      "nameEn": "Oblivious",
+      "searchKeys": [
+        "どんかん",
+        "oblivious"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "own_tempo",
+      "nameJa": "マイペース",
+      "nameEn": "Own Tempo",
+      "searchKeys": [
+        "まいぺーす",
+        "マイペース",
+        "own tempo"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "shell_armor",
+      "nameJa": "シェルアーマー",
+      "nameEn": "Shell Armor",
+      "searchKeys": [
+        "しぇるあーまー",
+        "シェルアーマー",
+        "shell armor"
+      ],
+      "introducedInChampions": false,
+      "phase": "FINAL_DAMAGE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "相手の攻撃が急所に当たらない"
+    },
+    {
+      "id": "quick_draw",
+      "nameJa": "クイックドロウ",
+      "nameEn": "Quick Draw",
+      "searchKeys": [
+        "くいっくどろう",
+        "クイックドロウ",
+        "quick draw"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "curious_medicine",
+      "nameJa": "きみょうなくすり",
+      "nameEn": "Curious Medicine",
+      "searchKeys": [
+        "きみょうなくすり",
+        "curious medicine"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "early_bird",
+      "nameJa": "はやおき",
+      "nameEn": "Early Bird",
+      "searchKeys": [
+        "はやおき",
+        "early bird"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "illuminate",
+      "nameJa": "はっこう",
+      "nameEn": "Illuminate",
+      "searchKeys": [
+        "はっこう",
+        "illuminate"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "natural_cure",
+      "nameJa": "しぜんかいふく",
+      "nameEn": "Natural Cure",
+      "searchKeys": [
+        "しぜんかいふく",
+        "natural cure"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "soundproof",
+      "nameJa": "ぼうおん",
+      "nameEn": "Soundproof",
+      "searchKeys": [
+        "ぼうおん",
+        "soundproof"
+      ],
+      "introducedInChampions": false,
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "音技を無効化する"
+    },
+    {
+      "id": "screen_cleaner",
+      "nameJa": "バリアフリー",
+      "nameEn": "Screen Cleaner",
+      "searchKeys": [
+        "ばりあふりー",
+        "バリアフリー",
+        "screen cleaner"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "ice_body",
+      "nameJa": "アイスボディ",
+      "nameEn": "Ice Body",
+      "searchKeys": [
+        "あいすぼでぃ",
+        "アイスボディ",
+        "ice body"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "hyper_cutter",
+      "nameJa": "かいりきバサミ",
+      "nameEn": "Hyper Cutter",
+      "searchKeys": [
+        "かいりきばさみ",
+        "かいりきバサミ",
+        "hyper cutter"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "moxie",
+      "nameJa": "じしんかじょう",
+      "nameEn": "Moxie",
+      "searchKeys": [
+        "じしんかじょう",
+        "moxie"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "anger_point",
+      "nameJa": "いかりのつぼ",
+      "nameEn": "Anger Point",
+      "searchKeys": [
+        "いかりのつぼ",
+        "anger point"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "cud_chew",
+      "nameJa": "はんすう",
+      "nameEn": "Cud Chew",
+      "searchKeys": [
+        "はんすう",
+        "cud chew"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "imposter",
+      "nameJa": "かわりもの",
+      "nameEn": "Imposter",
+      "searchKeys": [
+        "かわりもの",
+        "imposter"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "hydration",
+      "nameJa": "うるおいボディ",
+      "nameEn": "Hydration",
+      "searchKeys": [
+        "うるおいぼでぃ",
+        "うるおいボディ",
+        "hydration"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "leaf_guard",
+      "nameJa": "リーフガード",
+      "nameEn": "Leaf Guard",
+      "searchKeys": [
+        "りーふがーど",
+        "リーフガード",
+        "leaf guard"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "pressure",
+      "nameJa": "プレッシャー",
+      "nameEn": "Pressure",
+      "searchKeys": [
+        "ぷれっしゃー",
+        "プレッシャー",
+        "pressure"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "immunity",
+      "nameJa": "めんえき",
+      "nameEn": "Immunity",
+      "searchKeys": [
+        "めんえき",
+        "immunity"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "insomnia",
+      "nameJa": "ふみん",
+      "nameEn": "Insomnia",
+      "searchKeys": [
+        "ふみん",
+        "insomnia"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "plus",
+      "nameJa": "プラス",
+      "nameEn": "Plus",
+      "searchKeys": [
+        "ぷらす",
+        "プラス",
+        "plus"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "armor_tail",
+      "nameJa": "テイルアーマー",
+      "nameEn": "Armor Tail",
+      "searchKeys": [
+        "ているあーまー",
+        "テイルアーマー",
+        "armor tail"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "overcoat",
+      "nameJa": "ぼうじん",
+      "nameEn": "Overcoat",
+      "searchKeys": [
+        "ぼうじん",
+        "overcoat"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "poison_heal",
+      "nameJa": "ポイズンヒール",
+      "nameEn": "Poison Heal",
+      "searchKeys": [
+        "ぽいずんひーる",
+        "ポイズンヒール",
+        "poison heal"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "poison_point",
+      "nameJa": "どくのトゲ",
+      "nameEn": "Poison Point",
+      "searchKeys": [
+        "どくのとげ",
+        "どくのトゲ",
+        "poison point"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "pickpocket",
+      "nameJa": "わるいてぐせ",
+      "nameEn": "Pickpocket",
+      "searchKeys": [
+        "わるいてぐせ",
+        "pickpocket"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "weak_armor",
+      "nameJa": "くだけるよろい",
+      "nameEn": "Weak Armor",
+      "searchKeys": [
+        "くだけるよろい",
+        "weak armor"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "speed_boost",
+      "nameJa": "かそく",
+      "nameEn": "Speed Boost",
+      "searchKeys": [
+        "かそく",
+        "speed boost"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "telepathy",
+      "nameJa": "テレパシー",
+      "nameEn": "Telepathy",
+      "searchKeys": [
+        "てれぱしー",
+        "テレパシー",
+        "telepathy"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "stall",
+      "nameJa": "あとだし",
+      "nameEn": "Stall",
+      "searchKeys": [
+        "あとだし",
+        "stall"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "minus",
+      "nameJa": "マイナス",
+      "nameEn": "Minus",
+      "searchKeys": [
+        "まいなす",
+        "マイナス",
+        "minus"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "liquid_ooze",
+      "nameJa": "ヘドロえき",
+      "nameEn": "Liquid Ooze",
+      "searchKeys": [
+        "へどろえき",
+        "ヘドロえき",
+        "liquid ooze"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "sticky_hold",
+      "nameJa": "ねんちゃく",
+      "nameEn": "Sticky Hold",
+      "searchKeys": [
+        "ねんちゃく",
+        "sticky hold"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "magma_armor",
+      "nameJa": "マグマのよろい",
+      "nameEn": "Magma Armor",
+      "searchKeys": [
+        "まぐまのよろい",
+        "マグマのよろい",
+        "magma armor"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "white_smoke",
+      "nameJa": "しろいけむり",
+      "nameEn": "White Smoke",
+      "searchKeys": [
+        "しろいけむり",
+        "white smoke"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "cloud_nine",
+      "nameJa": "ノーてんき",
+      "nameEn": "Cloud Nine",
+      "searchKeys": [
+        "のーてんき",
+        "ノーてんき",
+        "cloud nine"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "toxic_boost",
+      "nameJa": "どくぼうそう",
+      "nameEn": "Toxic Boost",
+      "searchKeys": [
+        "どくぼうそう",
+        "toxic boost"
+      ],
+      "introducedInChampions": false,
+      "phase": "BASE_POWER",
+      "mod4096": 8192,
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "どく状態のとき物理技の威力が2倍になる（Champions調整）"
+    },
+    {
+      "id": "forecast",
+      "nameJa": "てんきや",
+      "nameEn": "Forecast",
+      "searchKeys": [
+        "てんきや",
+        "forecast"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "color_change",
+      "nameJa": "へんしょく",
+      "nameEn": "Color Change",
+      "searchKeys": [
+        "へんしょく",
+        "color change"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "super_luck",
+      "nameJa": "きょううん",
+      "nameEn": "Super Luck",
+      "searchKeys": [
+        "きょううん",
+        "super luck"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "moody",
+      "nameJa": "ムラっけ",
+      "nameEn": "Moody",
+      "searchKeys": [
+        "むらっけ",
+        "ムラっけ",
+        "moody"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "contrary",
+      "nameJa": "あまのじゃく",
+      "nameEn": "Contrary",
+      "searchKeys": [
+        "あまのじゃく",
+        "contrary"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "rivalry",
+      "nameJa": "とうそうしん",
+      "nameEn": "Rivalry",
+      "searchKeys": [
+        "とうそうしん",
+        "rivalry"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "klutz",
+      "nameJa": "ぶきよう",
+      "nameEn": "Klutz",
+      "searchKeys": [
+        "ぶきよう",
+        "klutz"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "anticipation",
+      "nameJa": "きけんよち",
+      "nameEn": "Anticipation",
+      "searchKeys": [
+        "きけんよち",
+        "anticipation"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "dry_skin",
+      "nameJa": "かんそうはだ",
+      "nameEn": "Dry Skin",
+      "searchKeys": [
+        "かんそうはだ",
+        "dry skin"
+      ],
+      "introducedInChampions": false,
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "みず技を無効化し、ほのお技で受けるダメージが1.25倍になる"
+    },
+    {
+      "id": "forewarn",
+      "nameJa": "よちむ",
+      "nameEn": "Forewarn",
+      "searchKeys": [
+        "よちむ",
+        "forewarn"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "healer",
+      "nameJa": "いやしのこころ",
+      "nameEn": "Healer",
+      "searchKeys": [
+        "いやしのこころ",
+        "healer"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "mummy",
+      "nameJa": "ミイラ",
+      "nameEn": "Mummy",
+      "searchKeys": [
+        "みいら",
+        "ミイラ",
+        "mummy"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "wandering_spirit",
+      "nameJa": "さまようたましい",
+      "nameEn": "Wandering Spirit",
+      "searchKeys": [
+        "さまようたましい",
+        "wandering spirit"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "stench",
+      "nameJa": "あくしゅう",
+      "nameEn": "Stench",
+      "searchKeys": [
+        "あくしゅう",
+        "stench"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "aftermath",
+      "nameJa": "ゆうばく",
+      "nameEn": "Aftermath",
+      "searchKeys": [
+        "ゆうばく",
+        "aftermath"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "illusion",
+      "nameJa": "イリュージョン",
+      "nameEn": "Illusion",
+      "searchKeys": [
+        "いりゅーじょん",
+        "イリュージョン",
+        "illusion"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "motor_drive",
+      "nameJa": "でんきエンジン",
+      "nameEn": "Motor Drive",
+      "searchKeys": [
+        "でんきえんじん",
+        "でんきエンジン",
+        "motor drive"
+      ],
+      "introducedInChampions": false,
+      "phase": "TYPE_IMMUNITY",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "でんき技を無効化し素早さが1段階上がる"
+    },
+    {
+      "id": "mimicry",
+      "nameJa": "ぎたい",
+      "nameEn": "Mimicry",
+      "searchKeys": [
+        "ぎたい",
+        "mimicry"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "unseen_fist",
+      "nameJa": "ふかしのこぶし",
+      "nameEn": "Unseen Fist",
+      "searchKeys": [
+        "ふかしのこぶし",
+        "unseen fist"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "bulletproof",
+      "nameJa": "ぼうだん",
+      "nameEn": "Bulletproof",
+      "searchKeys": [
+        "ぼうだん",
+        "bulletproof"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "magician",
+      "nameJa": "マジシャン",
+      "nameEn": "Magician",
+      "searchKeys": [
+        "まじしゃん",
+        "マジシャン",
+        "magician"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "pickup",
+      "nameJa": "ものひろい",
+      "nameEn": "Pickup",
+      "searchKeys": [
+        "ものひろい",
+        "pickup"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "cheek_pouch",
+      "nameJa": "ほおぶくろ",
+      "nameEn": "Cheek Pouch",
+      "searchKeys": [
+        "ほおぶくろ",
+        "cheek pouch"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "gale_wings",
+      "nameJa": "はやてのつばさ",
+      "nameEn": "Gale Wings",
+      "searchKeys": [
+        "はやてのつばさ",
+        "gale wings"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "shield_dust",
+      "nameJa": "りんぷん",
+      "nameEn": "Shield Dust",
+      "searchKeys": [
+        "りんぷん",
+        "shield dust"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "compound_eyes",
+      "nameJa": "ふくがん",
+      "nameEn": "Compound Eyes",
+      "searchKeys": [
+        "ふくがん",
+        "compound eyes"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "flower_veil",
+      "nameJa": "フラワーベール",
+      "nameEn": "Flower Veil",
+      "searchKeys": [
+        "ふらわーべーる",
+        "フラワーベール",
+        "flower veil"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "symbiosis",
+      "nameJa": "きょうせい",
+      "nameEn": "Symbiosis",
+      "searchKeys": [
+        "きょうせい",
+        "symbiosis"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "fairy_aura",
+      "nameJa": "フェアリーオーラ",
+      "nameEn": "Fairy Aura",
+      "searchKeys": [
+        "ふぇありーおーら",
+        "フェアリーオーラ",
+        "fairy aura"
+      ],
+      "introducedInChampions": false,
+      "phase": "BASE_POWER",
+      "mod4096": 5448,
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "全体のフェアリー技の威力が1.33倍になる"
+    },
+    {
+      "id": "grass_pelt",
+      "nameJa": "くさのけがわ",
+      "nameEn": "Grass Pelt",
+      "searchKeys": [
+        "くさのけがわ",
+        "grass pelt"
+      ],
+      "introducedInChampions": false,
+      "phase": "DEF_STAT",
+      "mod4096": 6144,
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "グラスフィールドのとき防御が1.5倍になる"
+    },
+    {
+      "id": "stance_change",
+      "nameJa": "バトルスイッチ",
+      "nameEn": "Stance Change",
+      "searchKeys": [
+        "ばとるすいっち",
+        "バトルスイッチ",
+        "stance change"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "aroma_veil",
+      "nameJa": "アロマベール",
+      "nameEn": "Aroma Veil",
+      "searchKeys": [
+        "あろまべーる",
+        "アロマベール",
+        "aroma veil"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "sweet_veil",
+      "nameJa": "スイートベール",
+      "nameEn": "Sweet Veil",
+      "searchKeys": [
+        "すいーとべーる",
+        "スイートベール",
+        "sweet veil"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "suction_cups",
+      "nameJa": "きゅうばん",
+      "nameEn": "Suction Cups",
+      "searchKeys": [
+        "きゅうばん",
+        "suction cups"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "gooey",
+      "nameJa": "ぬめぬめ",
+      "nameEn": "Gooey",
+      "searchKeys": [
+        "ぬめぬめ",
+        "gooey"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "harvest",
+      "nameJa": "しゅうかく",
+      "nameEn": "Harvest",
+      "searchKeys": [
+        "しゅうかく",
+        "harvest"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "long_reach",
+      "nameJa": "えんかく",
+      "nameEn": "Long Reach",
+      "searchKeys": [
+        "えんかく",
+        "long reach"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "vital_spirit",
+      "nameJa": "やるき",
+      "nameEn": "Vital Spirit",
+      "searchKeys": [
+        "やるき",
+        "vital spirit"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "merciless",
+      "nameJa": "ひとでなし",
+      "nameEn": "Merciless",
+      "searchKeys": [
+        "ひとでなし",
+        "merciless"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "water_bubble",
+      "nameJa": "すいほう",
+      "nameEn": "Water Bubble",
+      "searchKeys": [
+        "すいほう",
+        "water bubble"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "corrosion",
+      "nameJa": "ふしょく",
+      "nameEn": "Corrosion",
+      "searchKeys": [
+        "ふしょく",
+        "corrosion"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "queenly_majesty",
+      "nameJa": "じょおうのいげん",
+      "nameEn": "Queenly Majesty",
+      "searchKeys": [
+        "じょおうのいげん",
+        "queenly majesty"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "receiver",
+      "nameJa": "レシーバー",
+      "nameEn": "Receiver",
+      "searchKeys": [
+        "れしーばー",
+        "レシーバー",
+        "receiver"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "emergency_exit",
+      "nameJa": "ききかいひ",
+      "nameEn": "Emergency Exit",
+      "searchKeys": [
+        "ききかいひ",
+        "emergency exit"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "berserk",
+      "nameJa": "ぎゃくじょう",
+      "nameEn": "Berserk",
+      "searchKeys": [
+        "ぎゃくじょう",
+        "berserk"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "mirror_armor",
+      "nameJa": "ミラーアーマー",
+      "nameEn": "Mirror Armor",
+      "searchKeys": [
+        "みらーあーまー",
+        "ミラーアーマー",
+        "mirror armor"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "run_away",
+      "nameJa": "にげあし",
+      "nameEn": "Run Away",
+      "searchKeys": [
+        "にげあし",
+        "run away"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "stakeout",
+      "nameJa": "はりこみ",
+      "nameEn": "Stakeout",
+      "searchKeys": [
+        "はりこみ",
+        "stakeout"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "ripen",
+      "nameJa": "じゅくせい",
+      "nameEn": "Ripen",
+      "searchKeys": [
+        "じゅくせい",
+        "ripen"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "sand_spit",
+      "nameJa": "すなはき",
+      "nameEn": "Sand Spit",
+      "searchKeys": [
+        "すなはき",
+        "sand spit"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "hunger_switch",
+      "nameJa": "はらぺこスイッチ",
+      "nameEn": "Hunger Switch",
+      "searchKeys": [
+        "はらぺこすいっち",
+        "はらぺこスイッチ",
+        "hunger switch"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "opportunist",
+      "nameJa": "びんじょう",
+      "nameEn": "Opportunist",
+      "searchKeys": [
+        "びんじょう",
+        "opportunist"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "water_veil",
+      "nameJa": "みずのベール",
+      "nameEn": "Water Veil",
+      "searchKeys": [
+        "みずのべーる",
+        "みずのベール",
+        "water veil"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "zero_to_hero",
+      "nameJa": "マイティチェンジ",
+      "nameEn": "Zero to Hero",
+      "searchKeys": [
+        "まいてぃちぇんじ",
+        "マイティチェンジ",
+        "zero to hero"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "seed_sower",
+      "nameJa": "こぼれダネ",
+      "nameEn": "Seed Sower",
+      "searchKeys": [
+        "こぼれだね",
+        "こぼれダネ",
+        "seed sower"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "electromorphosis",
+      "nameJa": "でんきにかえる",
+      "nameEn": "Electromorphosis",
+      "searchKeys": [
+        "でんきにかえる",
+        "electromorphosis"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "costar",
+      "nameJa": "きょうえん",
+      "nameEn": "Costar",
+      "searchKeys": [
+        "きょうえん",
+        "costar"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "toxic_debris",
+      "nameJa": "どくげしょう",
+      "nameEn": "Toxic Debris",
+      "searchKeys": [
+        "どくげしょう",
+        "toxic debris"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "guard_dog",
+      "nameJa": "ばんけん",
+      "nameEn": "Guard Dog",
+      "searchKeys": [
+        "ばんけん",
+        "guard dog"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "hospitality",
+      "nameJa": "おもてなし",
+      "nameEn": "Hospitality",
+      "searchKeys": [
+        "おもてなし",
+        "hospitality"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
+    },
+    {
+      "id": "heatproof",
+      "nameJa": "たいねつ",
+      "nameEn": "Heatproof",
+      "searchKeys": [
+        "たいねつ",
+        "heatproof"
+      ],
+      "introducedInChampions": false,
+      "phase": "BASE_POWER",
+      "mod4096": 2048,
+      "ignoredByMoldBreaker": true,
+      "requiresManualToggle": false,
+      "shortDescJa": "ほのお技で受けるダメージを半減する"
+    },
+    {
+      "id": "supersweet_syrup",
+      "nameJa": "かんろなミツ",
+      "nameEn": "Supersweet Syrup",
+      "searchKeys": [
+        "かんろなみつ",
+        "かんろなミツ",
+        "supersweet syrup"
+      ],
+      "introducedInChampions": false,
+      "phase": "NONE",
+      "ignoredByMoldBreaker": false,
+      "requiresManualToggle": false,
+      "shortDescJa": "対戦特性"
     }
   ]
 }

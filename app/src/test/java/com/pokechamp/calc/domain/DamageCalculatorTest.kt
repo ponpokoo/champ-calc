@@ -22,6 +22,7 @@ import com.pokechamp.calc.domain.model.SideConditions
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatusCondition
+import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.Weather
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -465,5 +466,215 @@ class DamageCalculatorTest {
         val nonStabWater = DamageCalculator.calculate(atk, typelessDef, scald)
         val stabWater = DamageCalculator.calculate(atk.copy(customTypes = listOf(PokemonType.WATER)), typelessDef, scald)
         assertTrue(stabWater.minDamage > nonStabWater.maxDamage)
+    }
+
+    @Test
+    fun environmentImpacts_reportsAppliedAndUnaffectedWeatherAndTerrain() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+        val field = FieldState(
+            weather = Weather.RAIN,
+            terrain = Terrain.GRASSY
+        )
+
+        val eqResult = DamageCalculator.calculate(atk, def, earthquake, field)
+        assertEquals(2, eqResult.environmentImpacts.size)
+        val rainImpact = eqResult.environmentImpacts.first { it.nameJa == "あめ" }
+        val grassyImpact = eqResult.environmentImpacts.first { it.nameJa == "グラスフィールド" }
+        assertFalse(rainImpact.isApplied)
+        assertEquals(null, rainImpact.effectSummaryJa)
+        assertTrue(grassyImpact.isApplied)
+        assertTrue(grassyImpact.effectSummaryJa!!.contains("0.5×"))
+    }
+
+    @Test
+    fun championsAdditionalAbilitiesAndMoves_dragonizeMegaSolFireManeToxicBoostAcrobaticsHardPress() {
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32)) // HP = 192
+
+        // 1. Dragonize (ドラゴンスキン): Normal move -> Dragon + 1.2x power
+        val bodySlam = MoveData(
+            id = "body_slam", nameJa = "のしかかり", nameEn = "Body Slam",
+            type = PokemonType.NORMAL, category = MoveCategory.PHYSICAL, basePower = 85,
+            flags = MoveFlags(isContact = true, hasSecondaryEffect = true)
+        )
+        val feraligatrMega = PokemonSpecies(
+            id = "feraligatr_mega", dexNumber = 160, baseSpeciesId = "feraligatr",
+            nameJa = "メガオーダイル", nameEn = "Mega Feraligatr",
+            types = listOf(PokemonType.WATER, PokemonType.DRAGON),
+            baseStats = BaseStats(85, 160, 125, 89, 93, 78),
+            weightKg = 108.8, abilityIds = listOf(BattleIds.DRAGONIZE)
+        )
+        val dragRes = DamageCalculator.calculate(
+            BattleSide(feraligatrMega, Nature.ADAMANT, StatSpread(atk = 32), abilityId = BattleIds.DRAGONIZE),
+            def,
+            bodySlam
+        )
+        assertEquals(PokemonType.DRAGON, dragRes.effectiveMoveType)
+        assertEquals(102, dragRes.finalMovePower) // pokeRound(85, 4915) = 102
+
+        // 2. Mega Sol (メガソーラー): Weather Ball becomes 100 BP Fire & gets 1.5x sun boost even in clear weather
+        val weatherBall = MoveData(
+            id = "weather_ball", nameJa = "ウェザーボール", nameEn = "Weather Ball",
+            type = PokemonType.NORMAL, category = MoveCategory.SPECIAL, basePower = 50,
+            specialRule = MoveSpecialRule.WEATHER_BALL
+        )
+        val meganiumMega = PokemonSpecies(
+            id = "meganium_mega", dexNumber = 154, baseSpeciesId = "meganium",
+            nameJa = "メガメガニウム", nameEn = "Mega Meganium",
+            types = listOf(PokemonType.GRASS, PokemonType.FAIRY),
+            baseStats = BaseStats(80, 92, 115, 143, 115, 80),
+            weightKg = 201.0, abilityIds = listOf(BattleIds.MEGA_SOL)
+        )
+        val megaSolRes = DamageCalculator.calculate(
+            BattleSide(meganiumMega, Nature.MODEST, StatSpread(spa = 32), abilityId = BattleIds.MEGA_SOL),
+            def,
+            weatherBall,
+            FieldState(weather = Weather.NONE)
+        )
+        assertEquals(PokemonType.FIRE, megaSolRes.effectiveMoveType)
+        assertEquals(100, megaSolRes.finalMovePower)
+
+        // 3. Fire Mane (ほのおのたてがみ): 1.5x offensive stat on Fire moves
+        val flamethrower = MoveData(
+            id = "flamethrower", nameJa = "かえんほうしゃ", nameEn = "Flamethrower",
+            type = PokemonType.FIRE, category = MoveCategory.SPECIAL, basePower = 90
+        )
+        val baseFireAtk = BattleSide(megaHeatran, Nature.MODEST, StatSpread(spa = 32), abilityActive = false)
+        val fireManeAtk = baseFireAtk.copy(abilityId = BattleIds.FIRE_MANE, abilityActive = true)
+        assertTrue(
+            DamageCalculator.calculate(fireManeAtk, def, flamethrower).minDamage >
+                DamageCalculator.calculate(baseFireAtk, def, flamethrower).maxDamage
+        )
+
+        // 4. Toxic Boost (どくぼうそう): 2.0x physical power in Champions when poisoned
+        val slash = MoveData(
+            id = "slash", nameJa = "きりさく", nameEn = "Slash",
+            type = PokemonType.NORMAL, category = MoveCategory.PHYSICAL, basePower = 80
+        )
+        val toxAtk = BattleSide(
+            garchomp, Nature.ADAMANT, StatSpread(atk = 32),
+            abilityId = BattleIds.TOXIC_BOOST, status = StatusCondition.POISON
+        )
+        assertEquals(160, DamageCalculator.calculate(toxAtk, def, slash).finalMovePower)
+
+        // 5. Acrobatics & Hard Press
+        val acrobatics = MoveData(
+            id = "acrobatics", nameJa = "アクロバット", nameEn = "Acrobatics",
+            type = PokemonType.FLYING, category = MoveCategory.PHYSICAL, basePower = 55,
+            specialRule = MoveSpecialRule.ACROBATICS
+        )
+        assertEquals(110, DamageCalculator.calculate(BattleSide(garchomp, itemId = null), def, acrobatics).finalMovePower)
+        assertEquals(55, DamageCalculator.calculate(BattleSide(garchomp, itemId = BattleIds.SITRUS_BERRY), def, acrobatics).finalMovePower)
+
+        val hardPress = MoveData(
+            id = "hard_press", nameJa = "ハードプレス", nameEn = "Hard Press",
+            type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 100,
+            specialRule = MoveSpecialRule.HP_SCALING_TARGET
+        )
+        assertEquals(100, DamageCalculator.calculate(BattleSide(garchomp), def, hardPress, defenderHpInput = DefenderHpInput(100)).finalMovePower)
+        assertEquals(50, DamageCalculator.calculate(BattleSide(garchomp), def, hardPress, defenderHpInput = DefenderHpInput(50)).finalMovePower)
+    }
+
+    @Test
+    fun consolidatedGenericItems_applyTypeBoostResistBerryAndMegaStoneKnockOff() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+
+        // 1. Generic 1.2x type boost item boosts Earthquake
+        val baseEq = DamageCalculator.calculate(atk, def, earthquake)
+        val boostedEq = DamageCalculator.calculate(
+            atk.copy(itemId = BattleIds.GENERIC_TYPE_BOOST_ITEM),
+            def,
+            earthquake
+        )
+        assertTrue("Expected boosted (${boostedEq.minDamage}) > base (${baseEq.maxDamage})", boostedEq.minDamage > baseEq.maxDamage)
+
+        // 2. Generic type-resist berry halves super-effective move (Ice Beam vs Garchomp) and not neutral Ground move
+        val iceAtk = BattleSide(porygon2, Nature.MODEST, StatSpread(spa = 32))
+        val iceBeam = MoveData(
+            id = "ice_beam", nameJa = "れいとうビーム", nameEn = "Ice Beam",
+            type = PokemonType.ICE, category = MoveCategory.SPECIAL, basePower = 90
+        )
+        val garchompDef = BattleSide(garchomp, Nature.SERIOUS, StatSpread(hp = 32))
+        val rawIce = DamageCalculator.calculate(iceAtk, garchompDef, iceBeam)
+        val berryIce = DamageCalculator.calculate(
+            iceAtk,
+            garchompDef.copy(itemId = BattleIds.GENERIC_TYPE_RESIST_BERRY),
+            iceBeam
+        )
+        assertTrue("Expected resist berry to halve super-effective damage", berryIce.maxDamage < rawIce.minDamage)
+
+        val neutralEq = DamageCalculator.calculate(
+            atk,
+            def.copy(itemId = BattleIds.GENERIC_TYPE_RESIST_BERRY),
+            earthquake
+        )
+        assertEquals(baseEq.maxDamage, neutralEq.maxDamage)
+
+        // 3. Compatible Mega Stone blocks Knock Off 1.5x; Incompatible Mega Stone allows Knock Off 1.5x
+        val knockOff = MoveData(
+            id = "knock_off", nameJa = "はたきおとす", nameEn = "Knock Off",
+            type = PokemonType.DARK, category = MoveCategory.PHYSICAL, basePower = 65,
+            specialRule = MoveSpecialRule.KNOCK_OFF
+        )
+        val compatKnock = DamageCalculator.calculate(
+            atk,
+            def.copy(itemId = BattleIds.MEGA_STONE_COMPATIBLE),
+            knockOff
+        )
+        val incompatKnock = DamageCalculator.calculate(
+            atk,
+            def.copy(itemId = BattleIds.MEGA_STONE_INCOMPATIBLE),
+            knockOff
+        )
+        assertTrue(
+            "Expected incompatible Mega Stone Knock Off (${incompatKnock.minDamage}) > compatible (${compatKnock.maxDamage})",
+            incompatKnock.minDamage > compatKnock.maxDamage
+        )
+    }
+
+    @Test
+    fun gravityBoostsGravAppleAndGroundedOverrideEnablesGroundHits() {
+        val gravApple = MoveData(
+            id = "grav_apple", nameJa = "Ｇのちから", nameEn = "Grav Apple",
+            type = PokemonType.GRASS, category = MoveCategory.PHYSICAL, basePower = 80
+        )
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+
+        // 1. Grav Apple 1.5x power boost under Gravity (80 -> 120)
+        val normalGrav = DamageCalculator.calculate(atk, def, gravApple, FieldState(gravity = false))
+        val activeGrav = DamageCalculator.calculate(atk, def, gravApple, FieldState(gravity = true))
+        assertEquals(80, normalGrav.finalMovePower)
+        assertEquals(120, activeGrav.finalMovePower)
+        assertTrue(activeGrav.minDamage > normalGrav.maxDamage)
+
+        // 2. Grounded override allows Ground moves to hit Flying-type defender for 1.0x
+        val flyingMon = PokemonSpecies(
+            id = "zapdos_test", dexNumber = 145, baseSpeciesId = "zapdos_test",
+            nameJa = "サンダー", nameEn = "Zapdos",
+            types = listOf(PokemonType.ELECTRIC, PokemonType.FLYING),
+            baseStats = BaseStats(90, 90, 85, 125, 90, 100),
+            weightKg = 52.6,
+            abilityIds = emptyList()
+        )
+        val flyingDef = BattleSide(flyingMon, Nature.SERIOUS, StatSpread(hp = 32))
+        val immuneEq = DamageCalculator.calculate(atk, flyingDef, earthquake)
+        assertEquals(0, immuneEq.typeEffectivenessQuarter)
+        assertEquals(0, immuneEq.maxDamage)
+
+        val groundedEq = DamageCalculator.calculate(
+            atk,
+            flyingDef.copy(isGroundedOverride = true),
+            earthquake
+        )
+        // Electric/Flying with Flying grounded -> Ground hits Electric for 2.0x (quarter = 8)
+        assertEquals(8, groundedEq.typeEffectivenessQuarter)
+        assertTrue(groundedEq.minDamage > 0)
+
+        // Gravity also grounds Flying-type defender
+        val gravityEq = DamageCalculator.calculate(atk, flyingDef, earthquake, FieldState(gravity = true))
+        assertEquals(8, gravityEq.typeEffectivenessQuarter)
+        assertEquals(groundedEq.maxDamage, gravityEq.maxDamage)
     }
 }

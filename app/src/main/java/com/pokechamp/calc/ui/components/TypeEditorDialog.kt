@@ -274,16 +274,21 @@ private fun TypeOptionChip(
         contentColor = fgColor,
         border = BorderStroke(if (selected) 1.5.dp else 0.8.dp, borderColor),
         modifier = Modifier
+            .heightIn(min = 42.dp)
             .clip(shape)
             .clickable(enabled = enabled, onClick = onClick)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }

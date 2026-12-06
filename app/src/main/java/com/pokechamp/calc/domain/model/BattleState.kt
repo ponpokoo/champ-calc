@@ -25,10 +25,10 @@ enum class Weather(val labelJa: String) {
 
 enum class Terrain(val labelJa: String) {
     NONE("なし"),
-    ELECTRIC("エレキ"),
-    GRASSY("グラス"),
-    PSYCHIC("サイコ"),
-    MISTY("ミスト")
+    ELECTRIC("エレキフィールド"),
+    GRASSY("グラスフィールド"),
+    PSYCHIC("サイコフィールド"),
+    MISTY("ミストフィールド")
 }
 
 data class SideConditions(

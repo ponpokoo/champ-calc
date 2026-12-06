@@ -169,7 +169,7 @@ fun CalcHistoryScreen(
                     )
                     Text("保存済みの計算結果がありません", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "計算結果カードや加算タイムラインの保存ボタンから記録すると、ここに一覧表示され共有・ピン留めできます。",
+                        text = "計算結果や加算タイムラインの保存ボタンから履歴に追加できます。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

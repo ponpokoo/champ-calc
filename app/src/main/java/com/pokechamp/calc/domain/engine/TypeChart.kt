@@ -193,6 +193,7 @@ object TypeChart {
         val defenderGrounded = isGrounded(defender, field, moldBreaker)
         val groundBypassFlying = (moveType == PokemonType.GROUND) &&
             (field.gravity ||
+                defender.isGroundedOverride == true ||
                 (defender.itemActive && defender.itemId == BattleIds.IRON_BALL) ||
                 move.id == "thousand_arrows")
 

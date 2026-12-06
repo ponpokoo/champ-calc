@@ -37,7 +37,7 @@ class PartyViewModel(
             catalogFlow.value = catalog
             _uiState.update {
                 it.copy(
-                    allSpecies = catalog.pokemonList,
+                    allSpecies = catalog.pokemonList.filter { sp -> sp.legalInCurrentReg }.ifEmpty { catalog.pokemonList },
                     allMoves = catalog.movesList,
                     allAbilities = catalog.abilitiesList,
                     allItems = catalog.itemsList

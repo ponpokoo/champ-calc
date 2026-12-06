@@ -40,10 +40,12 @@ class MasterDataRepositoryTest {
         assertTrue(snapshot.regulation.supportsMegaEvolution)
         assertFalse(snapshot.regulation.supportsTerastallization)
 
-        assertTrue(snapshot.pokemonList.size >= 80, "Expected >=80 pokemon, got ${snapshot.pokemonList.size}")
-        assertTrue(snapshot.movesList.size >= 120, "Expected >=120 moves, got ${snapshot.movesList.size}")
-        assertTrue(snapshot.abilitiesList.size >= 80, "Expected >=80 abilities, got ${snapshot.abilitiesList.size}")
-        assertTrue(snapshot.itemsList.size >= 70, "Expected >=70 items, got ${snapshot.itemsList.size}")
+        val legalSpecies = snapshot.pokemonList.filter { it.legalInCurrentReg }
+        assertEquals(381, legalSpecies.size)
+        assertEquals(381, legalSpecies.map { it.id }.toSet().size)
+        assertTrue(snapshot.movesList.size >= 500, "Expected >=500 moves, got ${snapshot.movesList.size}")
+        assertTrue(snapshot.abilitiesList.size >= 220, "Expected >=220 abilities, got ${snapshot.abilitiesList.size}")
+        assertTrue(snapshot.itemsList.size >= 175, "Expected >=175 items, got ${snapshot.itemsList.size}")
     }
 
     @Test
@@ -74,6 +76,20 @@ class MasterDataRepositoryTest {
                 assertFalse(
                     moveId in species.removedMoveIds,
                     "Removed move '$moveId' leaked into signatureMoveIds on ${species.id}"
+                )
+            }
+            assertTrue(
+                species.learnableMoveIds.isNotEmpty(),
+                "Expected non-empty learnableMoveIds on ${species.id}"
+            )
+            for (moveId in species.learnableMoveIds) {
+                assertNotNull(
+                    snapshot.getMove(moveId),
+                    "Missing learnable move '$moveId' on ${species.id}"
+                )
+                assertFalse(
+                    moveId in species.removedMoveIds,
+                    "Removed move '$moveId' leaked into learnableMoveIds on ${species.id}"
                 )
             }
             for (preset in species.spPresets) {
@@ -191,6 +207,66 @@ class MasterDataRepositoryTest {
         val heatran = snapshot.getPokemon("heatran_mega")!!
         val prioritizedMoves = snapshot.searchMoves("", priorityMoveIds = heatran.signatureMoveIds)
         assertEquals(heatran.signatureMoveIds.first(), prioritizedMoves.first().id)
+
+    }
+
+    @Test
+    fun `move picker prioritizes learnable moves and supports combined filters`() {
+        val garchomp = snapshot.getPokemon("garchomp")!!
+        assertTrue(garchomp.canLearnMove("earthquake"))
+        assertFalse(garchomp.canLearnMove("water_spout"))
+        val garchompMoves = snapshot.searchMoves(
+            query = "",
+            species = garchomp,
+            format = BattleFormat.SINGLES,
+            prioritizeDamaging = true
+        )
+        assertEquals("earthquake", garchompMoves.first().id)
+        val lastLearnableIdx = garchompMoves.indexOfLast { garchomp.canLearnMove(it.id) }
+        val firstUnlearnableIdx = garchompMoves.indexOfFirst { !garchomp.canLearnMove(it.id) }
+        assertTrue(lastLearnableIdx < firstUnlearnableIdx, "All learnable moves must precede unlearnable moves")
+
+        val onlyLearnable = snapshot.searchMoves(
+            query = "じしん",
+            species = garchomp,
+            format = BattleFormat.SINGLES,
+            typeFilter = PokemonType.GROUND,
+            learnableOnly = true
+        )
+        assertEquals(listOf("earthquake"), onlyLearnable.map { it.id })
+        assertEquals("water_spout", snapshot.searchMoves("しおふき", species = garchomp).first().id)
+        assertTrue(snapshot.searchMoves("しおふき", species = garchomp, learnableOnly = true).isEmpty())
+    }
+
+    @Test
+    fun `uses M-D learnsets for Incineroar and Ditto`() {
+        val incineroar = snapshot.getPokemon("incineroar")!!
+        assertFalse(incineroar.canLearnMove("knock_off"))
+        assertFalse(incineroar.canLearnMove("u_turn"))
+        assertTrue(incineroar.canLearnMove("parting_shot"))
+        assertTrue(incineroar.canLearnMove("flare_blitz"))
+        assertTrue(incineroar.canLearnMove("fake_out"))
+        assertEquals(listOf("transform"), snapshot.getPokemon("ditto")!!.learnableMoveIds)
+    }
+
+    @Test
+    fun `keeps the correct abilities and learnsets for alternate forms`() {
+        assertEquals(listOf("intimidate", "hustle", "guts"), snapshot.getPokemon("squawkabilly")!!.abilityIds)
+        assertEquals(
+            listOf("intimidate", "hustle", "sheer_force"),
+            snapshot.getPokemon("squawkabilly_yellow")!!.abilityIds
+        )
+        val femaleMega = snapshot.resolveMegaForm("meowstic_f", "meowsticite")!!
+        assertEquals("meowstic_f_mega", femaleMega.id)
+        assertEquals(snapshot.getPokemon("meowstic_f")!!.learnableMoveIdSet, femaleMega.learnableMoveIdSet)
+        assertFalse(femaleMega.canLearnMove("misty_terrain"))
+        assertTrue(snapshot.resolveMegaForm("meowstic", "meowsticite")!!.canLearnMove("misty_terrain"))
+
+        for (formId in listOf("tatsugiri", "tatsugiri_droopy", "tatsugiri_stretchy")) {
+            val mega = snapshot.resolveMegaForm(formId, "tatsugirinite")!!
+            assertEquals(formId, mega.baseSpeciesId)
+            assertEquals(snapshot.getPokemon(formId)!!.learnableMoveIdSet, mega.learnableMoveIdSet)
+        }
     }
 
     @Test

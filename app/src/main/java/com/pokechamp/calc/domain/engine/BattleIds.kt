@@ -7,16 +7,21 @@ import com.pokechamp.calc.domain.model.PokemonType
  * Includes aliases for new Champions Regulation M-A..M-D abilities to stay resilient across data updates.
  */
 object BattleIds {
-    // Champions new abilities (Reg M-B / M-C / M-D)
+    // Champions new abilities (Reg M-A / M-B / M-C / M-D)
     const val AURA_GUARD = "aura_guard"             // はどうのぼうご (Mega Lucario Z)
     const val SPECIAL_ORDER = "special_order"       // とくじょう (Mega Tatsugiri)
     const val PIERCING_DRILL = "piercing_drill"     // かんつうドリル (Mega Excadrill)
+    const val DRAGONIZE = "dragonize"               // ドラゴンスキン (Mega Feraligatr)
+    const val MEGA_SOL = "mega_sol"                 // メガソーラー (Mega Meganium)
+    const val FIRE_MANE = "fire_mane"               // ほのおのたてがみ (Mega Pyroar)
+    const val SPICY_SPRAY = "spicy_spray"           // とびだすハバネロ (Mega Scovillain)
     const val EEL_CLIMB = "eel_climb"               // うなぎのぼり (Mega Eelektross)
     const val EEL_ASCENSION = "eel_ascension"       // alias
     private val LEVITATE_ALIASES = setOf(
         "levitate",
         "eel_climb",
         "eel_ascension",
+        "eelevate",
         "unagi_nobori",
         "rising_eel",
         "soaring_eel",
@@ -161,6 +166,12 @@ object BattleIds {
     const val LIGHT_BALL = "light_ball"
     const val THICK_CLUB = "thick_club"
 
+    // Consolidated generic picker item IDs
+    const val GENERIC_TYPE_BOOST_ITEM = "type_boost_item"
+    const val GENERIC_TYPE_RESIST_BERRY = "type_resist_berry"
+    const val MEGA_STONE_COMPATIBLE = "mega_stone_compatible"
+    const val MEGA_STONE_INCOMPATIBLE = "mega_stone_incompatible"
+
     // Type-boosting items (1.2x = 4915)
     private val TYPE_BOOST_ITEMS: Map<String, PokemonType> = mapOf(
         "silk_scarf" to PokemonType.NORMAL,
@@ -235,11 +246,12 @@ object BattleIds {
         if (itemId == null) null else RESIST_BERRIES[itemId]
 
     /**
-     * Checks whether an item ID represents a Mega Stone (non-removable by Knock Off).
+     * Checks whether an item ID represents a compatible Mega Stone (non-removable by Knock Off).
      */
     fun isMegaStone(itemId: String?): Boolean {
         if (itemId.isNullOrBlank()) return false
-        if (itemId == EVIOLITE) return false
+        if (itemId == EVIOLITE || itemId == MEGA_STONE_INCOMPATIBLE) return false
+        if (itemId == MEGA_STONE_COMPATIBLE) return true
         return itemId.endsWith("ite") ||
             itemId.endsWith("ite_x") ||
             itemId.endsWith("ite_y") ||

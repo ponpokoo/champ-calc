@@ -1,7 +1,7 @@
 package com.pokechamp.calc.domain.model
 
 enum class KoVerdict(val labelJa: String) {
-    GUARANTEED_KO("確定撃破"),
+    GUARANTEED_KO("確定"),
     RANDOM_KO("乱数撃破"),
     GUARANTEED_SURVIVE("確定耐え")
 }
@@ -10,6 +10,18 @@ data class SpeedCalculationDetail(
     val attackerEffectiveSpeed: Int,
     val defenderEffectiveSpeed: Int,
     val computedBasePower: Int
+)
+
+enum class EnvironmentKind {
+    WEATHER,
+    TERRAIN
+}
+
+data class EnvironmentImpact(
+    val kind: EnvironmentKind,
+    val nameJa: String,
+    val isApplied: Boolean,
+    val effectSummaryJa: String? = null
 )
 
 data class CalculationTraceLine(
@@ -43,7 +55,8 @@ data class DamageResult(
     val hasHpBoundaryDivergence: Boolean,
     val koSummaryJa: String,
     val speedDetail: SpeedCalculationDetail? = null,
-    val traceLines: List<CalculationTraceLine> = emptyList()
+    val traceLines: List<CalculationTraceLine> = emptyList(),
+    val environmentImpacts: List<EnvironmentImpact> = emptyList()
 ) {
     val typeEffectivenessMultiplier: Double get() = typeEffectivenessQuarter / 4.0
 
@@ -81,7 +94,8 @@ data class DamageResult(
             hasHpBoundaryDivergence == other.hasHpBoundaryDivergence &&
             koSummaryJa == other.koSummaryJa &&
             speedDetail == other.speedDetail &&
-            traceLines == other.traceLines
+            traceLines == other.traceLines &&
+            environmentImpacts == other.environmentImpacts
     }
 
     override fun hashCode(): Int {
@@ -117,6 +131,10 @@ enum class FixedEventType(
     POISON("どく", false),
     SALT_CURE("しおづけ", false),
     LIFE_ORB_RECOIL("いのちのたま反動", false),
+    FRACTION_1_16("定数 1/16", false),
+    FRACTION_1_8("定数 1/8", false),
+    FRACTION_1_6("定数 1/6", false),
+    FRACTION_1_4("定数 1/4", false),
     CUSTOM_PERCENT("カスタム%", false),
     CUSTOM_FLAT("カスタム固定値", false)
 }

@@ -48,19 +48,23 @@ object CalcShareFormatter {
         move: MoveData,
         field: FieldState,
         allAbilities: List<AbilityData>,
-        allItems: List<ItemData>
+        allItems: List<ItemData>,
+        includeSideEquipment: Boolean = true
     ): List<String> = buildList {
         if (field.weather != Weather.NONE) add(field.weather.labelJa)
-        if (field.terrain != Terrain.NONE) add("${field.terrain.labelJa}F")
-        if (field.defenderSide.reflect) add("リフレク")
-        if (field.defenderSide.lightScreen) add("光の壁")
-        if (field.defenderSide.auroraVeil) add("ベール")
+        if (field.terrain != Terrain.NONE) add(field.terrain.labelJa)
+        if (field.gravity) add("じゅうりょく")
+        if (attacker.isGroundedOverride == true) add("攻撃側接地")
+        if (defender.isGroundedOverride == true) add("防御側接地")
+        if (field.defenderSide.reflect) add("リフレクター")
+        if (field.defenderSide.lightScreen) add("ひかりのかべ")
+        if (field.defenderSide.auroraVeil) add("オーロラベール")
         if (field.attackerSide.helpingHand) add("てだすけ")
-        if (field.defenderSide.friendGuard) add("フレガ")
+        if (field.defenderSide.friendGuard) add("フレンドガード")
         if (field.attackerSide.battery) add("バッテリー")
-        if (field.attackerSide.powerSpot) add("パワスポ")
+        if (field.attackerSide.powerSpot) add("パワースポット")
         if (field.isCriticalHit) add("急所")
-        if (attacker.status == StatusCondition.BURN) add("攻やけど")
+        if (attacker.status == StatusCondition.BURN) add("攻撃側やけど")
         if (field.format == BattleFormat.DOUBLES && move.isSpread) {
             add(if (field.isSingleTargetOverride) "単体当て" else "範囲0.75x")
         }
@@ -77,27 +81,35 @@ object CalcShareFormatter {
             else -> StatType.DEF
         }
         val atkStage = attacker.stages[atkStat]
-        if (atkStage != 0) add("攻${atkStat.shortLabel}${formatStage(atkStage)}")
+        if (atkStage != 0) add("攻撃${atkStat.shortLabel}${formatStage(atkStage)}")
         val defStage = defender.stages[defStat]
-        if (defStage != 0) add("防${defStat.shortLabel}${formatStage(defStage)}")
+        if (defStage != 0) add("防御${defStat.shortLabel}${formatStage(defStage)}")
 
-        if (attacker.itemActive && !attacker.itemId.isNullOrBlank()) {
-            allItems.firstOrNull { it.id == attacker.itemId }?.let { add("攻:${it.nameJa}") }
+        if (attacker.isAbilityBoosted && !attacker.abilityId.isNullOrBlank()) {
+            allAbilities.firstOrNull { it.id == attacker.abilityId }?.let { add("${it.nameJa}発動") }
         }
-        if (defender.itemActive && !defender.itemId.isNullOrBlank()) {
-            allItems.firstOrNull { it.id == defender.itemId }?.let { add("防:${it.nameJa}") }
+        if (defender.isAbilityBoosted && !defender.abilityId.isNullOrBlank()) {
+            allAbilities.firstOrNull { it.id == defender.abilityId }?.let { add("防御:${it.nameJa}発動") }
         }
-        if (attacker.abilityActive && !attacker.abilityId.isNullOrBlank()) {
-            allAbilities.firstOrNull { it.id == attacker.abilityId }?.let { add("攻特:${it.nameJa}") }
-        }
-        if (defender.abilityActive && !defender.abilityId.isNullOrBlank()) {
-            allAbilities.firstOrNull { it.id == defender.abilityId }?.let { add("防特:${it.nameJa}") }
+        if (includeSideEquipment) {
+            if (attacker.itemActive && !attacker.itemId.isNullOrBlank()) {
+                allItems.firstOrNull { it.id == attacker.itemId }?.let { add("攻撃:${it.nameJa}") }
+            }
+            if (defender.itemActive && !defender.itemId.isNullOrBlank()) {
+                allItems.firstOrNull { it.id == defender.itemId }?.let { add("防御:${it.nameJa}") }
+            }
+            if (attacker.abilityActive && !attacker.abilityId.isNullOrBlank()) {
+                allAbilities.firstOrNull { it.id == attacker.abilityId }?.let { add("攻撃特性:${it.nameJa}") }
+            }
+            if (defender.abilityActive && !defender.abilityId.isNullOrBlank()) {
+                allAbilities.firstOrNull { it.id == defender.abilityId }?.let { add("防御特性:${it.nameJa}") }
+            }
         }
         if (attacker.customTypes != null) {
-            add("攻タイプ:${formatEffectiveTypesJa(attacker.effectiveTypes)}")
+            add("攻撃タイプ:${formatEffectiveTypesJa(attacker.effectiveTypes)}")
         }
         if (defender.customTypes != null) {
-            add("防タイプ:${formatEffectiveTypesJa(defender.effectiveTypes)}")
+            add("防御タイプ:${formatEffectiveTypesJa(defender.effectiveTypes)}")
         }
     }
 
@@ -188,7 +200,7 @@ object CalcShareFormatter {
             "${idx + 1}.$label"
         }.joinToString(" → ")
         val koLabel = when (result.finalKoVerdict) {
-            KoVerdict.GUARANTEED_KO -> "確定撃破 (100%)"
+            KoVerdict.GUARANTEED_KO -> "確定 (100%)"
             KoVerdict.RANDOM_KO -> String.format(Locale.JAPAN, "累計撃破率 %.1f%%", result.finalKoProbability * 100.0)
             KoVerdict.GUARANTEED_SURVIVE -> "確定耐え (残HP ${result.remainingHpMin}〜${result.remainingHpMax}/${result.defenderMaxHp})"
         }
@@ -221,7 +233,7 @@ object CalcShareFormatter {
         val maxDmg = (startHp - result.remainingHpMin).coerceAtLeast(0)
         val maxHpD = result.defenderMaxHp.coerceAtLeast(1).toDouble()
         val koSummary = when (result.finalKoVerdict) {
-            KoVerdict.GUARANTEED_KO -> "確定撃破"
+            KoVerdict.GUARANTEED_KO -> "確定"
             KoVerdict.RANDOM_KO -> String.format(Locale.JAPAN, "撃破 %.1f%%", result.finalKoProbability * 100.0)
             KoVerdict.GUARANTEED_SURVIVE -> "残${result.remainingPctMin}〜${result.remainingPctMax}%"
         }

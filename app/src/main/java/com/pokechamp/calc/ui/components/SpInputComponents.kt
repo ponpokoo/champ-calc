@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -477,7 +480,7 @@ fun StatAndSpStepperRow(
                         }
                     ),
                     textStyle = ExpressiveTextStyles.statNumeric.copy(
-                        color = accentColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Black,
                         textAlign = TextAlign.Center
                     ),
@@ -692,7 +695,8 @@ fun NatureAndStageRow(
             }
         }
 
-        // Right: ランク ±0 [▼][▲]
+        // Right: ランク ±0 ▾ (dropdown direct picker) + [▼][▲]
+        var stageMenuExpanded by remember { mutableStateOf(false) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -705,45 +709,89 @@ fun NatureAndStageRow(
                 maxLines = 1,
                 softWrap = false
             )
-            Surface(
-                shape = CircleShape,
-                color = when {
+            Box {
+                val stageText = when {
+                    stage > 0 -> "+$stage"
+                    stage < 0 -> "$stage"
+                    else -> "±0"
+                }
+                val pillBg = when {
                     stage > 0 -> MaterialTheme.colorScheme.tertiaryContainer
                     stage < 0 -> MaterialTheme.colorScheme.errorContainer
                     else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                },
-                modifier = Modifier
-                    .height(38.dp)
-                    .widthIn(min = 42.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        focusManager.clearFocus()
-                        if (stage != 0) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onStageChange(0)
+                }
+                val pillFg = when {
+                    stage > 0 -> MaterialTheme.colorScheme.onTertiaryContainer
+                    stage < 0 -> MaterialTheme.colorScheme.onErrorContainer
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = pillBg,
+                    contentColor = pillFg,
+                    modifier = Modifier
+                        .height(40.dp)
+                        .widthIn(min = 58.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            focusManager.clearFocus()
+                            stageMenuExpanded = true
                         }
-                    }
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = when {
-                            stage > 0 -> "+$stage"
-                            stage < 0 -> "$stage"
+                    Box(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$stageText ▾",
+                            style = ExpressiveTextStyles.statNumeric,
+                            fontWeight = FontWeight.Black,
+                            color = pillFg,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = stageMenuExpanded,
+                    onDismissRequest = { stageMenuExpanded = false },
+                    modifier = Modifier
+                        .width(88.dp)
+                        .heightIn(max = 300.dp)
+                ) {
+                    (6 downTo -6).forEach { value ->
+                        val label = when {
+                            value > 0 -> "+$value"
+                            value < 0 -> "$value"
                             else -> "±0"
-                        },
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Black,
-                        color = when {
-                            stage > 0 -> MaterialTheme.colorScheme.onTertiaryContainer
-                            stage < 0 -> MaterialTheme.colorScheme.onErrorContainer
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                        }
+                        val selected = value == stage
+                        DropdownMenuItem(
+                            modifier = Modifier.height(38.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            text = {
+                                Text(
+                                    text = if (selected) "✓ $label" else label,
+                                    style = ExpressiveTextStyles.statNumeric,
+                                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+                                    color = when {
+                                        value > 0 -> MaterialTheme.colorScheme.tertiary
+                                        value < 0 -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    },
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            },
+                            onClick = {
+                                stageMenuExpanded = false
+                                if (value != stage) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onStageChange(value)
+                                }
+                            }
+                        )
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

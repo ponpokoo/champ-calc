@@ -58,6 +58,9 @@ data class PokemonSpecies(
     val metaRankSingle: Int? = null,
     val metaRankDouble: Int? = null,
     val signatureMoveIds: List<String> = emptyList(),
+    val learnableMoveIds: List<String> = emptyList(),
+    val moveUsageSingle: Map<String, Double> = emptyMap(),
+    val moveUsageDouble: Map<String, Double> = emptyMap(),
     val removedMoveIds: List<String> = emptyList(),
     val spPresets: List<SpPreset> = emptyList(),
     val searchKeys: List<String> = emptyList()
@@ -71,6 +74,16 @@ data class PokemonSpecies(
     val primaryType: PokemonType get() = types[0]
     val secondaryType: PokemonType? get() = types.getOrNull(1)
     val isMega: Boolean get() = formType == FormType.MEGA || formType == FormType.MEGA_Z
+
+    val learnableMoveIdSet: Set<String> = learnableMoveIds.toSet()
+
+    fun canLearnMove(moveId: String): Boolean =
+        learnableMoveIdSet.isEmpty() || moveId in learnableMoveIdSet
+
+    fun moveUsageFor(format: BattleFormat): Map<String, Double> = when (format) {
+        BattleFormat.SINGLES -> moveUsageSingle.ifEmpty { moveUsageDouble }
+        BattleFormat.DOUBLES -> moveUsageDouble.ifEmpty { moveUsageSingle }
+    }
 }
 
 enum class MoveCategory(val labelJa: String) {
@@ -109,11 +122,13 @@ enum class MoveSpecialRule {
     ALWAYS_CRIT,
     IGNORE_DEF_STAGES,
     HP_SCALING_USER,
+    HP_SCALING_TARGET,
     STORED_POWER,
     GROUND_HALF_IN_GF,
     WEATHER_BALL,
     TERRAIN_PULSE,
-    RISING_VOLTAGE
+    RISING_VOLTAGE,
+    ACROBATICS
 }
 
 data class MoveFlags(

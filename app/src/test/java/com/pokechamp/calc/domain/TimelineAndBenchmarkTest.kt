@@ -361,4 +361,14 @@ class TimelineAndBenchmarkTest {
         val typelessScan = BenchmarkScanner.scan(atk, typelessDnite, iceBeam)
         assertTrue(typelessScan.lines[0].maxDamage < normalScan.lines[0].minDamage)
     }
+
+    @Test
+    fun fractionFixedDamageEvents_computeFloorFractionWithMinimumOne() {
+        val defender = BattleSide(dragonite, Nature.SERIOUS, StatSpread(hp = 32)) // HP 198
+        assertEquals(12, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f16", true, eventType = FixedEventType.FRACTION_1_16), defender, 198))
+        assertEquals(24, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f8", true, eventType = FixedEventType.FRACTION_1_8), defender, 198))
+        assertEquals(33, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f6", true, eventType = FixedEventType.FRACTION_1_6), defender, 198))
+        assertEquals(49, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f4", true, eventType = FixedEventType.FRACTION_1_4), defender, 198))
+        assertEquals(1, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f16_min", true, eventType = FixedEventType.FRACTION_1_16), defender, 1))
+    }
 }

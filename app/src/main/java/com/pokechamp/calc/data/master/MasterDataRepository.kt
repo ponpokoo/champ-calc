@@ -53,16 +53,7 @@ data class MasterDataSnapshot(
         )
     }
 
-    private val normalizedMoveIndex: List<IndexedEntry<MoveData>> = movesList.map { move ->
-        IndexedEntry(
-            item = move,
-            primaryName = KanaSearchNormalizer.normalize(move.nameJa),
-            keys = buildList {
-                add(KanaSearchNormalizer.normalize(move.nameEn))
-                move.searchKeys.forEach { add(KanaSearchNormalizer.normalize(it)) }
-            }.distinct()
-        )
-    }
+    private val moveSearchIndex = MoveSearchIndex(movesList)
 
     private val normalizedAbilityIndex: List<IndexedEntry<AbilityData>> = abilitiesList.map { ability ->
         IndexedEntry(
@@ -130,25 +121,14 @@ data class MasterDataSnapshot(
     fun searchMoves(
         query: String,
         priorityMoveIds: List<String> = emptyList(),
-        typeFilter: PokemonType? = null
-    ): List<MoveData> {
-        val tokens = KanaSearchNormalizer.tokenize(query)
-        val priorityOrder = priorityMoveIds.withIndex().associate { (i, id) -> id to i }
-        val matched = ArrayList<Pair<Int, MoveData>>()
-        for (entry in normalizedMoveIndex) {
-            val move = entry.item
-            if (typeFilter != null && move.type != typeFilter) continue
-            val score = KanaSearchNormalizer.matchScore(tokens, entry.primaryName, entry.keys) ?: continue
-            matched.add(score to move)
-        }
-        matched.sortWith(
-            compareBy<Pair<Int, MoveData>> { if (tokens.isEmpty()) (priorityOrder[it.second.id] ?: Int.MAX_VALUE) else it.first }
-                .thenBy { priorityOrder[it.second.id] ?: Int.MAX_VALUE }
-                .thenByDescending { it.second.basePower }
-                .thenBy { it.second.nameJa }
-        )
-        return matched.map { it.second }
-    }
+        typeFilter: PokemonType? = null,
+        species: PokemonSpecies? = null,
+        format: BattleFormat = BattleFormat.SINGLES,
+        learnableOnly: Boolean = false,
+        prioritizeDamaging: Boolean = false
+    ): List<MoveData> = moveSearchIndex.search(
+        query, priorityMoveIds, typeFilter, species, format, learnableOnly, prioritizeDamaging
+    )
 
     fun searchAbilities(
         query: String,
@@ -268,11 +248,12 @@ class MasterDataRepository(
 
         val pokemonList = baseCatalog.pokemon.map { base ->
             val overlay = overlayByPokemonId[base.id]
-            mapPokemon(base, overlay)
+            val baseSpeciesOverlay = overlayByPokemonId[base.baseSpeciesId]
+            mapPokemon(base, overlay, baseSpeciesOverlay)
         }
         val movesList = moveCatalog.moves.map(::mapMove)
         val abilitiesList = abilityCatalog.abilities.map(::mapAbility)
-        val itemsList = itemCatalog.items.map(::mapItem)
+        val itemsList = itemCatalog.items.map(::mapItem) + consolidatedGenericItems()
 
         return MasterDataSnapshot(
             regulation = regulation,
@@ -289,13 +270,24 @@ class MasterDataRepository(
 
     private fun mapPokemon(
         base: PokemonBaseEntryDto,
-        overlay: ChampionsPokemonOverlayDto?
+        overlay: ChampionsPokemonOverlayDto?,
+        baseSpeciesOverlay: ChampionsPokemonOverlayDto?
     ): PokemonSpecies {
         val effectiveStatsDto = overlay?.statOverrides ?: base.baseStats
         val effectiveTypeNames = overlay?.typeOverrides ?: base.types
         val effectiveAbilities = overlay?.abilityOverrides ?: base.abilities
-        val removedMoves = overlay?.removedMoves?.toSet().orEmpty()
-        val effectiveSignatureMoves = overlay?.signatureMoves?.filterNot { it in removedMoves }.orEmpty()
+        val learnsetOverlay = overlay?.takeIf { it.learnableMoves.isNotEmpty() } ?: baseSpeciesOverlay
+        val removedMoves = (learnsetOverlay?.removedMoves.orEmpty() + overlay?.removedMoves.orEmpty()).toSet()
+        val effectiveLearnableMoves = learnsetOverlay?.learnableMoves.orEmpty().filterNot { it in removedMoves }
+        val effectiveSignatureMoves = overlay?.signatureMoves.orEmpty().filter { moveId ->
+            moveId !in removedMoves && (effectiveLearnableMoves.isEmpty() || moveId in effectiveLearnableMoves)
+        }
+        val effectiveUsageSingle = (overlay?.moveUsageSingle?.takeIf { it.isNotEmpty() }
+            ?: baseSpeciesOverlay?.moveUsageSingle.orEmpty())
+            .filterKeys { it !in removedMoves }
+        val effectiveUsageDouble = (overlay?.moveUsageDouble?.takeIf { it.isNotEmpty() }
+            ?: baseSpeciesOverlay?.moveUsageDouble.orEmpty())
+            .filterKeys { it !in removedMoves }
 
         return PokemonSpecies(
             id = base.id,
@@ -329,7 +321,10 @@ class MasterDataRepository(
             metaRankSingle = overlay?.metaRankSingle,
             metaRankDouble = overlay?.metaRankDouble,
             signatureMoveIds = effectiveSignatureMoves,
-            removedMoveIds = overlay?.removedMoves.orEmpty(),
+            learnableMoveIds = effectiveLearnableMoves,
+            moveUsageSingle = effectiveUsageSingle,
+            moveUsageDouble = effectiveUsageDouble,
+            removedMoveIds = removedMoves.toList(),
             spPresets = overlay?.spPresets?.map(::mapSpPreset).orEmpty(),
             searchKeys = base.searchKeys
         )
@@ -417,6 +412,47 @@ class MasterDataRepository(
         },
         shortDescJa = dto.shortDescJa,
         searchKeys = dto.searchKeys
+    )
+
+    private fun consolidatedGenericItems(): List<ItemData> = listOf(
+        ItemData(
+            id = "type_boost_item",
+            nameJa = "タイプ強化（1.2倍）",
+            nameEn = "Type Boost Item",
+            category = ItemCategory.POWER_BOOST,
+            isRemovable = true,
+            mod4096 = 4915,
+            shortDescJa = "対応タイプの技の威力1.2倍（もくたん・じしゃく等）",
+            searchKeys = listOf("たいぷきょうか", "1.2", "もくたん", "しんぴのしずく", "じしゃく", "きせきのタネ", "とけないこおり", "くろいメガネ", "りゅうのキバ", "メタルコート", "ようせいのハネ", "シルクのスカーフ", "のろいのおふだ", "やわらかいすな", "くろおび", "かたいいし", "どくバリ", "するどいくちばし", "ぎんのこな", "まがったスプーン")
+        ),
+        ItemData(
+            id = "type_resist_berry",
+            nameJa = "半減きのみ",
+            nameEn = "Type Resist Berry",
+            category = ItemCategory.TYPE_RESIST_BERRY,
+            isRemovable = true,
+            mod4096 = 2048,
+            shortDescJa = "効果ばつぐんの技ダメージを1度半減（ノーマル技は等倍でも半減）",
+            searchKeys = listOf("はんげんきのみ", "はんげん", "きのみ", "ヤチェ", "ヨプ", "シュカ", "ハバン", "リンド", "オッカ", "ロゼル", "リリバ", "ホズ", "バコウ", "ナモ", "カシブ", "イトケ", "ウタン")
+        ),
+        ItemData(
+            id = "mega_stone_compatible",
+            nameJa = "メガストーン（対応）",
+            nameEn = "Mega Stone (Compatible)",
+            category = ItemCategory.MEGA_STONE,
+            isRemovable = false,
+            shortDescJa = "対応するメガストーン（はたきおとす無効・1.0倍）",
+            searchKeys = listOf("めがすとーん", "メガ", "対応", "ナイト", "はたきおとす")
+        ),
+        ItemData(
+            id = "mega_stone_incompatible",
+            nameJa = "メガストーン（非対応）",
+            nameEn = "Mega Stone (Incompatible)",
+            category = ItemCategory.MEGA_STONE,
+            isRemovable = true,
+            shortDescJa = "非対応のメガストーン（はたきおとす有効・1.5倍）",
+            searchKeys = listOf("めがすとーん", "メガ", "非対応", "ナイト", "はたきおとす")
+        )
     )
 
     private inline fun <reified T : Enum<T>> parseEnumOrNull(name: String): T? =
