@@ -18,14 +18,12 @@ import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.SpPreset
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class PartyViewModel(
     private val localPartyRepository: LocalPartyRepository,
@@ -41,8 +39,7 @@ class PartyViewModel(
     init {
         viewModelScope.launch {
             localPartyRepository.ensureDefaultPartyExists()
-            val catalog = withContext(Dispatchers.Default) { masterDataRepository.load() }
-            catalogFlow.value = catalog
+            val catalog = masterDataRepository.load()
             _uiState.update {
                 it.copy(
                     allSpecies = catalog.pokemonList.filter { sp -> sp.legalInCurrentReg }.ifEmpty { catalog.pokemonList },
@@ -51,6 +48,8 @@ class PartyViewModel(
                     allItems = catalog.itemsList
                 )
             }
+            // The collector can clear isLoading only after the picker data is published.
+            catalogFlow.value = catalog
         }
 
         viewModelScope.launch {

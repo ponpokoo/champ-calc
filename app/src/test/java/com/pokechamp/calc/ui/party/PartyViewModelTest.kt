@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,10 +72,14 @@ class PartyViewModelTest {
         onRequestLoadToCalc = { item, asAttacker -> lastLoadedToCalc = item to asAttacker }
     )
 
+    private suspend fun createInitializedViewModel(): PartyViewModel =
+        createViewModel().also { vm ->
+            withTimeout(5_000) { vm.uiState.first { !it.isLoading } }
+        }
+
     @Test
     fun partyCrud_createUpdateAndDeleteWorksCleanly() = runTest(testDispatcher) {
-        val vm = createViewModel()
-        advanceUntilIdle()
+        val vm = createInitializedViewModel()
 
         assertFalse(vm.uiState.value.isLoading)
         assertEquals(1, vm.uiState.value.parties.size)
@@ -105,8 +111,7 @@ class PartyViewModelTest {
 
     @Test
     fun editorSpeciesChange_clearsOldMovesAndOldMegaStone() = runTest(testDispatcher) {
-        val vm = createViewModel()
-        advanceUntilIdle()
+        val vm = createInitializedViewModel()
 
         val state = vm.uiState.value
         val charizard = state.allSpecies.first { it.id == "charizard" }
@@ -149,8 +154,7 @@ class PartyViewModelTest {
 
     @Test
     fun editorStatTable_bidirectionalNatureSmartCapAndMoveSlotPreservation() = runTest(testDispatcher) {
-        val vm = createViewModel()
-        advanceUntilIdle()
+        val vm = createInitializedViewModel()
 
         val state = vm.uiState.value
         val garchomp = state.allSpecies.first { it.id == "garchomp" }
@@ -210,8 +214,7 @@ class PartyViewModelTest {
 
     @Test
     fun slotAssignment_preventsDuplicatesBySwappingAndSupportsDuplicatePokemon() = runTest(testDispatcher) {
-        val vm = createViewModel()
-        advanceUntilIdle()
+        val vm = createInitializedViewModel()
 
         val garchomp = vm.uiState.value.allSpecies.first { it.id == "garchomp" }
         val partyId = vm.uiState.value.selectedParty!!.id
