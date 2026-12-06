@@ -1394,7 +1394,8 @@ class CalcViewModel(
             defenderHpPercent = cur.defenderHpInput.percent,
             result = res,
             allAbilities = cur.allAbilities,
-            allItems = cur.allItems
+            allItems = cur.allItems,
+            singleFixedSummary = cur.singleFixedSummary
         )
     }
 
