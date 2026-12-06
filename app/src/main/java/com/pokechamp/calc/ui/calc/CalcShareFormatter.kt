@@ -128,7 +128,8 @@ object CalcShareFormatter {
         defenderHpPercent: Int,
         result: DamageResult,
         allAbilities: List<AbilityData>,
-        allItems: List<ItemData>
+        allItems: List<ItemData>,
+        singleFixedSummary: SingleFixedEventSummary? = null
     ): String {
         val atkStat = when {
             move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
@@ -142,12 +143,24 @@ object CalcShareFormatter {
         }
         val atkTag = "${atkStat.shortLabel}${attacker.spread[atkStat]}${natureArrow(attacker.nature.modifierFor(atkStat))}"
         val defTag = "H${defender.spread.hp}/${defStat.shortLabel}${defender.spread[defStat]}${natureArrow(defender.nature.modifierFor(defStat))}"
-        val condTags = buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems)
+        val condTags = buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems) +
+            fixedEventConditionTags(singleFixedSummary)
         val condPart = if (condTags.isNotEmpty()) " [${condTags.joinToString("・")}]" else ""
         val hpPart = if (defenderHpPercent < 100) " (開始HP${defenderHpPercent}%)" else ""
-        val pctPart = String.format(Locale.JAPAN, "%.1f%%〜%.1f%%", result.minPercent, result.maxPercent)
-        return "${attacker.species.nameJa}($atkTag) ${move.nameJa} → ${defender.species.nameJa}($defTag)$hpPart$condPart: ${result.minDamage}〜${result.maxDamage} ($pctPart) ${result.koSummaryJa}"
+        val minDamage = singleFixedSummary?.combinedMinDamage ?: result.minDamage
+        val maxDamage = singleFixedSummary?.combinedMaxDamage ?: result.maxDamage
+        val minPercent = singleFixedSummary?.combinedMinPercent ?: result.minPercent
+        val maxPercent = singleFixedSummary?.combinedMaxPercent ?: result.maxPercent
+        val koSummary = singleFixedSummary?.shortVerdictJa ?: result.koSummaryJa
+        val pctPart = String.format(Locale.JAPAN, "%.1f%%〜%.1f%%", minPercent, maxPercent)
+        return "${attacker.species.nameJa}($atkTag) ${move.nameJa} → ${defender.species.nameJa}($defTag)$hpPart$condPart: $minDamage〜$maxDamage ($pctPart) $koSummary"
     }
+
+    private fun fixedEventConditionTags(summary: SingleFixedEventSummary?): List<String> =
+        summary?.appliedEvents.orEmpty()
+            .groupingBy { it.labelJa }
+            .eachCount()
+            .map { (label, count) -> if (count > 1) "${label}×$count" else label }
 
     fun buildSingleSavedEntity(
         attacker: BattleSide,
@@ -176,20 +189,11 @@ object CalcShareFormatter {
         val defTag = "H${defender.spread.hp}/${defStat.shortLabel}${defender.spread[defStat]}${natureArrow(defender.nature.modifierFor(defStat))}"
         val spreadSummary = "$atkTag → $defTag"
 
-        val condTags = buildList {
-            addAll(buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems))
-            if (singleFixedSummary != null) {
-                val grouped = LinkedHashMap<String, Int>()
-                singleFixedSummary.appliedEvents.forEach { ev ->
-                    grouped[ev.labelJa] = (grouped[ev.labelJa] ?: 0) + 1
-                }
-                grouped.forEach { (label, count) ->
-                    add(if (count > 1) "${label}×$count" else label)
-                }
-            }
-        }
+        val condTags = buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems) +
+            fixedEventConditionTags(singleFixedSummary)
         val shareText = buildSingleShareText(
-            attacker, defender, move, field, defenderHpInput.percent, result, allAbilities, allItems
+            attacker, defender, move, field, defenderHpInput.percent, result, allAbilities, allItems,
+            singleFixedSummary = singleFixedSummary
         )
         val snapshotJson = CalcHistorySnapshotCodec.encode(
             CalcHistorySnapshotCodec.fromSingle(
