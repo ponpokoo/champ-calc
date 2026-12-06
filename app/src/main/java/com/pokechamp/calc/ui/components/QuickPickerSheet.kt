@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -151,46 +153,11 @@ fun PokemonQuickPickerSheet(
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<PokemonType?>(null) }
 
-    val filtered = remember(speciesList, query, selectedType, recentIds, format) {
-        val tokens = KanaSearchNormalizer.tokenize(query)
-        val matched = ArrayList<Pair<Int, PokemonSpecies>>()
-        for (sp in speciesList) {
-            if (selectedType != null && selectedType !in sp.types) continue
-            val score = if (tokens.isEmpty()) {
-                0
-            } else {
-                val primary = normalizeJaSearch(sp.nameJa)
-                val keys = buildList {
-                    add(normalizeJaSearch(sp.nameEn))
-                    sp.searchKeys.forEach { add(normalizeJaSearch(it)) }
-                }
-                KanaSearchNormalizer.matchScore(tokens, primary, keys) ?: continue
-            }
-            matched.add(score to sp)
-        }
-        fun rankOf(sp: PokemonSpecies): Int = when (format) {
-            BattleFormat.SINGLES -> sp.metaRankSingle ?: 999
-            BattleFormat.DOUBLES -> sp.metaRankDouble ?: 999
-        }
-        if (tokens.isEmpty() && selectedType == null && recentIds.isNotEmpty()) {
-            val recentMap = recentIds.withIndex().associate { it.value to it.index }
-            matched.sortedWith(
-                compareBy<Pair<Int, PokemonSpecies>>(
-                    { recentMap[it.second.id] ?: Int.MAX_VALUE },
-                    { rankOf(it.second) },
-                    { it.second.dexNumber }
-                )
-            ).map { it.second }
-        } else {
-            matched.sortedWith(
-                compareBy<Pair<Int, PokemonSpecies>>(
-                    { it.first },
-                    { rankOf(it.second) },
-                    { it.second.dexNumber }
-                )
-            ).map { it.second }
-        }
+    val sections = remember(speciesList, query, selectedType, recentIds, format) {
+        pokemonPickerSections(speciesList, query, selectedType, recentIds, format)
     }
+    val filtered = remember(sections) { sections.recent + sections.catalog }
+    val recentCount = sections.recent.size
 
     @Suppress("DEPRECATION")
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -219,6 +186,7 @@ fun PokemonQuickPickerSheet(
             )
 
             TypeFilterRow(
+                types = PokemonType.entries,
                 selectedType = selectedType,
                 onSelectType = { selectedType = if (selectedType == it) null else it }
             )
@@ -228,72 +196,95 @@ fun PokemonQuickPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
+                if (recentCount > 0) {
+                    item(key = "picker:recent-heading") {
+                        Text(
+                            text = "最近選んだポケモン",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp).semantics { heading() }
+                        )
+                    }
+                }
                 itemsIndexed(filtered, key = { _, it -> it.id }) { index, sp ->
-                    val shape = ExpressiveSegmentedShapes.verticalItemShape(index, filtered.size)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .clickable {
-                                onSelect(sp)
-                                onDismiss()
-                            },
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            PokemonSpriteIcon(
-                                species = sp,
-                                isMegaEvolved = sp.isMega,
-                                size = 48.dp
+                    val inRecent = index < recentCount
+                    val sectionIndex = if (inRecent) index else index - recentCount
+                    val sectionSize = if (inRecent) recentCount else sections.catalog.size
+                    val shape = ExpressiveSegmentedShapes.verticalItemShape(sectionIndex, sectionSize)
+                    Column {
+                        if (recentCount > 0 && index == recentCount) {
+                            Text(
+                                text = "ポケモン一覧",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp).semantics { heading() }
                             )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable {
+                                    onSelect(sp)
+                                    onDismiss()
+                                },
+                            shape = shape,
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                PokemonSpriteIcon(
+                                    species = sp,
+                                    isMegaEvolved = sp.isMega,
+                                    size = 48.dp
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Text(
-                                        text = sp.nameJa,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (sp.megaForms.isNotEmpty() && !sp.isMega) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.tertiaryContainer
-                                        ) {
-                                            Text(
-                                                text = "メガ可",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                            )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = sp.nameJa,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (sp.megaForms.isNotEmpty() && !sp.isMega) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.tertiaryContainer
+                                            ) {
+                                                Text(
+                                                    text = "メガ可",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                )
+                                            }
                                         }
                                     }
+                                    val bs = sp.baseStats
+                                    Text(
+                                        text = "H${bs.hp} A${bs.atk} B${bs.def} C${bs.spa} D${bs.spd} S${bs.spe}",
+                                        style = ExpressiveTextStyles.microNumeric,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                                val bs = sp.baseStats
-                                Text(
-                                    text = "H${bs.hp} A${bs.atk} B${bs.def} C${bs.spa} D${bs.spd} S${bs.spe}",
-                                    style = ExpressiveTextStyles.microNumeric,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
-                                val secondary = sp.secondaryType
-                                if (secondary != null && secondary != sp.primaryType) {
-                                    TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                                    val secondary = sp.secondaryType
+                                    if (secondary != null && secondary != sp.primaryType) {
+                                        TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                                    }
                                 }
                             }
                         }

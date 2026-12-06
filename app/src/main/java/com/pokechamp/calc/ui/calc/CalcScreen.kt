@@ -572,7 +572,7 @@ private fun SimpleTopHeaderBar(
                 modifier = Modifier
                     .height(34.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onReset)
+                    .clickable(onClickLabel = "計算条件をリセット", onClick = onReset)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 11.dp),
@@ -585,7 +585,7 @@ private fun SimpleTopHeaderBar(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "リセット",
+                        text = "条件リセット",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
