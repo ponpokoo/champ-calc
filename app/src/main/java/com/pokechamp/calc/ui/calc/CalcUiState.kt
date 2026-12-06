@@ -13,6 +13,7 @@ import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.ui.party.PartyUiItem
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 
 /** Step ID for the live auto-synced current calculation step in the additive queue. */
@@ -65,7 +66,6 @@ data class CalcUiState(
     val defenderHpInput: DefenderHpInput = DefenderHpInput(percent = 100),
     val damageResult: DamageResult? = null,
     val critDamageResult: DamageResult? = null,
-    val singleFixedEvents: Set<FixedEventType> = emptySet(),
     val singleFixedSummary: SingleFixedEventSummary? = null,
     val timelineSteps: List<TimelineStep> = emptyList(),
     val timelineResult: TimelineResult? = null,
@@ -77,6 +77,7 @@ data class CalcUiState(
     val isVoiceInputSheetOpen: Boolean = false,
     val showBothDefenseStats: Boolean = false,
     val recentlySaved: Boolean = false,
+    val parties: List<PartyUiItem> = emptyList(),
     val savedPokemonList: List<SavedPokemonUiItem> = emptyList(),
     val allSpecies: List<PokemonSpecies> = emptyList(),
     val allMoves: List<MoveData> = emptyList(),

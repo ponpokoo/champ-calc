@@ -111,7 +111,10 @@ import com.pokechamp.calc.ui.components.StatAndSpStepperRow
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.VoiceInputSheet
 import com.pokechamp.calc.ui.components.fixedEventItemId
+import com.pokechamp.calc.ui.party.PartyInlineSearchBar
+import com.pokechamp.calc.ui.party.PartyUiItem
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
+import com.pokechamp.calc.ui.party.filterSavedPokemon
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
@@ -185,7 +188,6 @@ interface CalcScreenCallbacks {
     fun onSwapSides()
     fun onResetModifiers()
     fun onAddCurrentToQueue(): Boolean
-    fun onToggleSingleFixedEvent(type: FixedEventType)
     fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean = false)
     fun onOpenTimelineSheet()
     fun onDismissTimelineSheet()
@@ -300,7 +302,7 @@ fun CalcScreen(
                 field = state.field,
                 defenderHpPercent = state.defenderHpInput.percent,
                 damageResult = state.damageResult,
-                singleFixedEvents = state.singleFixedEvents,
+                timelineSteps = state.timelineSteps,
                 showBothDefenseStats = state.showBothDefenseStats,
                 allSpecies = state.allSpecies,
                 allAbilities = state.allAbilities,
@@ -380,6 +382,7 @@ fun CalcScreen(
             } else {
                 "防御側へマイポケモンを呼ぶ"
             },
+            parties = state.parties,
             savedPokemon = state.savedPokemonList,
             onSelect = callbacks::onSelectFromPartyPicker,
             onDismiss = callbacks::onDismissPartyPicker
@@ -996,7 +999,7 @@ private fun DefenseSectionCard(
     field: FieldState,
     defenderHpPercent: Int,
     damageResult: DamageResult?,
-    singleFixedEvents: Set<FixedEventType>,
+    timelineSteps: List<TimelineStep>,
     showBothDefenseStats: Boolean,
     allSpecies: List<PokemonSpecies>,
     allAbilities: List<AbilityData>,
@@ -1016,6 +1019,12 @@ private fun DefenseSectionCard(
     val item = allItems.firstOrNull { it.id == defender.itemId }
     val itemName = item?.nameJa ?: "なし"
     val wallLabel = if (field.format == BattleFormat.DOUBLES) "2/3" else "1/2"
+    val fixedCounts = remember(timelineSteps) {
+        timelineSteps.filterIsInstance<TimelineStep.FixedEvent>()
+            .filter { it.enabled }
+            .groupingBy { it.eventType }
+            .eachCount()
+    }
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -1276,11 +1285,16 @@ private fun DefenseSectionCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         DAMAGE_QUICK_FIXED_EVENTS.take(6).forEach { chip ->
-                            val active = chip.type in singleFixedEvents
+                            val count = fixedCounts[chip.type] ?: 0
+                            val active = count > 0
                             val chipTone = semantics.fixedDamageEvent
                             val spriteItemId = fixedEventItemId(chip.type)
                             val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-                            val chipLabel = if (active) "✓ ${chip.shortLabel}" else chip.shortLabel
+                            val chipLabel = when {
+                                count > 1 -> "${chip.shortLabel} ×$count"
+                                active -> "✓ ${chip.shortLabel}"
+                                else -> chip.shortLabel
+                            }
                             Surface(
                                 shape = shape,
                                 color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1294,7 +1308,7 @@ private fun DefenseSectionCard(
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleSingleFixedEvent(chip.type)
+                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
                                     }
                             ) {
                                 Row(
@@ -1333,11 +1347,16 @@ private fun DefenseSectionCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
-                            val active = chip.type in singleFixedEvents
+                            val count = fixedCounts[chip.type] ?: 0
+                            val active = count > 0
                             val chipTone = semantics.recoveryEvent
                             val spriteItemId = fixedEventItemId(chip.type)
                             val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-                            val chipLabel = if (active) "✓ ${chip.shortLabel}" else chip.shortLabel
+                            val chipLabel = when {
+                                count > 1 -> "${chip.shortLabel} ×$count"
+                                active -> "✓ ${chip.shortLabel}"
+                                else -> chip.shortLabel
+                            }
                             Surface(
                                 shape = shape,
                                 color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1351,7 +1370,7 @@ private fun DefenseSectionCard(
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleSingleFixedEvent(chip.type)
+                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
                                     }
                             ) {
                                 Row(
@@ -1688,129 +1707,183 @@ private fun BottomFloatingResultBar(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Top spacious 38dp row: Large キュー(N) button + Large + キュー追加 button
-            val isMultiStep = timelineSteps.size >= 2
-            val queueBg = if (isMultiStep) {
-                when (timelineResult?.finalKoVerdict) {
-                    KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo.container
-                    KoVerdict.RANDOM_KO -> semantics.rollKo.container
-                    else -> MaterialTheme.colorScheme.secondaryContainer
-                }
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLowest
-            }
-            val queueFg = if (isMultiStep) {
-                when (timelineResult?.finalKoVerdict) {
-                    KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo.onContainer
-                    KoVerdict.RANDOM_KO -> semantics.rollKo.onContainer
-                    else -> MaterialTheme.colorScheme.onSecondaryContainer
-                }
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
-
-            Row(
+            // 1. Primary Hero Result Card (Tap -> CalcDetailDialog)
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.2.dp, koTone.accent.copy(alpha = 0.36f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .heightIn(min = 66.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .clickable(onClick = onOpenDetailDialog)
             ) {
-                // Compact Queue Button (with combined KO summary when >= 2 steps)
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = queueBg,
-                    contentColor = queueFg,
-                    border = BorderStroke(
-                        width = if (isMultiStep) 1.dp else 0.8.dp,
-                        color = if (isMultiStep) queueFg.copy(alpha = 0.25f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    ),
+                Row(
                     modifier = Modifier
-                        .weight(1.2f)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenTimelineSheet)
+                        .fillMaxWidth()
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    // Left: Attacker Sprite + Bold Stat
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_queue_list),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                        PokemonSpriteIcon(
+                            species = attacker.species,
+                            isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
+                            size = 38.dp
                         )
-                        Spacer(Modifier.width(5.dp))
-                        val queueText = if (isMultiStep && timelineResult != null) {
-                            val summary = when (timelineResult.finalKoVerdict) {
-                                KoVerdict.GUARANTEED_KO -> "確定"
-                                KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
-                                KoVerdict.GUARANTEED_SURVIVE -> "残${timelineResult.remainingPctMin}%"
-                            }
-                            "キュー(${timelineSteps.size}) $summary"
-                        } else {
-                            "キュー(${timelineSteps.size})"
-                        }
                         Text(
-                            text = queueText,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
+                            style = ExpressiveTextStyles.microNumeric.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false
                         )
                     }
-                }
 
-                val canAddAttack = !timelineSteps.hasReachedManualAttackLimit()
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (canAddAttack) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = if (canAddAttack) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = canAddAttack, onClick = onAddCurrentToQueue)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    // Center: Prominent Damage Range + Semantic Verdict Badge + HP Bar + %
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val displayMinDamage = singleFixedSummary?.combinedMinDamage ?: result?.minDamage
+                            val displayMaxDamage = singleFixedSummary?.combinedMaxDamage ?: result?.maxDamage
+                            Text(
+                                text = if (displayMinDamage != null && displayMaxDamage != null) {
+                                    "${displayMinDamage}〜${displayMaxDamage}"
+                                } else {
+                                    "—"
+                                },
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 20.sp,
+                                    lineHeight = 22.sp,
+                                    fontWeight = FontWeight.Black,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = koTone.container,
+                                contentColor = koTone.onContainer,
+                                border = BorderStroke(0.9.dp, koTone.accent.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = shortVerdict,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.sp,
+                                        lineHeight = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        // Dual-tone remaining HP bar
+                        val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
+                        val startHp = result?.defenderStartHpRange?.maxHp ?: 0
+                        val remMaxFrac = when {
+                            singleFixedSummary != null -> (singleFixedSummary.remainingHpMax / maxHpF).coerceIn(0f, 1f)
+                            result != null -> ((startHp - result.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                            else -> 1f
+                        }
+                        val remMinFrac = when {
+                            singleFixedSummary != null -> (singleFixedSummary.remainingHpMin / maxHpF).coerceIn(0f, 1f)
+                            result != null -> ((startHp - result.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                            else -> 1f
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            if (remMaxFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMaxFrac)
+                                        .height(7.dp)
+                                        .clip(CircleShape)
+                                        .background(barColor.copy(alpha = 0.42f))
+                                )
+                            }
+                            if (remMinFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMinFrac)
+                                        .height(7.dp)
+                                        .clip(CircleShape)
+                                        .background(barColor)
+                                )
+                            }
+                        }
+
+                        val displayMinPct = singleFixedSummary?.combinedMinPercent ?: result?.minPercent
+                        val displayMaxPct = singleFixedSummary?.combinedMaxPercent ?: result?.maxPercent
                         Text(
-                            text = if (canAddAttack) "+ キュー追加" else "追加上限",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Black,
+                            text = if (displayMinPct != null && displayMaxPct != null) {
+                                String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
+                            } else {
+                                "0.0% 〜 0.0%"
+                            },
+                            style = ExpressiveTextStyles.statNumeric.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+
+                    // Right: Defender Sprite + Bold H / BD Stat
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        PokemonSpriteIcon(
+                            species = defender.species,
+                            isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
+                            size = 38.dp
+                        )
+                        Text(
+                            text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
+                            style = ExpressiveTextStyles.microNumeric.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
                 }
-
-                // Compact Voice Input Button
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .width(44.dp)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenVoiceInput)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_mic),
-                            contentDescription = "音声でまとめて入力",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
             }
 
-            // Plan A: Compact active weather/terrain & single fixed-event strip
+            // 2. Compact active weather/terrain & fixed-event strip (only when present)
             val envImpacts = result?.environmentImpacts.orEmpty()
             val appliedFixed = singleFixedSummary?.appliedEvents.orEmpty()
             if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
@@ -1819,7 +1892,7 @@ private fun BottomFloatingResultBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     appliedFixed.forEach { ev ->
@@ -1832,17 +1905,17 @@ private fun BottomFloatingResultBar(
                         }
                         Surface(
                             shape = CircleShape,
-                            color = chipTone.container,
+                            color = chipTone.container.copy(alpha = 0.72f),
                             contentColor = chipTone.onContainer,
-                            border = BorderStroke(1.dp, chipTone.accent.copy(alpha = 0.75f))
+                            border = BorderStroke(0.8.dp, chipTone.accent.copy(alpha = 0.45f))
                         ) {
                             Text(
                                 text = "${ev.labelJa} $deltaText",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -1851,28 +1924,28 @@ private fun BottomFloatingResultBar(
                         val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
                         val fg = if (impact.isApplied) palette.onContainer else palette.onContainer.copy(alpha = 0.8f)
                         val dotColor = if (impact.isApplied) palette.accent else palette.accent.copy(alpha = 0.5f)
-                        val borderColor = if (impact.isApplied) palette.accent.copy(alpha = 0.8f) else palette.accent.copy(alpha = 0.35f)
+                        val borderColor = if (impact.isApplied) palette.accent.copy(alpha = 0.65f) else palette.accent.copy(alpha = 0.3f)
                         Surface(
                             shape = CircleShape,
                             color = bg,
                             contentColor = fg,
-                            border = BorderStroke(if (impact.isApplied) 1.2.dp else 0.9.dp, borderColor)
+                            border = BorderStroke(0.8.dp, borderColor)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(7.dp)
+                                        .size(6.dp)
                                         .clip(CircleShape)
                                         .background(dotColor)
                                 )
                                 Text(
                                     text = impact.nameJa,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (impact.isApplied) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontWeight = if (impact.isApplied) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -1882,171 +1955,133 @@ private fun BottomFloatingResultBar(
                 }
             }
 
-            // Main 64dp Result Row (Tap -> CalcDetailDialog) — enlarged bold readable numbers!
+            // 3. Subtle Secondary Controls Row: Compact Queue + Add to Queue + Voice Input
+            val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }
+            val hasMultiAttack = enabledAttackCount >= 2 && timelineResult != null
+            val queueText = if (hasMultiAttack && timelineResult != null) {
+                val summary = when (timelineResult.finalKoVerdict) {
+                    KoVerdict.GUARANTEED_KO -> "確定"
+                    KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
+                    KoVerdict.GUARANTEED_SURVIVE -> "残${timelineResult.remainingPctMin}%"
+                }
+                "キュー(${timelineSteps.size}) 合算:$summary"
+            } else {
+                "キュー(${timelineSteps.size})"
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                    .clickable(onClick = onOpenDetailDialog)
-                    .padding(horizontal = 8.dp),
+                    .height(34.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Left: Attacker Sprite + Bold Stat
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    PokemonSpriteIcon(
-                        species = attacker.species,
-                        isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
-                        size = 38.dp
-                    )
-                    Text(
-                        text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
-                        style = ExpressiveTextStyles.microNumeric.copy(
-                            fontSize = 12.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-
-                // Center: Large Damage Range (20sp Black) + HP Bar + Large % (14sp Bold) + Verdict Badge (13sp)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                // Compact neutral Queue button (never overpowers the primary calculation result)
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (hasMultiAttack) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLowest
+                    },
+                    contentColor = if (hasMultiAttack) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    border = BorderStroke(
+                        width = 0.8.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    ),
+                    modifier = Modifier
+                        .weight(1.15f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenTimelineSheet)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        val displayMinDamage = singleFixedSummary?.combinedMinDamage ?: result?.minDamage
-                        val displayMaxDamage = singleFixedSummary?.combinedMaxDamage ?: result?.maxDamage
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_list),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (displayMinDamage != null && displayMaxDamage != null) {
-                                "${displayMinDamage}〜${displayMaxDamage}"
-                            } else {
-                                "—"
-                            },
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 18.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Black,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = queueText,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = koTone.container,
-                            contentColor = koTone.onContainer
-                        ) {
-                            Text(
-                                text = shortVerdict,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
                     }
-
-                    // Dual-tone remaining HP bar
-                    val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
-                    val startHp = result?.defenderStartHpRange?.maxHp ?: 0
-                    val remMaxFrac = when {
-                        singleFixedSummary != null -> (singleFixedSummary.remainingHpMax / maxHpF).coerceIn(0f, 1f)
-                        result != null -> ((startHp - result.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
-                        else -> 1f
-                    }
-                    val remMinFrac = when {
-                        singleFixedSummary != null -> (singleFixedSummary.remainingHpMin / maxHpF).coerceIn(0f, 1f)
-                        result != null -> ((startHp - result.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
-                        else -> 1f
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    ) {
-                        if (remMaxFrac > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(remMaxFrac)
-                                    .height(7.dp)
-                                    .clip(CircleShape)
-                                    .background(barColor.copy(alpha = 0.42f))
-                            )
-                        }
-                        if (remMinFrac > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(remMinFrac)
-                                    .height(7.dp)
-                                    .clip(CircleShape)
-                                    .background(barColor)
-                            )
-                        }
-                    }
-
-                    val displayMinPct = singleFixedSummary?.combinedMinPercent ?: result?.minPercent
-                    val displayMaxPct = singleFixedSummary?.combinedMaxPercent ?: result?.maxPercent
-                    Text(
-                        text = if (displayMinPct != null && displayMaxPct != null) {
-                            String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
-                        } else {
-                            "0.0% 〜 0.0%"
-                        },
-                        style = ExpressiveTextStyles.statNumeric.copy(
-                            fontSize = 14.sp,
-                            lineHeight = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false
-                    )
                 }
 
-                // Right: Defender Sprite + Bold H / BD Stat
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                val canAddAttack = !timelineSteps.hasReachedManualAttackLimit()
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (canAddAttack) {
+                        MaterialTheme.colorScheme.surfaceContainerLowest
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    contentColor = if (canAddAttack) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    border = BorderStroke(
+                        width = 0.8.dp,
+                        color = if (canAddAttack) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        }
+                    ),
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = canAddAttack, onClick = onAddCurrentToQueue)
                 ) {
-                    PokemonSpriteIcon(
-                        species = defender.species,
-                        isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
-                        size = 38.dp
-                    )
-                    Text(
-                        text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
-                        style = ExpressiveTextStyles.microNumeric.copy(
-                            fontSize = 12.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = if (canAddAttack) "+ キュー追加" else "追加上限",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                // Compact Voice Input Button
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenVoiceInput)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_mic),
+                            contentDescription = "音声でまとめて入力",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -2387,12 +2422,32 @@ private fun SectionItemPickerChip(
 @Composable
 private fun PartyQuickLoadSheet(
     targetTitle: String,
+    parties: List<PartyUiItem>,
     savedPokemon: List<SavedPokemonUiItem>,
     onSelect: (SavedPokemonUiItem) -> Unit,
     onDismiss: () -> Unit
 ) {
     @Suppress("DEPRECATION")
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val initialPartyId = remember(parties) {
+        parties.firstOrNull { it.filledCount > 0 }?.id
+    }
+    var selectedPartyId by remember(parties) { mutableStateOf<Long?>(initialPartyId) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val baseItems = remember(parties, savedPokemon, selectedPartyId) {
+        if (selectedPartyId == null) {
+            savedPokemon
+        } else {
+            parties.firstOrNull { it.id == selectedPartyId }
+                ?.slots
+                ?.mapNotNull { it.pokemon }
+                .orEmpty()
+        }
+    }
+    val displayedItems = remember(baseItems, searchQuery) {
+        filterSavedPokemon(baseItems, searchQuery)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2401,7 +2456,7 @@ private fun PartyQuickLoadSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.70f)
+                .fillMaxHeight(0.76f)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -2425,45 +2480,97 @@ private fun PartyQuickLoadSheet(
                     )
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                // Party Filter Chips + All BOX Chip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    itemsIndexed(savedPokemon, key = { _, it -> it.id }) { index, item ->
-                        val sp = item.species
-                        SegmentedListItem(
-                            onClick = { onSelect(item) },
-                            shapes = ListItemDefaults.segmentedShapes(index = index, count = savedPokemon.size),
-                            colors = ListItemDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            leadingContent = {
-                                if (sp != null) {
-                                    PokemonSpriteIcon(
-                                        species = sp,
-                                        isMegaEvolved = item.isMegaDefault || sp.isMega,
-                                        size = 40.dp
+                    parties.forEach { party ->
+                        ExpressiveMorphToggleChip(
+                            label = "${party.name} (${party.filledCount}/6)",
+                            selected = selectedPartyId == party.id,
+                            onToggle = { selectedPartyId = party.id },
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    ExpressiveMorphToggleChip(
+                        label = "マイポケモン一覧 (${savedPokemon.size})",
+                        selected = selectedPartyId == null,
+                        onToggle = { selectedPartyId = null },
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+
+                PartyInlineSearchBar(
+                    query = searchQuery,
+                    placeholder = "名前・種族・特性・道具で検索",
+                    onQueryChange = { searchQuery = it }
+                )
+
+                if (displayedItems.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (searchQuery.isNotBlank()) {
+                                "「$searchQuery」に一致するポケモンが見つかりません。"
+                            } else {
+                                "このパーティにはまだポケモンが割り当てられていません。"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        itemsIndexed(displayedItems, key = { idx, it -> "${it.id}_$idx" }) { index, item ->
+                            val sp = item.species
+                            SegmentedListItem(
+                                onClick = { onSelect(item) },
+                                shapes = ListItemDefaults.segmentedShapes(index = index, count = displayedItems.size),
+                                colors = ListItemDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                                ),
+                                leadingContent = {
+                                    if (sp != null) {
+                                        PokemonSpriteIcon(
+                                            species = sp,
+                                            isMegaEvolved = item.isMegaDefault || sp.isMega,
+                                            size = 40.dp
+                                        )
+                                    }
+                                },
+                                supportingContent = {
+                                    val spStr = "H${item.spread.hp} A${item.spread.atk} B${item.spread.def} C${item.spread.spa} D${item.spread.spd} S${item.spread.spe}"
+                                    Text(
+                                        text = "${item.nature.labelJa}・${item.itemNameJa ?: "道具なし"}・${item.abilityNameJa ?: "特性なし"}・$spStr",
+                                        style = ExpressiveTextStyles.microNumeric,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                content = {
+                                    Text(
+                                        text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                            },
-                            supportingContent = {
-                                val spStr = "H${item.spread.hp} A${item.spread.atk} B${item.spread.def} C${item.spread.spa} D${item.spread.spd} S${item.spread.spe}"
-                                Text(
-                                    text = "${item.nature.labelJa} ・${item.itemNameJa ?: "なし"} ・$spStr",
-                                    style = ExpressiveTextStyles.microNumeric,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            content = {
-                                Text(
-                                    text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

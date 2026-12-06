@@ -208,4 +208,33 @@ class StatCalculatorTest {
         assertEquals(12 to 0, StatCalculator.resolveSpAndNatureForTargetActualStat(garchomp, 195, 1, StatType.HP))
         assertEquals(32 to 0, StatCalculator.resolveSpAndNatureForTargetActualStat(garchomp, 999, -1, StatType.HP))
     }
+
+    @Test
+    fun natureBidirectionalToggle_syncsBoostedAndLoweredStatsCleanly() {
+        // From JOLLY (S+ C-), clicking A+ -> ADAMANT (A+ C-)
+        assertEquals(Nature.ADAMANT, Nature.toggleBoosted(Nature.JOLLY, StatType.ATK))
+        // From ADAMANT (A+ C-), clicking S- -> BRAVE (A+ S-)
+        assertEquals(Nature.BRAVE, Nature.toggleLowered(Nature.ADAMANT, StatType.SPE))
+        // Clicking already-active A+ on ADAMANT -> SERIOUS (neutral)
+        assertEquals(Nature.SERIOUS, Nature.toggleBoosted(Nature.ADAMANT, StatType.ATK))
+        // Clicking already-active S- on BRAVE -> SERIOUS (neutral)
+        assertEquals(Nature.SERIOUS, Nature.toggleLowered(Nature.BRAVE, StatType.SPE))
+        // Clicking B+ and S- from neutral -> RELAXED (B+ S-)
+        val impish = Nature.toggleBoosted(Nature.SERIOUS, StatType.DEF)
+        assertEquals(Nature.IMPISH, impish)
+        assertEquals(Nature.RELAXED, Nature.toggleLowered(impish, StatType.SPE))
+        // HP is ignored
+        assertEquals(Nature.ADAMANT, Nature.toggleBoosted(Nature.ADAMANT, StatType.HP))
+        assertEquals(Nature.ADAMANT, Nature.toggleLowered(Nature.ADAMANT, StatType.HP))
+        // All 21 practical natures present
+        assertEquals(21, Nature.PRACTICAL_LIST.size)
+    }
+
+    @Test
+    fun statSpreadMaxAssignableFor_respectsRemainingTotalBudget() {
+        val spread = StatSpread(hp = 32, atk = 32)
+        assertEquals(2, spread.maxAssignableFor(StatType.SPE))
+        assertEquals(32, spread.maxAssignableFor(StatType.HP))
+        assertEquals(32, spread.maxAssignableFor(StatType.ATK))
+    }
 }

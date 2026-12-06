@@ -2,11 +2,15 @@ package com.pokechamp.calc.ui.party
 
 import androidx.compose.runtime.Immutable
 import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonSpecies
+import com.pokechamp.calc.domain.model.SpPreset
 import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatType
 
 enum class PartySectionTab(val labelJa: String) {
     PARTIES("マイパーティ"),
@@ -26,8 +30,10 @@ data class SavedPokemonUiItem(
     val abilityNameJa: String?,
     val itemId: String?,
     val itemNameJa: String?,
+    val itemCategory: ItemCategory? = null,
     val moveIds: List<String>,
-    val moves: List<MoveData>
+    val moves: List<MoveData>,
+    val moveSlotIds: List<String?> = List(4) { idx -> moveIds.getOrNull(idx) }
 )
 
 @Immutable
@@ -41,7 +47,23 @@ data class PartyUiItem(
     val id: Long,
     val name: String,
     val formatTag: String,
+    val format: BattleFormat = if (formatTag.contains("ダブル")) BattleFormat.DOUBLES else BattleFormat.SINGLES,
     val slots: List<PartySlotUiItem>
+) {
+    val filledCount: Int
+        get() = slots.count { it.pokemon != null }
+}
+
+@Immutable
+data class PokemonEditorSnapshot(
+    val nickname: String,
+    val speciesId: String,
+    val isMegaDefault: Boolean,
+    val nature: Nature,
+    val spread: StatSpread,
+    val abilityId: String?,
+    val itemId: String?,
+    val moveIds: List<String?>
 )
 
 @Immutable
@@ -49,6 +71,7 @@ data class PokemonEditorState(
     val editingId: Long? = null,
     val assignToPartyId: Long? = null,
     val assignToSlotIndex: Int? = null,
+    val openSpeciesPickerOnStart: Boolean = false,
     val nickname: String = "",
     val species: PokemonSpecies,
     val isMegaDefault: Boolean = false,
@@ -56,8 +79,23 @@ data class PokemonEditorState(
     val spread: StatSpread = StatSpread.ZERO,
     val abilityId: String? = species.abilityIds.firstOrNull(),
     val itemId: String? = null,
-    val moveIds: List<String?> = listOf(null, null, null, null)
-)
+    val moveIds: List<String?> = listOf(null, null, null, null),
+    val initialSnapshot: PokemonEditorSnapshot? = null
+) {
+    fun currentSnapshot(): PokemonEditorSnapshot = PokemonEditorSnapshot(
+        nickname = nickname.trim(),
+        speciesId = species.id,
+        isMegaDefault = isMegaDefault,
+        nature = nature,
+        spread = spread,
+        abilityId = abilityId,
+        itemId = itemId,
+        moveIds = List(4) { idx -> moveIds.getOrNull(idx) }
+    )
+
+    val isDirty: Boolean
+        get() = initialSnapshot != null && currentSnapshot() != initialSnapshot
+}
 
 @Immutable
 data class PartyUiState(
@@ -75,4 +113,46 @@ data class PartyUiState(
 ) {
     val selectedParty: PartyUiItem?
         get() = parties.firstOrNull { it.id == selectedPartyId } ?: parties.firstOrNull()
+
+    val selectedPartyFormat: BattleFormat
+        get() = selectedParty?.format ?: BattleFormat.SINGLES
+}
+
+interface PartyScreenCallbacks {
+    fun onSelectSection(tab: PartySectionTab)
+    fun onSelectParty(partyId: Long)
+    fun onCreateParty(name: String, formatTag: String)
+    fun onUpdatePartyMeta(partyId: Long, name: String, formatTag: String)
+    fun onDeleteParty(partyId: Long)
+    fun onSwapPartySlots(indexA: Int, indexB: Int)
+    fun onOpenNewPokemonEditor(assignToPartyId: Long? = null, assignToSlotIndex: Int? = null)
+    fun onOpenEditPokemon(item: SavedPokemonUiItem)
+    fun onDismissEditor()
+    fun onUpdateEditor(transform: (PokemonEditorState) -> PokemonEditorState)
+    fun onChangeEditorSpecies(species: PokemonSpecies)
+    fun onToggleEditorMega(megaFormId: String?)
+    fun onSelectEditorItem(item: ItemData?)
+    fun onSelectEditorAbility(ability: AbilityData?)
+    fun onSelectEditorNature(nature: Nature)
+    fun onToggleEditorNatureBoost(stat: StatType)
+    fun onToggleEditorNatureLower(stat: StatType)
+    fun onSetEditorStatSp(stat: StatType, sp: Int)
+    fun onStepEditorActualStat(stat: StatType, delta: Int)
+    fun onSetEditorActualStat(stat: StatType, targetActualStat: Int)
+    fun onResetEditorSpread()
+    fun onApplyEditorPreset(preset: SpPreset)
+    fun onSelectEditorMove(slotIndex: Int, moveId: String?)
+    fun onSaveEditor(loadTarget: LoadCalcTarget = LoadCalcTarget.NONE)
+    fun onDuplicateSavedPokemon(id: Long)
+    fun onDeleteSavedPokemon(id: Long)
+    fun onOpenSlotPicker(slotIndex: Int)
+    fun onDismissSlotPicker()
+    fun onAssignPokemonToSlot(slotIndex: Int, savedPokemonId: Long?)
+    fun onLoadToCalc(item: SavedPokemonUiItem, asAttacker: Boolean)
+}
+
+enum class LoadCalcTarget {
+    NONE,
+    ATTACKER,
+    DEFENDER
 }

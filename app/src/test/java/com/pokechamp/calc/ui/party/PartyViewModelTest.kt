@@ -1,0 +1,360 @@
+package com.pokechamp.calc.ui.party
+
+import com.pokechamp.calc.data.local.LocalPartyRepository
+import com.pokechamp.calc.data.local.PartySlotWithPokemon
+import com.pokechamp.calc.data.local.PartyWithSlots
+import com.pokechamp.calc.data.local.entity.PartyEntity
+import com.pokechamp.calc.data.local.entity.PartySlotEntity
+import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
+import com.pokechamp.calc.data.master.DirectoryOverrideMasterDataSource
+import com.pokechamp.calc.data.master.MasterDataRepository
+import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.Nature
+import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PartyViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private lateinit var fakeRepo: InMemoryPartyRepository
+    private lateinit var masterRepo: MasterDataRepository
+    private var lastLoadedToCalc: Pair<SavedPokemonUiItem, Boolean>? = null
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        fakeRepo = InMemoryPartyRepository()
+        val assetsDir = listOf(
+            File("src/main/assets/data"),
+            File("app/src/main/assets/data")
+        ).firstOrNull { it.isDirectory }
+            ?: error("Could not locate assets/data directory")
+        masterRepo = MasterDataRepository(
+            dataSource = DirectoryOverrideMasterDataSource(assetsDir),
+            ioDispatcher = testDispatcher
+        )
+        lastLoadedToCalc = null
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(): PartyViewModel = PartyViewModel(
+        localPartyRepository = fakeRepo,
+        masterDataRepository = masterRepo,
+        onRequestLoadToCalc = { item, asAttacker -> lastLoadedToCalc = item to asAttacker }
+    )
+
+    @Test
+    fun partyCrud_createUpdateAndDeleteWorksCleanly() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertEquals(1, vm.uiState.value.parties.size)
+        val defaultId = vm.uiState.value.parties.first().id
+
+        // Create second party (Doubles)
+        vm.onCreateParty("トリル構築", "ダブル")
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.parties.size)
+        val created = vm.uiState.value.selectedParty
+        assertNotNull(created)
+        assertEquals("トリル構築", created!!.name)
+        assertEquals(BattleFormat.DOUBLES, created.format)
+        assertEquals("ダブル", created.formatTag)
+
+        // Update name and format
+        vm.onUpdatePartyMeta(created.id, "雨トリル構築", "シングル")
+        advanceUntilIdle()
+        val updated = vm.uiState.value.parties.first { it.id == created.id }
+        assertEquals("雨トリル構築", updated.name)
+        assertEquals(BattleFormat.SINGLES, updated.format)
+
+        // Delete created party -> falls back to default party
+        vm.onDeleteParty(created.id)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.parties.size)
+        assertEquals(defaultId, vm.uiState.value.selectedPartyId)
+    }
+
+    @Test
+    fun editorSpeciesChange_clearsOldMovesAndOldMegaStone() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val charizard = state.allSpecies.first { it.id == "charizard" }
+        val garchomp = state.allSpecies.first { it.id == "garchomp" }
+        val flamethrower = state.allMoves.first { it.id == "flamethrower" }
+
+        vm.onOpenNewPokemonEditor()
+        val opened = vm.uiState.value.editor!!
+        assertTrue(opened.openSpeciesPickerOnStart)
+        assertTrue(opened.moveIds.all { it == null })
+
+        // Pick Charizard, Mega X, add Flamethrower
+        vm.onChangeEditorSpecies(charizard)
+        assertFalse(vm.uiState.value.editor!!.openSpeciesPickerOnStart)
+        assertFalse(vm.uiState.value.editor!!.isDirty)
+
+        vm.onToggleEditorMega("charizard_mega_x")
+        vm.onSelectEditorMove(0, flamethrower.id)
+        val megaXEditor = vm.uiState.value.editor!!
+        assertEquals("charizard_mega_x", megaXEditor.species.id)
+        assertEquals("charizardite_x", megaXEditor.itemId)
+        assertEquals(flamethrower.id, megaXEditor.moveIds[0])
+        assertTrue(megaXEditor.isDirty)
+
+        // Switch directly from Mega X -> Mega Y (same lineage preserves move)
+        vm.onToggleEditorMega("charizard_mega_y")
+        val megaYEditor = vm.uiState.value.editor!!
+        assertEquals("charizard_mega_y", megaYEditor.species.id)
+        assertEquals("charizardite_y", megaYEditor.itemId)
+        assertEquals(flamethrower.id, megaYEditor.moveIds[0])
+
+        // Switch species to unrelated Garchomp -> clears Mega Stone and old moves!
+        vm.onChangeEditorSpecies(garchomp)
+        val garchompEditor = vm.uiState.value.editor!!
+        assertEquals("garchomp", garchompEditor.species.id)
+        assertNull(garchompEditor.itemId)
+        assertFalse(garchompEditor.isMegaDefault)
+        assertTrue(garchompEditor.moveIds.all { it == null })
+    }
+
+    @Test
+    fun editorStatTable_bidirectionalNatureSmartCapAndMoveSlotPreservation() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val garchomp = state.allSpecies.first { it.id == "garchomp" }
+        val eq = state.allMoves.first { it.id == "earthquake" }
+        val dragonClaw = state.allMoves.first { it.id == "dragon_claw" }
+        val compatibleMegaStone = state.allItems.first { it.id == BattleIds.MEGA_STONE_COMPATIBLE }
+
+        vm.onOpenNewPokemonEditor()
+        vm.onChangeEditorSpecies(garchomp)
+
+        // Bidirectional nature toggle: DEF+ then SPE- -> RELAXED (one of the 10 previously missing natures!)
+        vm.onToggleEditorNatureBoost(StatType.DEF)
+        vm.onToggleEditorNatureLower(StatType.SPE)
+        assertEquals(Nature.RELAXED, vm.uiState.value.editor!!.nature)
+
+        // Smart 66 SP cap: H32 + A32 + S32 -> S clamps cleanly to 2 (total 66)
+        vm.onSetEditorStatSp(StatType.HP, 32)
+        vm.onSetEditorStatSp(StatType.ATK, 32)
+        vm.onSetEditorStatSp(StatType.SPE, 32)
+        val spread = vm.uiState.value.editor!!.spread
+        assertEquals(StatSpread(hp = 32, atk = 32, spe = 2), spread)
+        assertEquals(66, spread.total)
+
+        // Reset spread -> all 0
+        vm.onResetEditorSpread()
+        assertEquals(StatSpread.ZERO, vm.uiState.value.editor!!.spread)
+
+        // Direct actual stat input reverse-calculates SP: Garchomp HP base 108 -> target 200 -> SP 17
+        vm.onSetEditorActualStat(StatType.HP, 200)
+        assertEquals(17, vm.uiState.value.editor!!.spread.hp)
+
+        // Generic compatible Mega Stone auto-evolves Garchomp
+        vm.onSelectEditorItem(compatibleMegaStone)
+        assertTrue(vm.uiState.value.editor!!.species.isMega)
+
+        // Move slot preservation & deduplication
+        vm.onSelectEditorMove(0, eq.id)
+        vm.onSelectEditorMove(2, dragonClaw.id)
+        // Picking eq in slot 2 swaps slots instead of duplicating
+        vm.onSelectEditorMove(2, eq.id)
+        assertEquals(listOf(dragonClaw.id, null, eq.id, null), vm.uiState.value.editor!!.moveIds)
+
+        // Clear slot 0 -> slot 2 stays at index 2 after save & re-open
+        vm.onSelectEditorMove(0, null)
+        vm.onSaveEditor(LoadCalcTarget.ATTACKER)
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.editor)
+        assertNotNull(lastLoadedToCalc)
+        assertTrue(lastLoadedToCalc!!.second)
+
+        val saved = vm.uiState.value.savedPokemon.single()
+        assertEquals(listOf(null, null, eq.id, null), saved.moveSlotIds)
+        vm.onOpenEditPokemon(saved)
+        assertEquals(listOf(null, null, eq.id, null), vm.uiState.value.editor!!.moveIds)
+    }
+
+    @Test
+    fun slotAssignment_preventsDuplicatesBySwappingAndSupportsDuplicatePokemon() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val garchomp = vm.uiState.value.allSpecies.first { it.id == "garchomp" }
+        val partyId = vm.uiState.value.selectedParty!!.id
+
+        vm.onOpenNewPokemonEditor(assignToPartyId = partyId, assignToSlotIndex = 0)
+        vm.onChangeEditorSpecies(garchomp)
+        vm.onUpdateEditor { it.copy(nickname = "先発ガブ") }
+        vm.onSaveEditor(LoadCalcTarget.NONE)
+        advanceUntilIdle()
+
+        val mon1 = vm.uiState.value.savedPokemon.single()
+        assertEquals(mon1.id, vm.uiState.value.selectedParty!!.slots[0].pokemon?.id)
+
+        // Assigning the same mon1 to slot 2 swaps instead of duplicating
+        vm.onAssignPokemonToSlot(slotIndex = 2, savedPokemonId = mon1.id)
+        advanceUntilIdle()
+        val slotsAfterMove = vm.uiState.value.selectedParty!!.slots
+        assertNull(slotsAfterMove[0].pokemon)
+        assertEquals(mon1.id, slotsAfterMove[2].pokemon?.id)
+        assertEquals(1, vm.uiState.value.selectedParty!!.filledCount)
+
+        // Duplicate saved Pokemon in BOX
+        vm.onDuplicateSavedPokemon(mon1.id)
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.savedPokemon.size)
+
+        // Search filter works across kana and nickname
+        val byNick = filterSavedPokemon(vm.uiState.value.savedPokemon, "先発")
+        assertEquals(2, byNick.size)
+        val bySpeciesKana = filterSavedPokemon(vm.uiState.value.savedPokemon, "がぶりあす")
+        assertEquals(2, bySpeciesKana.size)
+    }
+}
+
+private class InMemoryPartyRepository : LocalPartyRepository {
+    private var nextPokemonId = 1L
+    private var nextPartyId = 1L
+
+    private val pokemonFlow = MutableStateFlow<List<SavedPokemonEntity>>(emptyList())
+    private val partiesFlow = MutableStateFlow<List<PartyEntity>>(emptyList())
+    private val slotsFlow = MutableStateFlow<List<PartySlotEntity>>(emptyList())
+
+    override fun observeSavedPokemon(): Flow<List<SavedPokemonEntity>> = pokemonFlow
+
+    override fun observeSavedPokemonById(id: Long): Flow<SavedPokemonEntity?> =
+        pokemonFlow.map { list -> list.firstOrNull { it.id == id } }
+
+    override suspend fun getSavedPokemonById(id: Long): SavedPokemonEntity? =
+        pokemonFlow.value.firstOrNull { it.id == id }
+
+    override suspend fun savePokemon(pokemon: SavedPokemonEntity): Long {
+        return if (pokemon.id == 0L) {
+            val id = nextPokemonId++
+            val inserted = pokemon.copy(id = id)
+            pokemonFlow.update { listOf(inserted) + it }
+            id
+        } else {
+            pokemonFlow.update { list -> list.map { if (it.id == pokemon.id) pokemon else it } }
+            pokemon.id
+        }
+    }
+
+    override suspend fun duplicatePokemon(id: Long): Long? {
+        val existing = getSavedPokemonById(id) ?: return null
+        val copyName = if (existing.nickname.isBlank()) "" else "${existing.nickname} (コピー)"
+        return savePokemon(existing.copy(id = 0L, nickname = copyName))
+    }
+
+    override suspend fun deletePokemon(id: Long) {
+        pokemonFlow.update { list -> list.filterNot { it.id == id } }
+        slotsFlow.update { list -> list.filterNot { it.savedPokemonId == id } }
+    }
+
+    override fun observePartiesWithSlots(): Flow<List<PartyWithSlots>> =
+        combine(partiesFlow, slotsFlow, pokemonFlow) { parties, slots, mons ->
+            val monById = mons.associateBy { it.id }
+            parties.map { party ->
+                val resolved = slots.filter { it.partyId == party.id }
+                    .mapNotNull { slot ->
+                        monById[slot.savedPokemonId]?.let { PartySlotWithPokemon(slot.slotIndex, it) }
+                    }
+                    .sortedBy { it.slotIndex }
+                PartyWithSlots(party, resolved)
+            }
+        }
+
+    override fun observePartyWithSlots(partyId: Long): Flow<PartyWithSlots?> =
+        observePartiesWithSlots().map { list -> list.firstOrNull { it.party.id == partyId } }
+
+    override suspend fun createParty(name: String, format: String, regulationId: String): Long {
+        val id = nextPartyId++
+        val entity = PartyEntity(
+            id = id,
+            name = name.trim().ifEmpty { "マイパーティ" },
+            format = if (format.equals("DOUBLES", ignoreCase = true)) "DOUBLES" else "SINGLES",
+            regulationId = regulationId
+        )
+        partiesFlow.update { it + entity }
+        return id
+    }
+
+    override suspend fun updatePartyMeta(partyId: Long, name: String, format: String?, regulationId: String?) {
+        partiesFlow.update { list ->
+            list.map { cur ->
+                if (cur.id != partyId) cur
+                else cur.copy(
+                    name = name.trim().ifEmpty { cur.name },
+                    format = format?.let { if (it.equals("DOUBLES", ignoreCase = true)) "DOUBLES" else "SINGLES" } ?: cur.format,
+                    regulationId = regulationId ?: cur.regulationId
+                )
+            }
+        }
+    }
+
+    override suspend fun deleteParty(partyId: Long) {
+        partiesFlow.update { list -> list.filterNot { it.id == partyId } }
+        slotsFlow.update { list -> list.filterNot { it.partyId == partyId } }
+    }
+
+    override suspend fun assignSlot(partyId: Long, slotIndex: Int, savedPokemonId: Long) {
+        slotsFlow.update { list ->
+            list.filterNot { it.partyId == partyId && it.slotIndex == slotIndex } +
+                PartySlotEntity(partyId, slotIndex, savedPokemonId)
+        }
+    }
+
+    override suspend fun clearSlot(partyId: Long, slotIndex: Int) {
+        slotsFlow.update { list -> list.filterNot { it.partyId == partyId && it.slotIndex == slotIndex } }
+    }
+
+    override suspend fun swapSlots(partyId: Long, indexA: Int, indexB: Int) {
+        if (indexA == indexB) return
+        slotsFlow.update { list ->
+            val slotA = list.firstOrNull { it.partyId == partyId && it.slotIndex == indexA }
+            val slotB = list.firstOrNull { it.partyId == partyId && it.slotIndex == indexB }
+            val remaining = list.filterNot { it.partyId == partyId && (it.slotIndex == indexA || it.slotIndex == indexB) }.toMutableList()
+            if (slotA != null) remaining.add(PartySlotEntity(partyId, indexB, slotA.savedPokemonId))
+            if (slotB != null) remaining.add(PartySlotEntity(partyId, indexA, slotB.savedPokemonId))
+            remaining
+        }
+    }
+
+    override suspend fun ensureDefaultPartyExists(defaultName: String): Long {
+        return partiesFlow.value.firstOrNull()?.id ?: createParty(defaultName)
+    }
+}

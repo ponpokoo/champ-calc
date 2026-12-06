@@ -144,6 +144,11 @@ fun PokeChampAppRoot(
                             AppDestination.HISTORY -> CalcHistoryScreen(
                                 state = historyState,
                                 onBackToCalc = { currentDestination = AppDestination.CALC },
+                                onSendToCalc = { item ->
+                                    if (calcViewModel.loadFromHistory(item.entity)) {
+                                        currentDestination = AppDestination.CALC
+                                    }
+                                },
                                 onTogglePin = historyViewModel::togglePinned,
                                 onDeleteItem = historyViewModel::deleteResult,
                                 onClearAll = historyViewModel::clearAll,

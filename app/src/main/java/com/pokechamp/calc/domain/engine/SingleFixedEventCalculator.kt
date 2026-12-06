@@ -50,6 +50,8 @@ object SingleFixedEventCalculator {
         FixedEventType.SPIKES_3
     )
 
+    fun isPreAttackEvent(type: FixedEventType): Boolean = type in PRE_ATTACK_EVENTS
+
     fun calculate(
         attacker: BattleSide,
         defender: BattleSide,
@@ -61,11 +63,84 @@ object SingleFixedEventCalculator {
     ): SingleFixedEventSummary? {
         if (fixedEvents.isEmpty()) return null
 
-        val maxHp = baseResult.defenderMaxHp.coerceAtLeast(1)
         val orderedEvents = FixedEventType.entries.filter { it in fixedEvents }
-        val preEvents = orderedEvents.filter { it in PRE_ATTACK_EVENTS }
-        val postEvents = orderedEvents.filterNot { it in PRE_ATTACK_EVENTS }
+        val preSteps = orderedEvents.filter(::isPreAttackEvent).map(::toDefaultStep)
+        val postSteps = orderedEvents.filterNot(::isPreAttackEvent).map(::toDefaultStep)
+        return evaluateSteps(
+            attacker = attacker,
+            defender = defender,
+            move = move,
+            field = field,
+            defenderHpInput = defenderHpInput,
+            baseResult = baseResult,
+            preSteps = preSteps,
+            postSteps = postSteps
+        )
+    }
 
+    /**
+     * Evaluates the primary single-attack result combined with all enabled [TimelineStep.FixedEvent]
+     * entries currently present in the additive queue, preserving their relative order around
+     * [liveStepId] and supporting repeated events (e.g. Leftovers x2).
+     */
+    fun calculateFromTimeline(
+        attacker: BattleSide,
+        defender: BattleSide,
+        move: MoveData,
+        field: FieldState,
+        defenderHpInput: DefenderHpInput,
+        baseResult: DamageResult,
+        timelineSteps: List<TimelineStep>,
+        liveStepId: String
+    ): SingleFixedEventSummary? {
+        val enabledFixed = timelineSteps.filterIsInstance<TimelineStep.FixedEvent>().filter { it.enabled }
+        if (enabledFixed.isEmpty()) return null
+
+        val liveIndex = timelineSteps.indexOfFirst { it.id == liveStepId }
+        val preSteps: List<TimelineStep.FixedEvent>
+        val postSteps: List<TimelineStep.FixedEvent>
+        if (liveIndex >= 0) {
+            preSteps = timelineSteps.subList(0, liveIndex)
+                .filterIsInstance<TimelineStep.FixedEvent>()
+                .filter { it.enabled }
+            postSteps = timelineSteps.subList(liveIndex + 1, timelineSteps.size)
+                .filterIsInstance<TimelineStep.FixedEvent>()
+                .filter { it.enabled }
+        } else {
+            preSteps = enabledFixed.filter { isPreAttackEvent(it.eventType) }
+            postSteps = enabledFixed.filterNot { isPreAttackEvent(it.eventType) }
+        }
+
+        return evaluateSteps(
+            attacker = attacker,
+            defender = defender,
+            move = move,
+            field = field,
+            defenderHpInput = defenderHpInput,
+            baseResult = baseResult,
+            preSteps = preSteps,
+            postSteps = postSteps
+        )
+    }
+
+    private fun toDefaultStep(type: FixedEventType): TimelineStep.FixedEvent = TimelineStep.FixedEvent(
+        id = "__single_fixed_${type.name}__",
+        enabled = true,
+        labelJa = type.labelJa,
+        eventType = type
+    )
+
+    private fun evaluateSteps(
+        attacker: BattleSide,
+        defender: BattleSide,
+        move: MoveData,
+        field: FieldState,
+        defenderHpInput: DefenderHpInput,
+        baseResult: DamageResult,
+        preSteps: List<TimelineStep.FixedEvent>,
+        postSteps: List<TimelineStep.FixedEvent>
+    ): SingleFixedEventSummary {
+        val maxHp = baseResult.defenderMaxHp.coerceAtLeast(1)
         val attackStep = TimelineStep.AttackSnapshot(
             id = "__single_fixed_attack__",
             enabled = true,
@@ -76,28 +151,21 @@ object SingleFixedEventCalculator {
             hitCountOverride = field.manualHitCount
         )
 
-        fun toStep(type: FixedEventType): TimelineStep.FixedEvent = TimelineStep.FixedEvent(
-            id = "__single_fixed_${type.name}__",
-            enabled = true,
-            labelJa = type.labelJa,
-            eventType = type
-        )
-
-        val steps = preEvents.map(::toStep) + attackStep + postEvents.map(::toStep)
+        val orderedFixedSteps = preSteps + postSteps
+        val steps = preSteps + attackStep + postSteps
         val sim = TimelineSimulator.simulate(
             defender = defender,
             steps = steps,
             defenderHpInput = defenderHpInput
         )
 
-        val appliedEvents = orderedEvents.map { type ->
-            val step = toStep(type)
+        val appliedEvents = orderedFixedSteps.map { step ->
             val amount = TimelineSimulator.fixedEventAmount(step, defender, maxHp, field)
-            val isRecovery = isRecoveryForDefender(type, defender)
+            val isRecovery = isRecoveryForDefender(step, defender)
             val delta = if (isRecovery) -amount else amount
             AppliedSingleFixedEvent(
-                type = type,
-                labelJa = type.labelJa,
+                type = step.eventType,
+                labelJa = step.effectiveLabelJa,
                 netDamageDelta = delta
             )
         }
@@ -136,10 +204,13 @@ object SingleFixedEventCalculator {
         )
     }
 
-    private fun isRecoveryForDefender(type: FixedEventType, defender: BattleSide): Boolean = when (type) {
-        FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes
-        FixedEventType.POISON -> defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL
-        else -> type.isRecovery
+    private fun isRecoveryForDefender(step: TimelineStep.FixedEvent, defender: BattleSide): Boolean {
+        step.isRecoveryOverride?.let { return it }
+        return when (step.eventType) {
+            FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes
+            FixedEventType.POISON -> defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL
+            else -> step.eventType.isRecovery
+        }
     }
 
     private fun resolveVerdictAndHits(

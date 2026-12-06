@@ -1,0 +1,489 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "ba02a6ef4a5d9439f6bb6c2aa20a048f",
+    "entities": [
+      {
+        "tableName": "saved_pokemon",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nickname` TEXT NOT NULL, `speciesId` TEXT NOT NULL, `megaPokemonId` TEXT, `isMegaDefault` INTEGER NOT NULL, `natureName` TEXT NOT NULL, `abilityId` TEXT, `itemId` TEXT, `spHp` INTEGER NOT NULL, `spAtk` INTEGER NOT NULL, `spDef` INTEGER NOT NULL, `spSpa` INTEGER NOT NULL, `spSpd` INTEGER NOT NULL, `spSpe` INTEGER NOT NULL, `move1Id` TEXT, `move2Id` TEXT, `move3Id` TEXT, `move4Id` TEXT, `notes` TEXT NOT NULL, `updatedAtMillis` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nickname",
+            "columnName": "nickname",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "speciesId",
+            "columnName": "speciesId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "megaPokemonId",
+            "columnName": "megaPokemonId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isMegaDefault",
+            "columnName": "isMegaDefault",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "natureName",
+            "columnName": "natureName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "abilityId",
+            "columnName": "abilityId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "spHp",
+            "columnName": "spHp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spAtk",
+            "columnName": "spAtk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spDef",
+            "columnName": "spDef",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spSpa",
+            "columnName": "spSpa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spSpd",
+            "columnName": "spSpd",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spSpe",
+            "columnName": "spSpe",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "move1Id",
+            "columnName": "move1Id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "move2Id",
+            "columnName": "move2Id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "move3Id",
+            "columnName": "move3Id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "move4Id",
+            "columnName": "move4Id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updatedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_saved_pokemon_speciesId",
+            "unique": false,
+            "columnNames": [
+              "speciesId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_saved_pokemon_speciesId` ON `${TABLE_NAME}` (`speciesId`)"
+          },
+          {
+            "name": "index_saved_pokemon_updatedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "updatedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_saved_pokemon_updatedAtMillis` ON `${TABLE_NAME}` (`updatedAtMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "parties",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `format` TEXT NOT NULL, `regulationId` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "format",
+            "columnName": "format",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "regulationId",
+            "columnName": "regulationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updatedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_parties_updatedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "updatedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_parties_updatedAtMillis` ON `${TABLE_NAME}` (`updatedAtMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "party_slots",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`partyId` INTEGER NOT NULL, `slotIndex` INTEGER NOT NULL, `savedPokemonId` INTEGER NOT NULL, PRIMARY KEY(`partyId`, `slotIndex`), FOREIGN KEY(`partyId`) REFERENCES `parties`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`savedPokemonId`) REFERENCES `saved_pokemon`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "partyId",
+            "columnName": "partyId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "slotIndex",
+            "columnName": "slotIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "savedPokemonId",
+            "columnName": "savedPokemonId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "partyId",
+            "slotIndex"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_party_slots_partyId",
+            "unique": false,
+            "columnNames": [
+              "partyId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_party_slots_partyId` ON `${TABLE_NAME}` (`partyId`)"
+          },
+          {
+            "name": "index_party_slots_savedPokemonId",
+            "unique": false,
+            "columnNames": [
+              "savedPokemonId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_party_slots_savedPokemonId` ON `${TABLE_NAME}` (`savedPokemonId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "parties",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "partyId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "saved_pokemon",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "savedPokemonId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "saved_calc_results",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, `titleJa` TEXT NOT NULL, `attackerSpeciesId` TEXT NOT NULL, `attackerNameJa` TEXT NOT NULL, `attackerIsMega` INTEGER NOT NULL, `defenderSpeciesId` TEXT NOT NULL, `defenderNameJa` TEXT NOT NULL, `defenderIsMega` INTEGER NOT NULL, `moveId` TEXT NOT NULL, `moveNameJa` TEXT NOT NULL, `moveTypeName` TEXT NOT NULL, `battleFormat` TEXT NOT NULL, `defenderStartHpPercent` INTEGER NOT NULL, `minDamage` INTEGER NOT NULL, `maxDamage` INTEGER NOT NULL, `defenderMaxHp` INTEGER NOT NULL, `minPercent` REAL NOT NULL, `maxPercent` REAL NOT NULL, `koSummaryJa` TEXT NOT NULL, `koVerdictName` TEXT NOT NULL, `hitsToKoMax` INTEGER NOT NULL, `spreadSummaryJa` TEXT NOT NULL, `conditionsSummaryJa` TEXT NOT NULL, `shareTextJa` TEXT NOT NULL, `isTimeline` INTEGER NOT NULL, `timelineStepCount` INTEGER NOT NULL, `calcSnapshotJson` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPinned",
+            "columnName": "isPinned",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleJa",
+            "columnName": "titleJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attackerSpeciesId",
+            "columnName": "attackerSpeciesId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attackerNameJa",
+            "columnName": "attackerNameJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attackerIsMega",
+            "columnName": "attackerIsMega",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defenderSpeciesId",
+            "columnName": "defenderSpeciesId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defenderNameJa",
+            "columnName": "defenderNameJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defenderIsMega",
+            "columnName": "defenderIsMega",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moveId",
+            "columnName": "moveId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moveNameJa",
+            "columnName": "moveNameJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moveTypeName",
+            "columnName": "moveTypeName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "battleFormat",
+            "columnName": "battleFormat",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defenderStartHpPercent",
+            "columnName": "defenderStartHpPercent",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minDamage",
+            "columnName": "minDamage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxDamage",
+            "columnName": "maxDamage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defenderMaxHp",
+            "columnName": "defenderMaxHp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minPercent",
+            "columnName": "minPercent",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxPercent",
+            "columnName": "maxPercent",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "koSummaryJa",
+            "columnName": "koSummaryJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "koVerdictName",
+            "columnName": "koVerdictName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hitsToKoMax",
+            "columnName": "hitsToKoMax",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spreadSummaryJa",
+            "columnName": "spreadSummaryJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conditionsSummaryJa",
+            "columnName": "conditionsSummaryJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shareTextJa",
+            "columnName": "shareTextJa",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isTimeline",
+            "columnName": "isTimeline",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timelineStepCount",
+            "columnName": "timelineStepCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "calcSnapshotJson",
+            "columnName": "calcSnapshotJson",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_saved_calc_results_isPinned_createdAtMillis",
+            "unique": false,
+            "columnNames": [
+              "isPinned",
+              "createdAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_saved_calc_results_isPinned_createdAtMillis` ON `${TABLE_NAME}` (`isPinned`, `createdAtMillis`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ba02a6ef4a5d9439f6bb6c2aa20a048f')"
+    ]
+  }
+}

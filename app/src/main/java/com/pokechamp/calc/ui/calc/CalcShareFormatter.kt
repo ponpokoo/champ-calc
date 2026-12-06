@@ -2,12 +2,16 @@ package com.pokechamp.calc.ui.calc
 
 import android.content.Context
 import android.content.Intent
+import com.pokechamp.calc.data.local.CalcHistorySnapshotCodec
 import com.pokechamp.calc.data.local.entity.SavedCalcResultEntity
+import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
+import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
@@ -150,15 +154,61 @@ object CalcShareFormatter {
         defender: BattleSide,
         move: MoveData,
         field: FieldState,
-        defenderHpPercent: Int,
+        defenderHpInput: DefenderHpInput,
         result: DamageResult,
         allAbilities: List<AbilityData>,
-        allItems: List<ItemData>
+        allItems: List<ItemData>,
+        singleFixedEvents: Set<FixedEventType> = emptySet(),
+        singleFixedSummary: SingleFixedEventSummary? = null,
+        fixedEventTimelineSteps: List<TimelineStep> = emptyList()
     ): SavedCalcResultEntity {
-        val condTags = buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems)
+        val atkStat = when {
+            move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
+            move.category == MoveCategory.SPECIAL -> StatType.SPA
+            else -> StatType.ATK
+        }
+        val defStat = when {
+            move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
+            move.category == MoveCategory.SPECIAL -> StatType.SPD
+            else -> StatType.DEF
+        }
+        val atkTag = "${atkStat.shortLabel}${attacker.spread[atkStat]}${natureArrow(attacker.nature.modifierFor(atkStat))}"
+        val defTag = "H${defender.spread.hp}/${defStat.shortLabel}${defender.spread[defStat]}${natureArrow(defender.nature.modifierFor(defStat))}"
+        val spreadSummary = "$atkTag → $defTag"
+
+        val condTags = buildList {
+            addAll(buildActiveConditionTags(attacker, defender, move, field, allAbilities, allItems))
+            if (singleFixedSummary != null) {
+                val grouped = LinkedHashMap<String, Int>()
+                singleFixedSummary.appliedEvents.forEach { ev ->
+                    grouped[ev.labelJa] = (grouped[ev.labelJa] ?: 0) + 1
+                }
+                grouped.forEach { (label, count) ->
+                    add(if (count > 1) "${label}×$count" else label)
+                }
+            }
+        }
         val shareText = buildSingleShareText(
-            attacker, defender, move, field, defenderHpPercent, result, allAbilities, allItems
+            attacker, defender, move, field, defenderHpInput.percent, result, allAbilities, allItems
         )
+        val snapshotJson = CalcHistorySnapshotCodec.encode(
+            CalcHistorySnapshotCodec.fromSingle(
+                attacker = attacker,
+                defender = defender,
+                move = move,
+                field = field,
+                defenderHpInput = defenderHpInput,
+                singleFixedEvents = singleFixedEvents,
+                timelineSteps = fixedEventTimelineSteps
+            )
+        )
+        val effectiveVerdict = singleFixedSummary?.koVerdict ?: result.koVerdict
+        val effectiveHitsMax = singleFixedSummary?.hitsToKoMax ?: result.hitsToKoMax
+        val effectiveMinDamage = singleFixedSummary?.combinedMinDamage ?: result.minDamage
+        val effectiveMaxDamage = singleFixedSummary?.combinedMaxDamage ?: result.maxDamage
+        val effectiveMinPercent = singleFixedSummary?.combinedMinPercent ?: result.minPercent
+        val effectiveMaxPercent = singleFixedSummary?.combinedMaxPercent ?: result.maxPercent
+        val effectiveKoSummary = singleFixedSummary?.shortVerdictJa ?: result.koSummaryJa
         return SavedCalcResultEntity(
             titleJa = "${attacker.species.nameJa} → ${defender.species.nameJa} (${move.nameJa})",
             attackerSpeciesId = attacker.species.id,
@@ -171,17 +221,21 @@ object CalcShareFormatter {
             moveNameJa = move.nameJa,
             moveTypeName = move.type.name,
             battleFormat = field.format.name,
-            defenderStartHpPercent = defenderHpPercent,
-            minDamage = result.minDamage,
-            maxDamage = result.maxDamage,
+            defenderStartHpPercent = defenderHpInput.percent,
+            minDamage = effectiveMinDamage,
+            maxDamage = effectiveMaxDamage,
             defenderMaxHp = result.defenderMaxHp,
-            minPercent = result.minPercent,
-            maxPercent = result.maxPercent,
-            koSummaryJa = result.koSummaryJa,
+            minPercent = effectiveMinPercent,
+            maxPercent = effectiveMaxPercent,
+            koSummaryJa = effectiveKoSummary,
+            koVerdictName = effectiveVerdict.name,
+            hitsToKoMax = effectiveHitsMax,
+            spreadSummaryJa = spreadSummary,
             conditionsSummaryJa = condTags.joinToString("・"),
             shareTextJa = shareText,
             isTimeline = false,
-            timelineStepCount = 0
+            timelineStepCount = 0,
+            calcSnapshotJson = snapshotJson
         )
     }
 
@@ -213,7 +267,7 @@ object CalcShareFormatter {
         defender: BattleSide,
         fallbackMove: MoveData,
         field: FieldState,
-        defenderHpPercent: Int,
+        defenderHpInput: DefenderHpInput,
         steps: List<TimelineStep>,
         result: TimelineResult
     ): SavedCalcResultEntity {
@@ -237,7 +291,18 @@ object CalcShareFormatter {
             KoVerdict.RANDOM_KO -> String.format(Locale.JAPAN, "撃破 %.1f%%", result.finalKoProbability * 100.0)
             KoVerdict.GUARANTEED_SURVIVE -> "残${result.remainingPctMin}〜${result.remainingPctMax}%"
         }
-        val shareText = buildTimelineShareText(defender, steps, defenderHpPercent, result)
+        val shareText = buildTimelineShareText(defender, steps, defenderHpInput.percent, result)
+        val defSpreadSummary = "防御 H${defender.spread.hp}/B${defender.spread.def}${natureArrow(defender.nature.modifierFor(StatType.DEF))}/D${defender.spread.spd}${natureArrow(defender.nature.modifierFor(StatType.SPD))}"
+        val snapshotJson = CalcHistorySnapshotCodec.encode(
+            CalcHistorySnapshotCodec.fromTimeline(
+                attacker = atk,
+                defender = defender,
+                move = mv,
+                field = field,
+                defenderHpInput = defenderHpInput,
+                steps = steps
+            )
+        )
         return SavedCalcResultEntity(
             titleJa = "加算(${enabledSteps.size}) → ${defender.species.nameJa}",
             attackerSpeciesId = atk.species.id,
@@ -250,17 +315,21 @@ object CalcShareFormatter {
             moveNameJa = "加算 (${enabledSteps.size}手順)",
             moveTypeName = mv.type.name,
             battleFormat = field.format.name,
-            defenderStartHpPercent = defenderHpPercent,
+            defenderStartHpPercent = defenderHpInput.percent,
             minDamage = minDmg,
             maxDamage = maxDmg,
             defenderMaxHp = result.defenderMaxHp,
             minPercent = (minDmg * 100.0) / maxHpD,
             maxPercent = (maxDmg * 100.0) / maxHpD,
             koSummaryJa = koSummary,
+            koVerdictName = result.finalKoVerdict.name,
+            hitsToKoMax = 0,
+            spreadSummaryJa = defSpreadSummary,
             conditionsSummaryJa = stepSummary,
             shareTextJa = shareText,
             isTimeline = true,
-            timelineStepCount = enabledSteps.size
+            timelineStepCount = enabledSteps.size,
+            calcSnapshotJson = snapshotJson
         )
     }
 

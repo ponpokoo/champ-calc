@@ -43,6 +43,29 @@ object MegaItemSync {
         return requiredMegaStoneIdFor(species, allSpecies) ?: presetItemId
     }
 
+    /**
+     * Resolves the held item when switching from [previousSpecies] to [nextSpecies].
+     * - Switching to a Mega form always equips its required Mega Stone when available.
+     * - Switching to a non-Mega form clears any previously equipped Mega Stone so a Mega Stone
+     *   never leaks onto an unrelated or base-form Pokemon.
+     */
+    fun resolveItemForSpeciesChange(
+        previousSpecies: PokemonSpecies,
+        nextSpecies: PokemonSpecies,
+        currentItemId: String?,
+        allSpecies: List<PokemonSpecies>
+    ): String? {
+        if (nextSpecies.isMega) {
+            return requiredMegaStoneIdFor(nextSpecies, allSpecies)
+                ?: currentItemId?.takeIf { BattleIds.isMegaStone(it) }
+                ?: BattleIds.MEGA_STONE_COMPATIBLE
+        }
+        val wasMegaStone = BattleIds.isMegaStone(currentItemId) ||
+            (previousSpecies.isMega && currentItemId == requiredMegaStoneIdFor(previousSpecies, allSpecies))
+        if (wasMegaStone) return null
+        return currentItemId
+    }
+
     fun resolveItemSelection(
         currentSpecies: PokemonSpecies,
         currentAbilityId: String?,
@@ -53,6 +76,43 @@ object MegaItemSync {
             allSpecies.firstOrNull { it.id == currentSpecies.baseSpeciesId } ?: currentSpecies
         } else {
             currentSpecies
+        }
+
+        // Consolidated picker item "メガストーン（対応）":
+        // Keep current Mega form if already Mega; otherwise evolve into the first Mega form if available.
+        if (selectedItem?.id == BattleIds.MEGA_STONE_COMPATIBLE) {
+            if (currentSpecies.isMega) {
+                val stoneId = requiredMegaStoneIdFor(currentSpecies, allSpecies) ?: selectedItem.id
+                return MegaItemSyncResult(
+                    species = currentSpecies,
+                    itemId = stoneId,
+                    abilityId = currentAbilityId,
+                    isMega = true,
+                    speciesChanged = false
+                )
+            }
+            val preferredLink = baseSpecies.megaForms.firstOrNull {
+                it.labelJa.endsWith("Z", ignoreCase = true) || it.megaPokemonId.endsWith("_z", ignoreCase = true)
+            } ?: baseSpecies.megaForms.firstOrNull()
+            val megaSpecies = preferredLink?.let { link ->
+                allSpecies.firstOrNull { it.id == link.megaPokemonId }
+            }
+            if (preferredLink != null && megaSpecies != null) {
+                return MegaItemSyncResult(
+                    species = megaSpecies,
+                    itemId = preferredLink.requiredItemId.ifBlank { selectedItem.id },
+                    abilityId = megaSpecies.abilityIds.firstOrNull(),
+                    isMega = true,
+                    speciesChanged = megaSpecies.id != currentSpecies.id
+                )
+            }
+            return MegaItemSyncResult(
+                species = currentSpecies,
+                itemId = selectedItem.id,
+                abilityId = currentAbilityId,
+                isMega = false,
+                speciesChanged = false
+            )
         }
 
         val matchingMegaLink = if (selectedItem != null && selectedItem.category == ItemCategory.MEGA_STONE) {

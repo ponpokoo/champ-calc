@@ -7,9 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -50,10 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.ui.calc.CalcShareFormatter
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
+import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.TypeVisualKey
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,6 +70,7 @@ import java.util.Locale
 fun CalcHistoryScreen(
     state: CalcHistoryUiState,
     onBackToCalc: () -> Unit,
+    onSendToCalc: (CalcHistoryUiItem) -> Unit,
     onTogglePin: (Long, Boolean) -> Unit,
     onDeleteItem: (Long) -> Unit,
     onClearAll: () -> Unit,
@@ -91,34 +99,42 @@ fun CalcHistoryScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onBackToCalc)
                 ) {
-                    Text(
-                        text = "← 計算",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = "← 計算",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
                 Text(
                     text = "計算履歴 (${state.items.size})",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             if (state.items.isNotEmpty()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     FilledTonalButton(
                         onClick = {
@@ -139,13 +155,13 @@ fun CalcHistoryScreen(
                     }
                     IconButton(
                         onClick = { showClearConfirm = true },
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = "履歴を全消去",
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -180,19 +196,18 @@ fun CalcHistoryScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 items(state.items, key = { it.entity.id }) { item ->
+                    @Suppress("DEPRECATION")
                     val dismissState = rememberSwipeToDismissBoxState(
                         confirmValueChange = { value ->
                             if (value == SwipeToDismissBoxValue.EndToStart) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onDeleteItem(item.entity.id)
-                                true
-                            } else {
-                                false
+                                pendingDeleteItem = item
                             }
+                            false
                         }
                     )
 
@@ -201,24 +216,40 @@ fun CalcHistoryScreen(
                         enableDismissFromStartToEnd = false,
                         enableDismissFromEndToStart = true,
                         backgroundContent = {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(MaterialTheme.colorScheme.errorContainer)
-                                    .padding(horizontal = 20.dp),
-                                contentAlignment = Alignment.CenterEnd
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_delete),
-                                    contentDescription = "削除",
-                                    tint = MaterialTheme.colorScheme.onErrorContainer
-                                )
+                            if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(MaterialTheme.colorScheme.errorContainer)
+                                        .padding(horizontal = 20.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "削除",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_delete),
+                                            contentDescription = "削除",
+                                            tint = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    }
+                                }
+                            } else {
+                                Box(modifier = Modifier.fillMaxSize())
                             }
                         }
                     ) {
                         CalcHistoryCard(
                             item = item,
+                            onSendToCalc = { onSendToCalc(item) },
                             onTogglePin = { onTogglePin(item.entity.id, item.entity.isPinned) },
                             onShare = {
                                 CalcShareFormatter.sharePlainText(context, item.entity.shareTextJa)
@@ -280,7 +311,11 @@ fun CalcHistoryScreen(
                     onClick = {
                         showClearConfirm = false
                         onClearAll()
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
                 ) {
                     Text("全消去")
                 }
@@ -294,42 +329,60 @@ fun CalcHistoryScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalcHistoryCard(
     item: CalcHistoryUiItem,
+    onSendToCalc: () -> Unit,
     onTogglePin: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit
 ) {
     val e = item.entity
+    val semantics = LocalBattleSemanticColors.current
     val dateStr = remember(e.createdAtMillis) {
         SimpleDateFormat("MM/dd HH:mm", Locale.JAPAN).format(Date(e.createdAtMillis))
     }
     val moveTypeKey = remember(e.moveTypeName) { TypeVisualKey.fromName(e.moveTypeName) }
 
+    // Always use opaque card surfaces so swipe backdrop never bleeds through.
+    val cardContainerColor = if (e.isPinned) {
+        MaterialTheme.colorScheme.secondaryContainer
+            .copy(alpha = 0.28f)
+            .compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+
+    val koTone = when {
+        e.koVerdictName == KoVerdict.GUARANTEED_KO.name -> semantics.guaranteedKo
+        e.koVerdictName == KoVerdict.RANDOM_KO.name -> semantics.rollKo
+        !e.isTimeline && e.hitsToKoMax in 1..2 -> semantics.twoHitKo
+        else -> semantics.safeSurvive
+    }
+    val resultBandColor = koTone.container
+        .copy(alpha = 0.20f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
+
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = if (e.isPinned) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
+        shape = RoundedCornerShape(20.dp),
+        color = cardContainerColor,
         border = BorderStroke(
             width = if (e.isPinned) 1.4.dp else 0.8.dp,
             color = if (e.isPinned) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
             }
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Top Row: Attacker -> Defender Sprites + Move + Timestamp
+            // 1. Meta Row: Pin badge + Battle format / Timeline badge + Timestamp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -340,44 +393,51 @@ private fun CalcHistoryCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    if (item.attackerSpecies != null) {
-                        PokemonSpriteIcon(
-                            species = item.attackerSpecies,
-                            isMegaEvolved = e.attackerIsMega,
-                            size = 34.dp
-                        )
-                    }
-                    Text("→", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black)
-                    if (item.defenderSpecies != null) {
-                        PokemonSpriteIcon(
-                            species = item.defenderSpecies,
-                            isMegaEvolved = e.defenderIsMega,
-                            size = 34.dp
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${e.attackerNameJa} → ${e.defenderNameJa}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    if (e.isPinned) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
-                            TypePillBadge(type = moveTypeKey, compact = true)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_push_pin),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Text(
+                                    text = "ピン留め",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Text(
+                            text = if (e.battleFormat == "DOUBLES") "ダブル" else "シングル",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (e.isTimeline) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        ) {
                             Text(
-                                text = e.moveNameJa,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (e.battleFormat == "DOUBLES") "ダブル" else "シングル",
+                                text = "加算 ${e.timelineStepCount}手順",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -390,40 +450,126 @@ private fun CalcHistoryCard(
                 )
             }
 
-            // Middle Row: KO Summary Badge + Damage % + Integer Range
+            // 2. Matchup Row: Sprites + Pokemon names + Move & Spread summary
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (item.attackerSpecies != null) {
+                        PokemonSpriteIcon(
+                            species = item.attackerSpecies,
+                            isMegaEvolved = e.attackerIsMega,
+                            size = 36.dp
+                        )
+                    }
                     Text(
-                        text = e.koSummaryJa,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "${e.minDamage}〜${e.maxDamage} / ${e.defenderMaxHp}" +
-                            if (e.defenderStartHpPercent < 100) " (開始${e.defenderStartHpPercent}%)" else "",
-                        style = ExpressiveTextStyles.microNumeric,
+                        text = "→",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (item.defenderSpecies != null) {
+                        PokemonSpriteIcon(
+                            species = item.defenderSpecies,
+                            isMegaEvolved = e.defenderIsMega,
+                            size = 36.dp
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "${e.attackerNameJa} → ${e.defenderNameJa}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!e.isTimeline) {
+                            TypePillBadge(type = moveTypeKey, compact = true)
+                            Text(
+                                text = e.moveNameJa,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (e.spreadSummaryJa.isNotBlank()) {
+                            Text(
+                                text = e.spreadSummaryJa,
+                                style = ExpressiveTextStyles.microNumeric,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
 
-            // Conditions Summary
+            // 3. Result Highlight Band: Semantic KO badge + Damage % & Range
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = resultBandColor,
+                border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.28f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = koTone.container,
+                        contentColor = koTone.onContainer,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Text(
+                            text = e.koSummaryJa,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(start = 8.dp)
+                    ) {
+                        Text(
+                            text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "${e.minDamage}〜${e.maxDamage} / ${e.defenderMaxHp}" +
+                                if (e.defenderStartHpPercent < 100) " (開始${e.defenderStartHpPercent}%)" else "",
+                            style = ExpressiveTextStyles.microNumeric,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // 4. Conditions Summary
             if (e.conditionsSummaryJa.isNotBlank()) {
                 Text(
                     text = e.conditionsSummaryJa,
@@ -434,43 +580,65 @@ private fun CalcHistoryCard(
                 )
             }
 
-            // Action Row: Pin / Share / Copy / Delete
-            Row(
+            // 5. Action Row: Primary "計算へ送る" button + Pin / Copy / Share / Delete (48dp touch targets)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onTogglePin, modifier = Modifier.size(34.dp)) {
+                FilledTonalButton(
+                    onClick = onSendToCalc,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_push_pin),
-                        contentDescription = if (e.isPinned) "ピン解除" else "ピン留め",
-                        tint = if (e.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        painter = painterResource(R.drawable.ic_calculate),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.size(5.dp))
+                    Text(
+                        text = "計算へ送る",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                IconButton(onClick = onCopy, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_content_copy),
-                        contentDescription = "コピー",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onShare, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = "共有",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_delete),
-                        contentDescription = "削除",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_push_pin),
+                            contentDescription = if (e.isPinned) "ピン解除" else "ピン留め",
+                            tint = if (e.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onCopy, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_content_copy),
+                            contentDescription = "コピー",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = "共有",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete),
+                            contentDescription = "削除",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

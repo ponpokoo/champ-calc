@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pokechamp.calc.data.local.CalcHistoryRepository
+import com.pokechamp.calc.data.local.CalcHistorySnapshotCodec
 import com.pokechamp.calc.data.local.LocalPartyRepository
+import com.pokechamp.calc.data.local.PartyWithSlots
 import com.pokechamp.calc.data.local.UserPreferencesRepository
+import com.pokechamp.calc.data.local.entity.SavedCalcResultEntity
+import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.BattleIds
@@ -36,6 +40,8 @@ import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
+import com.pokechamp.calc.ui.party.PartySlotUiItem
+import com.pokechamp.calc.ui.party.PartyUiItem
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -74,39 +80,65 @@ class CalcViewModel(
             )
         }
 
-        // Observe saved My Pokemon so "パーティから呼ぶ" inside Attack/Defense cards is always live
+        // Observe saved My Parties & My Pokemon so "パーティから呼ぶ" inside Attack/Defense cards is always live
         viewModelScope.launch {
             combine(
+                localPartyRepository.observePartiesWithSlots(),
                 localPartyRepository.observeSavedPokemon(),
                 catalogFlow
-            ) { entities, catalog ->
-                if (catalog == null) return@combine emptyList<SavedPokemonUiItem>()
-                entities.map { e ->
-                    SavedPokemonUiItem(
-                        id = e.id,
-                        nickname = e.nickname,
-                        speciesId = e.speciesId,
-                        species = catalog.pokemonById[e.speciesId],
-                        isMegaDefault = e.isMegaDefault,
-                        nature = Nature.fromNameOrNeutral(e.natureName),
+            ) { parties, entities, catalog ->
+                if (catalog == null) return@combine Pair(emptyList<PartyUiItem>(), emptyList<SavedPokemonUiItem>())
+
+                fun SavedPokemonEntity.toUi(): SavedPokemonUiItem {
+                    val itemObj = itemId?.let { catalog.itemById[it] }
+                    val slotMoves = listOf(
+                        move1Id?.takeIf { it.isNotBlank() },
+                        move2Id?.takeIf { it.isNotBlank() },
+                        move3Id?.takeIf { it.isNotBlank() },
+                        move4Id?.takeIf { it.isNotBlank() }
+                    )
+                    return SavedPokemonUiItem(
+                        id = id,
+                        nickname = nickname,
+                        speciesId = speciesId,
+                        species = catalog.pokemonById[speciesId],
+                        isMegaDefault = isMegaDefault,
+                        nature = Nature.fromNameOrNeutral(natureName),
                         spread = StatSpread(
-                            hp = e.spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            atk = e.spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            def = e.spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spa = e.spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spd = e.spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spe = e.spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
+                            hp = spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            atk = spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            def = spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spa = spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spd = spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spe = spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
                         ),
-                        abilityId = e.abilityId,
-                        abilityNameJa = e.abilityId?.let { catalog.abilityById[it]?.nameJa },
-                        itemId = e.itemId,
-                        itemNameJa = e.itemId?.let { catalog.itemById[it]?.nameJa },
-                        moveIds = e.moveIds,
-                        moves = e.moveIds.mapNotNull { catalog.moveById[it] }
+                        abilityId = abilityId,
+                        abilityNameJa = abilityId?.let { catalog.abilityById[it]?.nameJa },
+                        itemId = itemId,
+                        itemNameJa = itemObj?.nameJa,
+                        itemCategory = itemObj?.category,
+                        moveIds = moveIds,
+                        moves = moveIds.mapNotNull { catalog.moveById[it] },
+                        moveSlotIds = slotMoves
                     )
                 }
-            }.collect { savedItems ->
-                _uiState.update { it.copy(savedPokemonList = savedItems) }
+
+                val savedItems = entities.map { it.toUi() }
+                val partyItems = parties.map { pws: PartyWithSlots ->
+                    val isDoubles = pws.party.format.equals("DOUBLES", ignoreCase = true)
+                    PartyUiItem(
+                        id = pws.party.id,
+                        name = pws.party.name,
+                        formatTag = if (isDoubles) "ダブル" else "シングル",
+                        format = if (isDoubles) BattleFormat.DOUBLES else BattleFormat.SINGLES,
+                        slots = pws.fixedSixSlots().mapIndexed { idx, mon ->
+                            PartySlotUiItem(slotIndex = idx, pokemon = mon?.toUi())
+                        }
+                    )
+                }
+                partyItems to savedItems
+            }.collect { (partyItems, savedItems) ->
+                _uiState.update { it.copy(parties = partyItems, savedPokemonList = savedItems) }
             }
         }
     }
@@ -175,7 +207,7 @@ class CalcViewModel(
             ?: current.allSpecies.firstOrNull { it.id == item.speciesId }
             ?: return
 
-        val resolvedAbility = item.abilityId ?: species.abilityIds.firstOrNull()
+        val resolvedAbility = item.abilityId
         val side = BattleSide(
             species = species,
             nature = item.nature,
@@ -184,7 +216,7 @@ class CalcViewModel(
             abilityActive = resolvedAbility != null,
             itemId = item.itemId,
             itemActive = item.itemId != null,
-            gimmick = if (item.isMegaDefault && species.isMega) {
+            gimmick = if (species.isMega) {
                 GimmickState.MegaEvolved(species.id, item.itemId.orEmpty())
             } else {
                 GimmickState.None
@@ -217,6 +249,142 @@ class CalcViewModel(
                     partyPickerTargetSide = PartyLoadTargetSide.NONE
                 )
             }
+        }
+    }
+
+    fun loadFromHistory(entity: SavedCalcResultEntity): Boolean {
+        val current = _uiState.value
+        val catalog = catalogFlow.value
+        val speciesById = catalog?.pokemonById ?: current.allSpecies.associateBy { it.id }
+        val movesById = catalog?.moveById ?: current.allMoves.associateBy { it.id }
+
+        val snapshot = CalcHistorySnapshotCodec.decodeOrNull(entity.calcSnapshotJson)
+        val restored = snapshot?.let {
+            CalcHistorySnapshotCodec.restore(
+                snapshot = it,
+                speciesById = speciesById,
+                movesById = movesById
+            )
+        }
+
+        if (restored != null) {
+            val atkQuick = buildQuickMovesWithSelected(
+                species = restored.attacker.species,
+                selectedMove = restored.move,
+                allMoves = current.allMoves
+            )
+            val defQuick = resolveQuickMoves(restored.defender.species, current.allMoves)
+            val defMove = defQuick.firstOrNull { it.category != MoveCategory.STATUS }
+                ?: defQuick.firstOrNull()
+            val restoredSteps = when {
+                restored.timelineSteps.isNotEmpty() -> restored.timelineSteps
+                restored.singleFixedEvents.isNotEmpty() -> {
+                    val ordered = FixedEventType.entries.filter { it in restored.singleFixedEvents }
+                    val pre = ordered.filter(SingleFixedEventCalculator::isPreAttackEvent).map { type ->
+                        TimelineStep.FixedEvent(
+                            id = UUID.randomUUID().toString(),
+                            enabled = true,
+                            labelJa = type.labelJa,
+                            eventType = type
+                        )
+                    }
+                    val post = ordered.filterNot(SingleFixedEventCalculator::isPreAttackEvent).map { type ->
+                        TimelineStep.FixedEvent(
+                            id = UUID.randomUUID().toString(),
+                            enabled = true,
+                            labelJa = type.labelJa,
+                            eventType = type
+                        )
+                    }
+                    val live = buildLiveStep(restored.attacker, restored.move, restored.field, enabled = true)
+                    pre + live + post
+                }
+                else -> emptyList()
+            }
+            updateAndRecalc {
+                it.copy(
+                    attacker = restored.attacker,
+                    defender = restored.defender,
+                    selectedMove = restored.move,
+                    attackerQuickMoves = atkQuick,
+                    defenderQuickMoves = defQuick,
+                    defenderMove = defMove ?: it.defenderMove,
+                    field = restored.field,
+                    defenderHpInput = restored.defenderHpInput,
+                    timelineSteps = restoredSteps,
+                    isDetailDialogOpen = false,
+                    isTimelineSheetOpen = restored.isTimeline,
+                    isVoiceInputSheetOpen = false,
+                    activePicker = CalcPickerTarget.NONE,
+                    partyPickerTargetSide = PartyLoadTargetSide.NONE,
+                    typeEditorTarget = TypeEditorTarget.NONE
+                )
+            }
+            return true
+        }
+
+        // Fallback if snapshot JSON is absent
+        val atkSpecies = speciesById[entity.attackerSpeciesId] ?: return false
+        val defSpecies = speciesById[entity.defenderSpeciesId] ?: return false
+        val move = movesById[entity.moveId] ?: return false
+        val format = BattleFormat.entries.firstOrNull { it.name == entity.battleFormat }
+            ?: BattleFormat.SINGLES
+        val atkSide = BattleSide(
+            species = atkSpecies,
+            abilityId = atkSpecies.abilityIds.firstOrNull(),
+            abilityActive = atkSpecies.abilityIds.isNotEmpty(),
+            gimmick = if (entity.attackerIsMega && atkSpecies.isMega) {
+                GimmickState.MegaEvolved(atkSpecies.id, "")
+            } else {
+                GimmickState.None
+            }
+        )
+        val defSide = BattleSide(
+            species = defSpecies,
+            abilityId = defSpecies.abilityIds.firstOrNull(),
+            abilityActive = defSpecies.abilityIds.isNotEmpty(),
+            gimmick = if (entity.defenderIsMega && defSpecies.isMega) {
+                GimmickState.MegaEvolved(defSpecies.id, "")
+            } else {
+                GimmickState.None
+            }
+        )
+        val atkQuick = buildQuickMovesWithSelected(atkSpecies, move, current.allMoves)
+        val defQuick = resolveQuickMoves(defSpecies, current.allMoves)
+        val defMove = defQuick.firstOrNull { it.category != MoveCategory.STATUS }
+            ?: defQuick.firstOrNull()
+        updateAndRecalc {
+            it.copy(
+                attacker = atkSide,
+                defender = defSide,
+                selectedMove = move,
+                attackerQuickMoves = atkQuick,
+                defenderQuickMoves = defQuick,
+                defenderMove = defMove ?: it.defenderMove,
+                field = FieldState(format = format),
+                defenderHpInput = DefenderHpInput(percent = entity.defenderStartHpPercent.coerceIn(1, 100)),
+                timelineSteps = emptyList(),
+                isDetailDialogOpen = false,
+                isTimelineSheetOpen = false,
+                isVoiceInputSheetOpen = false,
+                activePicker = CalcPickerTarget.NONE,
+                partyPickerTargetSide = PartyLoadTargetSide.NONE,
+                typeEditorTarget = TypeEditorTarget.NONE
+            )
+        }
+        return true
+    }
+
+    private fun buildQuickMovesWithSelected(
+        species: PokemonSpecies,
+        selectedMove: MoveData,
+        allMoves: List<MoveData>
+    ): List<MoveData> {
+        val base = resolveQuickMoves(species, allMoves)
+        return if (base.any { it.id == selectedMove.id }) {
+            base
+        } else {
+            (listOf(selectedMove) + base).distinctBy { it.id }.take(4)
         }
     }
 
@@ -1021,19 +1189,8 @@ class CalcViewModel(
                 defender = def.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null, isGroundedOverride = null, isAbilityBoosted = false),
                 field = FieldState(format = cur.field.format),
                 defenderHpInput = DefenderHpInput(percent = 100),
-                singleFixedEvents = emptySet()
+                timelineSteps = cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent }
             )
-        }
-    }
-
-    override fun onToggleSingleFixedEvent(type: FixedEventType) {
-        updateAndRecalc { cur ->
-            val next = if (type in cur.singleFixedEvents) {
-                cur.singleFixedEvents - type
-            } else {
-                cur.singleFixedEvents + type
-            }
-            cur.copy(singleFixedEvents = next)
         }
     }
 
@@ -1068,20 +1225,37 @@ class CalcViewModel(
     override fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean) {
         updateAndRecalc { cur ->
             val nextSteps = if (singleToggleOnly || type.isSingleInstanceEvent()) {
-                val exists = cur.timelineSteps.any { it is TimelineStep.FixedEvent && it.eventType == type }
-                if (exists) {
-                    cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent && it.eventType == type }
-                } else {
-                    val event = TimelineStep.FixedEvent(
-                        id = UUID.randomUUID().toString(),
-                        enabled = true,
-                        labelJa = type.labelJa,
-                        eventType = type
-                    )
-                    if (type == FixedEventType.STEALTH_ROCK) {
-                        listOf(event) + cur.timelineSteps
-                    } else {
-                        cur.timelineSteps + event
+                val hasEnabled = cur.timelineSteps.any {
+                    it is TimelineStep.FixedEvent && it.eventType == type && it.enabled
+                }
+                val hasDisabled = cur.timelineSteps.any {
+                    it is TimelineStep.FixedEvent && it.eventType == type && !it.enabled
+                }
+                when {
+                    hasEnabled -> {
+                        cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent && it.eventType == type }
+                    }
+                    hasDisabled -> {
+                        cur.timelineSteps.map { step ->
+                            if (step is TimelineStep.FixedEvent && step.eventType == type) {
+                                step.copy(enabled = true)
+                            } else {
+                                step
+                            }
+                        }
+                    }
+                    else -> {
+                        val event = TimelineStep.FixedEvent(
+                            id = UUID.randomUUID().toString(),
+                            enabled = true,
+                            labelJa = type.labelJa,
+                            eventType = type
+                        )
+                        if (SingleFixedEventCalculator.isPreAttackEvent(type)) {
+                            listOf(event) + cur.timelineSteps
+                        } else {
+                            cur.timelineSteps + event
+                        }
                     }
                 }
             } else {
@@ -1091,12 +1265,17 @@ class CalcViewModel(
                 if (count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE) return@updateAndRecalc cur
 
                 // Repeatable per-turn / multi-trigger event: append 1 instance per tap
-                cur.timelineSteps + TimelineStep.FixedEvent(
+                val event = TimelineStep.FixedEvent(
                     id = UUID.randomUUID().toString(),
                     enabled = true,
                     labelJa = type.labelJa,
                     eventType = type
                 )
+                if (SingleFixedEventCalculator.isPreAttackEvent(type)) {
+                    listOf(event) + cur.timelineSteps
+                } else {
+                    cur.timelineSteps + event
+                }
             }
             cur.copy(timelineSteps = nextSteps)
         }
@@ -1151,15 +1330,26 @@ class CalcViewModel(
         val def = cur.defender ?: return
         val mv = cur.selectedMove ?: return
         val res = cur.damageResult ?: return
+        val enabledFixedSteps = cur.timelineSteps.filter { step ->
+            step.id == LIVE_CURRENT_STEP_ID || (step is TimelineStep.FixedEvent && step.enabled)
+        }
+        val hasFixedEvents = enabledFixedSteps.any { it is TimelineStep.FixedEvent }
+        val enabledFixedTypes = enabledFixedSteps
+            .filterIsInstance<TimelineStep.FixedEvent>()
+            .map { it.eventType }
+            .toSet()
         val entity = CalcShareFormatter.buildSingleSavedEntity(
             attacker = atk,
             defender = def,
             move = mv,
             field = cur.field,
-            defenderHpPercent = cur.defenderHpInput.percent,
+            defenderHpInput = cur.defenderHpInput,
             result = res,
             allAbilities = cur.allAbilities,
-            allItems = cur.allItems
+            allItems = cur.allItems,
+            singleFixedEvents = enabledFixedTypes,
+            singleFixedSummary = cur.singleFixedSummary,
+            fixedEventTimelineSteps = if (hasFixedEvents) enabledFixedSteps else emptyList()
         )
         viewModelScope.launch {
             calcHistoryRepository.saveResult(entity)
@@ -1181,7 +1371,7 @@ class CalcViewModel(
             defender = def,
             fallbackMove = mv,
             field = cur.field,
-            defenderHpPercent = cur.defenderHpInput.percent,
+            defenderHpInput = cur.defenderHpInput,
             steps = cur.timelineSteps,
             result = tlResult
         )
@@ -1252,15 +1442,6 @@ class CalcViewModel(
             field = state.field,
             defenderHpInput = state.defenderHpInput
         )
-        val singleFixedSummary = SingleFixedEventCalculator.calculate(
-            attacker = atk,
-            defender = def,
-            move = mv,
-            field = state.field,
-            defenderHpInput = state.defenderHpInput,
-            baseResult = normalResult,
-            fixedEvents = state.singleFixedEvents
-        )
         val syncedSteps = if (state.timelineSteps.isEmpty()) {
             listOf(buildLiveStep(atk, mv, state.field, enabled = true))
         } else {
@@ -1272,6 +1453,16 @@ class CalcViewModel(
                 }
             }
         }
+        val singleFixedSummary = SingleFixedEventCalculator.calculateFromTimeline(
+            attacker = atk,
+            defender = def,
+            move = mv,
+            field = state.field,
+            defenderHpInput = state.defenderHpInput,
+            baseResult = normalResult,
+            timelineSteps = syncedSteps,
+            liveStepId = LIVE_CURRENT_STEP_ID
+        )
         val timelineResult = TimelineSimulator.simulate(
             defender = def,
             steps = syncedSteps,

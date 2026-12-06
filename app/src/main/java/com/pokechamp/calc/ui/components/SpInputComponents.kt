@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +43,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
@@ -366,67 +369,85 @@ fun StatAndSpStepperRow(
     val haptics = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
 
-    var actualDraft by remember(resetKey) { mutableStateOf(actualStat.toString()) }
+    var actualDraft by remember(resetKey) { mutableStateOf(numericTextFieldValue(actualStat.toString())) }
     var actualFocused by remember { mutableStateOf(false) }
     var actualDirty by remember(resetKey) { mutableStateOf(false) }
+    var actualAbsorbTapSelection by remember(resetKey) { mutableStateOf(false) }
 
-    var spDraft by remember(resetKey) { mutableStateOf(sp.toString()) }
+    var spDraft by remember(resetKey) { mutableStateOf(numericTextFieldValue(sp.toString())) }
     var spFocused by remember { mutableStateOf(false) }
     var spDirty by remember(resetKey) { mutableStateOf(false) }
+    var spAbsorbTapSelection by remember(resetKey) { mutableStateOf(false) }
 
     LaunchedEffect(resetKey) {
-        actualDraft = actualStat.toString()
+        actualDraft = numericTextFieldValue(actualStat.toString())
         actualDirty = false
-        spDraft = sp.toString()
+        actualAbsorbTapSelection = false
+        spDraft = numericTextFieldValue(sp.toString())
         spDirty = false
+        spAbsorbTapSelection = false
         if (actualFocused || spFocused) {
             focusManager.clearFocus()
         }
     }
 
     LaunchedEffect(actualStat) {
-        actualDraft = actualStat.toString()
+        actualDraft = numericTextFieldValue(actualStat.toString())
         actualDirty = false
     }
     LaunchedEffect(actualFocused) {
-        if (!actualFocused) {
-            actualDraft = actualStat.toString()
+        if (actualFocused) {
+            if (actualDraft.text.isNotEmpty()) {
+                actualDraft = actualDraft.withAllSelected()
+            }
+            withFrameNanos { }
+            actualAbsorbTapSelection = false
+        } else {
+            actualAbsorbTapSelection = false
+            actualDraft = numericTextFieldValue(actualStat.toString())
             actualDirty = false
         }
     }
 
     LaunchedEffect(sp) {
-        if (!spFocused || spDraft.toIntOrNull() != sp) {
-            spDraft = sp.toString()
+        if (!spFocused || spDraft.text.toIntOrNull() != sp) {
+            spDraft = numericTextFieldValue(sp.toString())
             spDirty = false
         }
     }
     LaunchedEffect(spFocused) {
-        if (!spFocused) {
-            spDraft = sp.toString()
+        if (spFocused) {
+            if (spDraft.text.isNotEmpty()) {
+                spDraft = spDraft.withAllSelected()
+            }
+            withFrameNanos { }
+            spAbsorbTapSelection = false
+        } else {
+            spAbsorbTapSelection = false
+            spDraft = numericTextFieldValue(sp.toString())
             spDirty = false
         }
     }
 
     fun commitActualDraft() {
         actualDirty = false
-        val parsed = actualDraft.toIntOrNull()
+        val parsed = actualDraft.text.toIntOrNull()
         if (parsed != null) {
             onSetActualStat(parsed)
         } else {
-            actualDraft = actualStat.toString()
+            actualDraft = numericTextFieldValue(actualStat.toString())
         }
     }
 
     fun commitSpDraft() {
         spDirty = false
-        val parsed = spDraft.toIntOrNull()
+        val parsed = spDraft.text.toIntOrNull()
         if (parsed != null) {
             val clamped = parsed.coerceIn(0, 32)
             onSpChange(clamped)
-            spDraft = clamped.toString()
+            spDraft = numericTextFieldValue(clamped.toString())
         } else {
-            spDraft = sp.toString()
+            spDraft = numericTextFieldValue(sp.toString())
         }
     }
 
@@ -463,10 +484,19 @@ fun StatAndSpStepperRow(
             Box(contentAlignment = Alignment.Center) {
                 BasicTextField(
                     value = actualDraft,
-                    onValueChange = { raw ->
-                        val digits = raw.filter { it.isDigit() }.take(3)
-                        actualDraft = digits
-                        actualDirty = true
+                    onValueChange = { incoming ->
+                        val prevText = actualDraft.text
+                        val (next, nextAbsorb) = resolveNumericTextFieldChange(
+                            current = actualDraft,
+                            incoming = incoming,
+                            maxDigits = 3,
+                            absorbInitialSelectionChange = actualAbsorbTapSelection
+                        )
+                        actualDraft = next
+                        actualAbsorbTapSelection = nextAbsorb
+                        if (next.text != prevText) {
+                            actualDirty = true
+                        }
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -489,8 +519,14 @@ fun StatAndSpStepperRow(
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp)
                         .onFocusChanged { fs ->
-                            if (actualFocused && !fs.isFocused && actualDirty) {
-                                commitActualDraft()
+                            if (!actualFocused && fs.isFocused) {
+                                actualAbsorbTapSelection = true
+                                if (actualDraft.text.isNotEmpty()) {
+                                    actualDraft = actualDraft.withAllSelected()
+                                }
+                            } else if (actualFocused && !fs.isFocused) {
+                                actualAbsorbTapSelection = false
+                                if (actualDirty) commitActualDraft()
                             }
                             actualFocused = fs.isFocused
                         }
@@ -521,13 +557,22 @@ fun StatAndSpStepperRow(
             Box(contentAlignment = Alignment.Center) {
                 BasicTextField(
                     value = spDraft,
-                    onValueChange = { raw ->
-                        val digits = raw.filter { it.isDigit() }.take(2)
-                        spDraft = digits
-                        spDirty = true
-                        val parsed = digits.toIntOrNull()
-                        if (parsed != null && parsed in 0..32) {
-                            onSpChange(parsed)
+                    onValueChange = { incoming ->
+                        val prevText = spDraft.text
+                        val (next, nextAbsorb) = resolveNumericTextFieldChange(
+                            current = spDraft,
+                            incoming = incoming,
+                            maxDigits = 2,
+                            absorbInitialSelectionChange = spAbsorbTapSelection
+                        )
+                        spDraft = next
+                        spAbsorbTapSelection = nextAbsorb
+                        if (next.text != prevText) {
+                            spDirty = true
+                            val parsed = next.text.toIntOrNull()
+                            if (parsed != null && parsed in 0..32) {
+                                onSpChange(parsed)
+                            }
                         }
                     },
                     singleLine = true,
@@ -551,8 +596,14 @@ fun StatAndSpStepperRow(
                         .fillMaxWidth()
                         .padding(horizontal = 2.dp)
                         .onFocusChanged { fs ->
-                            if (spFocused && !fs.isFocused && spDirty) {
-                                commitSpDraft()
+                            if (!spFocused && fs.isFocused) {
+                                spAbsorbTapSelection = true
+                                if (spDraft.text.isNotEmpty()) {
+                                    spDraft = spDraft.withAllSelected()
+                                }
+                            } else if (spFocused && !fs.isFocused) {
+                                spAbsorbTapSelection = false
+                                if (spDirty) commitSpDraft()
                             }
                             spFocused = fs.isFocused
                         }
@@ -942,4 +993,31 @@ private fun SpNudgeButton(
 @Composable
 private fun Spacer(modifier: Modifier) {
     androidx.compose.foundation.layout.Spacer(modifier = modifier)
+}
+
+internal fun numericTextFieldValue(text: String): TextFieldValue =
+    TextFieldValue(text = text, selection = TextRange(text.length))
+
+internal fun TextFieldValue.withAllSelected(): TextFieldValue =
+    copy(selection = TextRange(0, text.length))
+
+internal fun resolveNumericTextFieldChange(
+    current: TextFieldValue,
+    incoming: TextFieldValue,
+    maxDigits: Int,
+    absorbInitialSelectionChange: Boolean
+): Pair<TextFieldValue, Boolean> {
+    if (absorbInitialSelectionChange && incoming.text == current.text) {
+        return current.withAllSelected() to false
+    }
+    val digits = incoming.text.filter { it.isDigit() }.take(maxDigits)
+    if (digits == incoming.text) {
+        return incoming to false
+    }
+    val start = incoming.selection.start.coerceIn(0, digits.length)
+    val end = incoming.selection.end.coerceIn(0, digits.length)
+    return TextFieldValue(
+        text = digits,
+        selection = TextRange(start, end)
+    ) to false
 }

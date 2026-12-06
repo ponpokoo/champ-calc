@@ -6,10 +6,18 @@ import androidx.lifecycle.viewModelScope
 import com.pokechamp.calc.data.local.LocalPartyRepository
 import com.pokechamp.calc.data.local.PartyWithSlots
 import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
-import com.pokechamp.calc.domain.model.Nature
-import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSnapshot
+import com.pokechamp.calc.domain.engine.MegaItemSync
+import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.ItemData
+import com.pokechamp.calc.domain.model.Nature
+import com.pokechamp.calc.domain.model.PokemonSpecies
+import com.pokechamp.calc.domain.model.SpPreset
+import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,41 +61,56 @@ class PartyViewModel(
             ) { parties, savedList, catalog ->
                 Triple(parties, savedList, catalog)
             }.collect { (parties, savedList, catalog) ->
-                val speciesById = catalog?.pokemonById.orEmpty()
-                val movesById = catalog?.moveById.orEmpty()
-                val abilitiesById = catalog?.abilityById.orEmpty()
-                val itemsById = catalog?.itemById.orEmpty()
+                if (catalog == null) return@collect
 
-                fun SavedPokemonEntity.toUi(): SavedPokemonUiItem = SavedPokemonUiItem(
-                    id = id,
-                    nickname = nickname,
-                    speciesId = speciesId,
-                    species = speciesById[speciesId],
-                    isMegaDefault = isMegaDefault,
-                    nature = Nature.fromNameOrNeutral(natureName),
-                    spread = StatSpread(
-                        hp = spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
-                        atk = spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
-                        def = spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
-                        spa = spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
-                        spd = spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
-                        spe = spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
-                    ),
-                    abilityId = abilityId,
-                    abilityNameJa = abilityId?.let { abilitiesById[it]?.nameJa },
-                    itemId = itemId,
-                    itemNameJa = itemId?.let { itemsById[it]?.nameJa },
-                    moveIds = moveIds,
-                    moves = moveIds.mapNotNull { movesById[it] }
-                )
+                val speciesById = catalog.pokemonById
+                val movesById = catalog.moveById
+                val abilitiesById = catalog.abilityById
+                val itemsById = catalog.itemById
+
+                fun SavedPokemonEntity.toUi(): SavedPokemonUiItem {
+                    val itemData = itemId?.let { itemsById[it] }
+                    val slotMoveIds = listOf(
+                        move1Id?.takeIf { it.isNotBlank() },
+                        move2Id?.takeIf { it.isNotBlank() },
+                        move3Id?.takeIf { it.isNotBlank() },
+                        move4Id?.takeIf { it.isNotBlank() }
+                    )
+                    return SavedPokemonUiItem(
+                        id = id,
+                        nickname = nickname,
+                        speciesId = speciesId,
+                        species = speciesById[speciesId],
+                        isMegaDefault = isMegaDefault,
+                        nature = Nature.fromNameOrNeutral(natureName),
+                        spread = StatSpread(
+                            hp = spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            atk = spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            def = spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spa = spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spd = spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
+                            spe = spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
+                        ),
+                        abilityId = abilityId,
+                        abilityNameJa = abilityId?.let { abilitiesById[it]?.nameJa },
+                        itemId = itemId,
+                        itemNameJa = itemData?.nameJa,
+                        itemCategory = itemData?.category,
+                        moveIds = moveIds,
+                        moves = moveIds.mapNotNull { movesById[it] },
+                        moveSlotIds = slotMoveIds
+                    )
+                }
 
                 val savedUi = savedList.map { it.toUi() }
                 val partyUi = parties.map { pws: PartyWithSlots ->
                     val fixedSix = pws.fixedSixSlots()
+                    val isDoubles = pws.party.format.equals("DOUBLES", ignoreCase = true)
                     PartyUiItem(
                         id = pws.party.id,
                         name = pws.party.name,
-                        formatTag = if (pws.party.format == "DOUBLES") "ダブル" else "シングル",
+                        formatTag = if (isDoubles) "ダブル" else "シングル",
+                        format = if (isDoubles) BattleFormat.DOUBLES else BattleFormat.SINGLES,
                         slots = fixedSix.mapIndexed { idx, entity ->
                             PartySlotUiItem(slotIndex = idx, pokemon = entity?.toUi())
                         }
@@ -120,8 +143,26 @@ class PartyViewModel(
     override fun onCreateParty(name: String, formatTag: String) {
         viewModelScope.launch {
             val format = if (formatTag.contains("ダブル")) "DOUBLES" else "SINGLES"
-            val newId = localPartyRepository.createParty(name = name, format = format)
+            val trimmed = name.trim()
+            val resolvedName = if (trimmed.isNotEmpty()) {
+                trimmed
+            } else {
+                val nextNum = _uiState.value.parties.size + 1
+                "マイパーティ $nextNum"
+            }
+            val newId = localPartyRepository.createParty(name = resolvedName, format = format)
             _uiState.update { it.copy(selectedPartyId = newId) }
+        }
+    }
+
+    override fun onUpdatePartyMeta(partyId: Long, name: String, formatTag: String) {
+        viewModelScope.launch {
+            val format = if (formatTag.contains("ダブル")) "DOUBLES" else "SINGLES"
+            localPartyRepository.updatePartyMeta(
+                partyId = partyId,
+                name = name,
+                format = format
+            )
         }
     }
 
@@ -131,38 +172,55 @@ class PartyViewModel(
         }
     }
 
+    override fun onSwapPartySlots(indexA: Int, indexB: Int) {
+        val partyId = _uiState.value.selectedParty?.id ?: return
+        if (indexA == indexB) return
+        viewModelScope.launch {
+            localPartyRepository.swapSlots(partyId, indexA, indexB)
+        }
+    }
+
     override fun onOpenNewPokemonEditor(assignToPartyId: Long?, assignToSlotIndex: Int?) {
-        val defaultSpecies = _uiState.value.allSpecies.firstOrNull() ?: return
+        val state = _uiState.value
+        val defaultSpecies = state.allSpecies.firstOrNull() ?: return
+        val initialItem = MegaItemSync.resolveDefaultItemForSpecies(
+            species = defaultSpecies,
+            presetItemId = null,
+            allSpecies = state.allSpecies
+        )
+        val draft = PokemonEditorState(
+            editingId = null,
+            assignToPartyId = assignToPartyId,
+            assignToSlotIndex = assignToSlotIndex,
+            openSpeciesPickerOnStart = true,
+            species = defaultSpecies,
+            isMegaDefault = defaultSpecies.isMega,
+            abilityId = defaultSpecies.abilityIds.firstOrNull(),
+            itemId = initialItem,
+            moveIds = listOf(null, null, null, null)
+        )
         _uiState.update {
-            it.copy(
-                editor = PokemonEditorState(
-                    editingId = null,
-                    assignToPartyId = assignToPartyId,
-                    assignToSlotIndex = assignToSlotIndex,
-                    species = defaultSpecies,
-                    abilityId = defaultSpecies.abilityIds.firstOrNull(),
-                    moveIds = List(4) { idx -> defaultSpecies.signatureMoveIds.getOrNull(idx) }
-                )
-            )
+            it.copy(editor = draft.copy(initialSnapshot = draft.currentSnapshot()))
         }
     }
 
     override fun onOpenEditPokemon(item: SavedPokemonUiItem) {
         val species = item.species ?: _uiState.value.allSpecies.firstOrNull() ?: return
+        val slots = List(4) { idx -> item.moveSlotIds.getOrNull(idx) }
+        val draft = PokemonEditorState(
+            editingId = item.id,
+            openSpeciesPickerOnStart = false,
+            nickname = item.nickname,
+            species = species,
+            isMegaDefault = item.isMegaDefault || species.isMega,
+            nature = item.nature,
+            spread = item.spread,
+            abilityId = item.abilityId,
+            itemId = item.itemId,
+            moveIds = slots
+        )
         _uiState.update {
-            it.copy(
-                editor = PokemonEditorState(
-                    editingId = item.id,
-                    nickname = item.nickname,
-                    species = species,
-                    isMegaDefault = item.isMegaDefault,
-                    nature = item.nature,
-                    spread = item.spread,
-                    abilityId = item.abilityId,
-                    itemId = item.itemId,
-                    moveIds = List(4) { idx -> item.moveIds.getOrNull(idx) }
-                )
-            )
+            it.copy(editor = draft.copy(initialSnapshot = draft.currentSnapshot()))
         }
     }
 
@@ -177,11 +235,193 @@ class PartyViewModel(
         }
     }
 
+    override fun onChangeEditorSpecies(species: PokemonSpecies) {
+        _uiState.update { cur ->
+            val ed = cur.editor ?: return@update cur
+            val sameLineage = ed.species.baseSpeciesId == species.baseSpeciesId && !ed.openSpeciesPickerOnStart
+            val nextItemId = MegaItemSync.resolveItemForSpeciesChange(
+                previousSpecies = ed.species,
+                nextSpecies = species,
+                currentItemId = if (ed.openSpeciesPickerOnStart) null else ed.itemId,
+                allSpecies = cur.allSpecies
+            )
+            val nextMoveIds = if (sameLineage) {
+                ed.moveIds
+            } else {
+                listOf(null, null, null, null)
+            }
+            val updated = ed.copy(
+                species = species,
+                openSpeciesPickerOnStart = false,
+                isMegaDefault = species.isMega,
+                abilityId = species.abilityIds.firstOrNull(),
+                itemId = nextItemId,
+                moveIds = nextMoveIds
+            )
+            val snapshot = if (ed.openSpeciesPickerOnStart && ed.editingId == null) {
+                updated.currentSnapshot()
+            } else {
+                ed.initialSnapshot
+            }
+            cur.copy(editor = updated.copy(initialSnapshot = snapshot))
+        }
+    }
+
+    override fun onToggleEditorMega(megaFormId: String?) {
+        _uiState.update { cur ->
+            val ed = cur.editor ?: return@update cur
+            if (megaFormId == null) {
+                val baseSpecies = cur.allSpecies.firstOrNull { it.id == ed.species.baseSpeciesId }
+                    ?: return@update cur
+                cur.copy(
+                    editor = ed.copy(
+                        species = baseSpecies,
+                        isMegaDefault = false,
+                        abilityId = baseSpecies.abilityIds.firstOrNull(),
+                        itemId = null
+                    )
+                )
+            } else {
+                val baseSpecies = if (ed.species.isMega) {
+                    cur.allSpecies.firstOrNull { it.id == ed.species.baseSpeciesId } ?: ed.species
+                } else {
+                    ed.species
+                }
+                val link = baseSpecies.megaForms.firstOrNull { it.megaPokemonId == megaFormId }
+                val megaSpecies = cur.allSpecies.firstOrNull { it.id == megaFormId }
+                    ?: return@update cur
+                val stoneId = link?.requiredItemId?.takeIf { it.isNotBlank() }
+                    ?: MegaItemSync.requiredMegaStoneIdFor(megaSpecies, cur.allSpecies)
+                cur.copy(
+                    editor = ed.copy(
+                        species = megaSpecies,
+                        isMegaDefault = true,
+                        abilityId = megaSpecies.abilityIds.firstOrNull(),
+                        itemId = stoneId
+                    )
+                )
+            }
+        }
+    }
+
+    override fun onSelectEditorItem(item: ItemData?) {
+        _uiState.update { cur ->
+            val ed = cur.editor ?: return@update cur
+            val resolved = MegaItemSync.resolveItemSelection(
+                currentSpecies = ed.species,
+                currentAbilityId = ed.abilityId,
+                selectedItem = item,
+                allSpecies = cur.allSpecies
+            )
+            cur.copy(
+                editor = ed.copy(
+                    species = resolved.species,
+                    abilityId = resolved.abilityId,
+                    itemId = resolved.itemId,
+                    isMegaDefault = resolved.isMega
+                )
+            )
+        }
+    }
+
+    override fun onSelectEditorAbility(ability: AbilityData?) {
+        onUpdateEditor { it.copy(abilityId = ability?.id) }
+    }
+
+    override fun onSelectEditorNature(nature: Nature) {
+        onUpdateEditor { it.copy(nature = nature) }
+    }
+
+    override fun onToggleEditorNatureBoost(stat: StatType) {
+        onUpdateEditor { cur ->
+            cur.copy(nature = Nature.toggleBoosted(cur.nature, stat))
+        }
+    }
+
+    override fun onToggleEditorNatureLower(stat: StatType) {
+        onUpdateEditor { cur ->
+            cur.copy(nature = Nature.toggleLowered(cur.nature, stat))
+        }
+    }
+
+    override fun onSetEditorStatSp(stat: StatType, sp: Int) {
+        onUpdateEditor { cur ->
+            cur.copy(spread = cur.spread.withStat(stat, sp, enforceTotalCap = true))
+        }
+    }
+
+    override fun onStepEditorActualStat(stat: StatType, delta: Int) {
+        onUpdateEditor { cur ->
+            val steppedSp = StatCalculator.stepSpForActualStatDelta(
+                species = cur.species,
+                currentSp = cur.spread[stat],
+                nature = cur.nature,
+                stat = stat,
+                delta = delta
+            )
+            cur.copy(spread = cur.spread.withStat(stat, steppedSp, enforceTotalCap = true))
+        }
+    }
+
+    override fun onSetEditorActualStat(stat: StatType, targetActualStat: Int) {
+        onUpdateEditor { cur ->
+            val resolvedSp = StatCalculator.spForTargetActualStat(
+                species = cur.species,
+                targetActualStat = targetActualStat,
+                nature = cur.nature,
+                stat = stat
+            )
+            cur.copy(spread = cur.spread.withStat(stat, resolvedSp, enforceTotalCap = true))
+        }
+    }
+
+    override fun onResetEditorSpread() {
+        onUpdateEditor { it.copy(spread = StatSpread.ZERO) }
+    }
+
+    override fun onApplyEditorPreset(preset: SpPreset) {
+        _uiState.update { cur ->
+            val ed = cur.editor ?: return@update cur
+            val presetItem = preset.defaultItemId?.let { id ->
+                cur.allItems.firstOrNull { it.id == id }
+            }
+            val nextItemId = if (ed.species.isMega) {
+                MegaItemSync.requiredMegaStoneIdFor(ed.species, cur.allSpecies) ?: ed.itemId
+            } else {
+                presetItem?.id ?: ed.itemId
+            }
+            cur.copy(
+                editor = ed.copy(
+                    nature = preset.nature,
+                    spread = preset.spread,
+                    abilityId = preset.defaultAbilityId ?: ed.abilityId,
+                    itemId = nextItemId
+                )
+            )
+        }
+    }
+
+    override fun onSelectEditorMove(slotIndex: Int, moveId: String?) {
+        if (slotIndex !in 0..3) return
+        onUpdateEditor { cur ->
+            val mutable = MutableList(4) { idx -> cur.moveIds.getOrNull(idx) }
+            if (moveId != null) {
+                val existingIdx = mutable.indexOfFirst { it == moveId }
+                if (existingIdx in 0..3 && existingIdx != slotIndex) {
+                    mutable[existingIdx] = mutable[slotIndex]
+                }
+            }
+            mutable[slotIndex] = moveId
+            cur.copy(moveIds = mutable)
+        }
+    }
+
     override fun onSaveEditor(loadTarget: LoadCalcTarget) {
         val editor = _uiState.value.editor ?: return
         if (!editor.spread.isValid) return
 
         viewModelScope.launch {
+            val slotMoves = List(4) { idx -> editor.moveIds.getOrNull(idx)?.takeIf { it.isNotBlank() } }
             val entity = SavedPokemonEntity(
                 id = editor.editingId ?: 0L,
                 nickname = editor.nickname.trim(),
@@ -197,10 +437,10 @@ class PartyViewModel(
                 spSpa = editor.spread.spa,
                 spSpd = editor.spread.spd,
                 spSpe = editor.spread.spe,
-                move1Id = editor.moveIds.getOrNull(0),
-                move2Id = editor.moveIds.getOrNull(1),
-                move3Id = editor.moveIds.getOrNull(2),
-                move4Id = editor.moveIds.getOrNull(3)
+                move1Id = slotMoves[0],
+                move2Id = slotMoves[1],
+                move3Id = slotMoves[2],
+                move4Id = slotMoves[3]
             )
             val savedId = localPartyRepository.savePokemon(entity)
             val partyId = editor.assignToPartyId
@@ -214,7 +454,8 @@ class PartyViewModel(
             if (loadTarget != LoadCalcTarget.NONE) {
                 val cur = _uiState.value
                 val movesById = cur.allMoves.associateBy { it.id }
-                val cleanMoveIds = editor.moveIds.filterNotNull()
+                val cleanMoveIds = slotMoves.filterNotNull()
+                val itemObj = cur.allItems.firstOrNull { it.id == editor.itemId }
                 val uiItem = SavedPokemonUiItem(
                     id = savedId,
                     nickname = editor.nickname.trim(),
@@ -226,12 +467,20 @@ class PartyViewModel(
                     abilityId = editor.abilityId,
                     abilityNameJa = cur.allAbilities.firstOrNull { it.id == editor.abilityId }?.nameJa,
                     itemId = editor.itemId,
-                    itemNameJa = cur.allItems.firstOrNull { it.id == editor.itemId }?.nameJa,
+                    itemNameJa = itemObj?.nameJa,
+                    itemCategory = itemObj?.category,
                     moveIds = cleanMoveIds,
-                    moves = cleanMoveIds.mapNotNull { movesById[it] }
+                    moves = cleanMoveIds.mapNotNull { movesById[it] },
+                    moveSlotIds = slotMoves
                 )
                 onRequestLoadToCalc(uiItem, loadTarget == LoadCalcTarget.ATTACKER)
             }
+        }
+    }
+
+    override fun onDuplicateSavedPokemon(id: Long) {
+        viewModelScope.launch {
+            localPartyRepository.duplicatePokemon(id)
         }
     }
 
@@ -250,12 +499,18 @@ class PartyViewModel(
     }
 
     override fun onAssignPokemonToSlot(slotIndex: Int, savedPokemonId: Long?) {
-        val partyId = _uiState.value.selectedParty?.id ?: return
+        val party = _uiState.value.selectedParty ?: return
+        val partyId = party.id
         viewModelScope.launch {
             if (savedPokemonId == null) {
                 localPartyRepository.clearSlot(partyId, slotIndex)
             } else {
-                localPartyRepository.assignSlot(partyId, slotIndex, savedPokemonId)
+                val existingSlot = party.slots.firstOrNull { it.pokemon?.id == savedPokemonId }?.slotIndex
+                if (existingSlot != null && existingSlot != slotIndex) {
+                    localPartyRepository.swapSlots(partyId, existingSlot, slotIndex)
+                } else {
+                    localPartyRepository.assignSlot(partyId, slotIndex, savedPokemonId)
+                }
             }
         }
     }

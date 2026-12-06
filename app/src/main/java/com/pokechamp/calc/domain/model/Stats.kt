@@ -58,6 +58,14 @@ enum class Nature(
 
     val isNeutral: Boolean get() = boosted == null && lowered == null
 
+    /** Concise Japanese stat modifier label, e.g. "いじっぱり (A↑ C↓)" or "まじめ (無補正)". */
+    val labelWithStatsJa: String
+        get() = if (boosted != null && lowered != null) {
+            "$labelJa (${boosted.shortLabel}↑ ${lowered.shortLabel}↓)"
+        } else {
+            "$labelJa (無補正)"
+        }
+
     companion object {
         /** Champions-unified practical nature list (single neutral SERIOUS + 20 stat-modifying natures). */
         val PRACTICAL_LIST: List<Nature> = listOf(
@@ -76,6 +84,44 @@ enum class Nature(
             StatType.SPD -> CALM
             StatType.SPE -> TIMID
             StatType.HP -> SERIOUS
+        }
+
+        fun fromBoostedAndLowered(boosted: StatType?, lowered: StatType?): Nature {
+            if (boosted == null || lowered == null || boosted == lowered || boosted == StatType.HP || lowered == StatType.HP) {
+                return SERIOUS
+            }
+            return PRACTICAL_LIST.firstOrNull { it.boosted == boosted && it.lowered == lowered } ?: SERIOUS
+        }
+
+        /**
+         * Toggles the boosted (+) stat on a stat row while keeping the existing lowered (-) stat
+         * when compatible, mirroring bidirectional nature/modifier editing.
+         */
+        fun toggleBoosted(current: Nature, stat: StatType): Nature {
+            if (stat == StatType.HP) return current
+            if (current.boosted == stat) return SERIOUS
+            val nextLowered = current.lowered?.takeIf { it != stat }
+                ?: if (stat == StatType.SPA) StatType.ATK else StatType.SPA
+            return fromBoostedAndLowered(stat, nextLowered)
+        }
+
+        /**
+         * Toggles the lowered (-) stat on a stat row while keeping the existing boosted (+) stat
+         * when compatible, mirroring bidirectional nature/modifier editing.
+         */
+        fun toggleLowered(current: Nature, stat: StatType): Nature {
+            if (stat == StatType.HP) return current
+            if (current.lowered == stat) return SERIOUS
+            val nextBoosted = current.boosted?.takeIf { it != stat }
+                ?: when (stat) {
+                    StatType.ATK -> StatType.SPE
+                    StatType.SPA -> StatType.ATK
+                    StatType.SPE -> StatType.ATK
+                    StatType.DEF -> StatType.SPE
+                    StatType.SPD -> StatType.ATK
+                    StatType.HP -> null
+                }
+            return fromBoostedAndLowered(nextBoosted, stat)
         }
 
         fun fromNameOrNeutral(name: String?): Nature {
@@ -129,6 +175,12 @@ data class StatSpread(
     val total: Int get() = hp + atk + def + spa + spd + spe
     val remaining: Int get() = MAX_TOTAL - total
     val isValid: Boolean get() = total <= MAX_TOTAL
+
+    /** Maximum SP assignable to [stat] without exceeding [MAX_TOTAL] (66). */
+    fun maxAssignableFor(stat: StatType): Int {
+        val otherTotal = total - this[stat]
+        return (MAX_TOTAL - otherTotal).coerceIn(0, MAX_PER_STAT)
+    }
 
     operator fun get(stat: StatType): Int = when (stat) {
         StatType.HP -> hp

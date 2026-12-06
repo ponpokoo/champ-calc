@@ -11,6 +11,7 @@ import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.TimelineStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -122,5 +123,101 @@ class SingleFixedEventCalculatorTest {
         assertEquals((base.minDamage - expectedHeal).coerceAtLeast(0), summary.combinedMinDamage)
         assertEquals((base.maxDamage - expectedHeal).coerceAtLeast(0), summary.combinedMaxDamage)
         assertEquals(KoVerdict.GUARANTEED_SURVIVE, summary.koVerdict)
+    }
+
+    @Test
+    fun calculateFromTimeline_appliesRepeatedEventsAndIgnoresDisabled() {
+        val atk = BattleSide(species = attackerSpecies, spread = StatSpread(atk = 32))
+        val def = BattleSide(species = defenderFireFlying, spread = StatSpread(hp = 32))
+        val field = FieldState()
+        val base = DamageCalculator.calculate(atk, def, tackle, field, DefenderHpInput(100))
+        val liveId = "__live_current_attack__"
+
+        val steps = listOf(
+            TimelineStep.FixedEvent(
+                id = "sr",
+                enabled = true,
+                eventType = FixedEventType.STEALTH_ROCK
+            ),
+            TimelineStep.AttackSnapshot(
+                id = liveId,
+                enabled = true,
+                labelJa = "攻撃",
+                attacker = atk,
+                move = tackle,
+                field = field
+            ),
+            TimelineStep.FixedEvent(
+                id = "leftovers_1",
+                enabled = true,
+                eventType = FixedEventType.LEFTOVERS
+            ),
+            TimelineStep.FixedEvent(
+                id = "leftovers_2",
+                enabled = true,
+                eventType = FixedEventType.LEFTOVERS
+            ),
+            TimelineStep.FixedEvent(
+                id = "disabled_helm",
+                enabled = false,
+                eventType = FixedEventType.ROCKY_HELMET
+            )
+        )
+
+        val summary = SingleFixedEventCalculator.calculateFromTimeline(
+            attacker = atk,
+            defender = def,
+            move = tackle,
+            field = field,
+            defenderHpInput = DefenderHpInput(100),
+            baseResult = base,
+            timelineSteps = steps,
+            liveStepId = liveId
+        )
+
+        assertNotNull(summary)
+        summary!!
+        val expectedSr = base.defenderMaxHp / 2
+        val expectedHeal = (base.defenderMaxHp / 16) * 2
+        assertEquals(3, summary.appliedEvents.size)
+        assertEquals(expectedSr - expectedHeal, summary.netFixedDamage)
+    }
+
+    @Test
+    fun calculateFromTimeline_returnsNullWhenAllFixedEventsDisabled() {
+        val atk = BattleSide(species = attackerSpecies, spread = StatSpread(atk = 32))
+        val def = BattleSide(species = defenderFireFlying, spread = StatSpread(hp = 32))
+        val field = FieldState()
+        val base = DamageCalculator.calculate(atk, def, tackle, field, DefenderHpInput(100))
+        val liveId = "__live_current_attack__"
+
+        val steps = listOf(
+            TimelineStep.FixedEvent(
+                id = "sr_off",
+                enabled = false,
+                eventType = FixedEventType.STEALTH_ROCK
+            ),
+            TimelineStep.AttackSnapshot(
+                id = liveId,
+                enabled = true,
+                labelJa = "攻撃",
+                attacker = atk,
+                move = tackle,
+                field = field
+            )
+        )
+
+        val summary = SingleFixedEventCalculator.calculateFromTimeline(
+            attacker = atk,
+            defender = def,
+            move = tackle,
+            field = field,
+            defenderHpInput = DefenderHpInput(100),
+            baseResult = base,
+            timelineSteps = steps,
+            liveStepId = liveId
+        )
+
+        assertNull(summary)
     }
 }

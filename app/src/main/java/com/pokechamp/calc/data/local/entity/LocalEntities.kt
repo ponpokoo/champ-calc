@@ -132,8 +132,12 @@ data class SavedCalcResultEntity(
     val minPercent: Double,
     val maxPercent: Double,
     val koSummaryJa: String,
+    val koVerdictName: String = "GUARANTEED_SURVIVE",
+    val hitsToKoMax: Int = 0,
+    val spreadSummaryJa: String = "",
     val conditionsSummaryJa: String = "",
     val shareTextJa: String,
     val isTimeline: Boolean = false,
-    val timelineStepCount: Int = 0
+    val timelineStepCount: Int = 0,
+    val calcSnapshotJson: String? = null
 )

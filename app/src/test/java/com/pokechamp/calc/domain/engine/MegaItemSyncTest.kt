@@ -182,4 +182,99 @@ class MegaItemSyncTest {
         )
         assertEquals("charizardite_x", itemId)
     }
+
+    @Test
+    fun selectingGenericCompatibleMegaStoneAutoEvolvesAndKeepsMega() {
+        val genericCompatible = ItemData(
+            id = BattleIds.MEGA_STONE_COMPATIBLE,
+            nameJa = "メガストーン（対応）",
+            nameEn = "Mega Stone (Compatible)",
+            category = ItemCategory.MEGA_STONE
+        )
+        val baseSide = BattleSide(species = charizard, abilityId = "blaze")
+        val (evolved, changed) = MegaItemSync.applyItemSelection(baseSide, genericCompatible, allSpecies)
+        assertTrue(changed)
+        assertEquals("charizard_mega_x", evolved.species.id)
+        assertEquals("charizardite_x", evolved.itemId)
+        assertTrue(evolved.gimmick is GimmickState.MegaEvolved)
+
+        // Re-selecting compatible Mega Stone while already Mega Y keeps Mega Y (does not revert to base!)
+        val megaYSide = BattleSide(
+            species = megaCharizardY,
+            abilityId = "drought",
+            itemId = "charizardite_y",
+            gimmick = GimmickState.MegaEvolved("charizard_mega_y", "charizardite_y")
+        )
+        val (kept, keptChanged) = MegaItemSync.applyItemSelection(megaYSide, genericCompatible, allSpecies)
+        assertFalse(keptChanged)
+        assertEquals("charizard_mega_y", kept.species.id)
+        assertEquals("charizardite_y", kept.itemId)
+        assertTrue(kept.gimmick is GimmickState.MegaEvolved)
+    }
+
+    @Test
+    fun selectingGenericIncompatibleMegaStoneRevertsMegaToBase() {
+        val genericIncompatible = ItemData(
+            id = BattleIds.MEGA_STONE_INCOMPATIBLE,
+            nameJa = "メガストーン（非対応）",
+            nameEn = "Mega Stone (Incompatible)",
+            category = ItemCategory.MEGA_STONE
+        )
+        val megaXSide = BattleSide(
+            species = megaCharizardX,
+            abilityId = "tough_claws",
+            itemId = "charizardite_x",
+            gimmick = GimmickState.MegaEvolved("charizard_mega_x", "charizardite_x")
+        )
+        val (reverted, changed) = MegaItemSync.applyItemSelection(megaXSide, genericIncompatible, allSpecies)
+        assertTrue(changed)
+        assertEquals("charizard", reverted.species.id)
+        assertEquals(BattleIds.MEGA_STONE_INCOMPATIBLE, reverted.itemId)
+        assertEquals(GimmickState.None, reverted.gimmick)
+    }
+
+    @Test
+    fun resolveItemForSpeciesChangeClearsMegaStoneWhenSwitchingToNonMegaSpecies() {
+        val garchomp = PokemonSpecies(
+            id = "garchomp",
+            dexNumber = 445,
+            baseSpeciesId = "garchomp",
+            formType = FormType.BASE,
+            nameJa = "ガブリアス",
+            nameEn = "Garchomp",
+            types = listOf(PokemonType.DRAGON, PokemonType.GROUND),
+            baseStats = BaseStats(108, 130, 95, 80, 85, 102),
+            weightKg = 95.0,
+            abilityIds = listOf("rough_skin")
+        )
+        // Switching Mega Charizard X (charizardite_x) -> Garchomp clears Mega Stone
+        assertNull(
+            MegaItemSync.resolveItemForSpeciesChange(
+                previousSpecies = megaCharizardX,
+                nextSpecies = garchomp,
+                currentItemId = "charizardite_x",
+                allSpecies = allSpecies + garchomp
+            )
+        )
+        // Switching normal Charizard (life_orb) -> Garchomp preserves normal item
+        assertEquals(
+            "life_orb",
+            MegaItemSync.resolveItemForSpeciesChange(
+                previousSpecies = charizard,
+                nextSpecies = garchomp,
+                currentItemId = "life_orb",
+                allSpecies = allSpecies + garchomp
+            )
+        )
+        // Switching Garchomp (life_orb) -> Mega Charizard Y equips charizardite_y
+        assertEquals(
+            "charizardite_y",
+            MegaItemSync.resolveItemForSpeciesChange(
+                previousSpecies = garchomp,
+                nextSpecies = megaCharizardY,
+                currentItemId = "life_orb",
+                allSpecies = allSpecies + garchomp
+            )
+        )
+    }
 }
