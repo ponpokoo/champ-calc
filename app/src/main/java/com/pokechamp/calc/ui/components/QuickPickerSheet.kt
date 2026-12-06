@@ -313,20 +313,25 @@ fun MoveQuickPickerSheet(
     format: BattleFormat = BattleFormat.SINGLES,
     prioritizeDamaging: Boolean = true,
     recommendedIds: List<String> = emptyList(),
+    initialLearnableOnly: Boolean = false,
     onSelect: (MoveData) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var query by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf<PokemonType?>(null) }
-    var learnableOnly by remember { mutableStateOf(false) }
-
     val learnedIds = species?.learnableMoveIdSet.orEmpty()
+    val searchIndex = remember(moves) { MoveSearchIndex(moves) }
+    val options = remember(searchIndex, learnedIds) { searchIndex.filterOptions(learnedIds) }
+    var query by remember { mutableStateOf("") }
+    var selectedType by remember(species?.id) { mutableStateOf<PokemonType?>(null) }
+    var learnableOnly by remember(species?.id, options.hasLearnableMoves, initialLearnableOnly) {
+        mutableStateOf(options.startLearnableOnly(initialLearnableOnly))
+    }
+
     val usageMap = species?.moveUsageFor(format).orEmpty()
     val typeBadgeWidth = rememberFullTypePillBadgeWidth()
-    val learnableCount = remember(moves, learnedIds) { moves.count { it.id in learnedIds } }
-    val searchIndex = remember(moves) { MoveSearchIndex(moves) }
-    val filtered = remember(searchIndex, query, selectedType, learnableOnly, species, format, prioritizeDamaging, recommendedIds) {
-        searchIndex.search(query, recommendedIds, selectedType, species, format, learnableOnly, prioritizeDamaging)
+    val visibleTypes = options.typesFor(learnableOnly)
+    val effectiveType = options.selectedTypeFor(selectedType, learnableOnly)
+    val filtered = remember(searchIndex, query, effectiveType, learnableOnly, species, format, prioritizeDamaging, recommendedIds) {
+        searchIndex.search(query, recommendedIds, effectiveType, species, format, learnableOnly, prioritizeDamaging)
     }
 
     @Suppress("DEPRECATION")
@@ -354,9 +359,13 @@ fun MoveQuickPickerSheet(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    if (species != null && learnedIds.isNotEmpty()) {
+                    if (species != null && options.hasLearnableMoves) {
                         Text(
-                            text = "${species.nameJa}の習得技を優先",
+                            text = if (learnableOnly) {
+                                "${species.nameJa}の習得技"
+                            } else {
+                                "${species.nameJa}の習得技を優先"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -365,11 +374,15 @@ fun MoveQuickPickerSheet(
                     }
                 }
 
-                if (learnedIds.isNotEmpty()) {
+                if (options.hasLearnableMoves) {
                     FilterChip(
                         selected = learnableOnly,
-                        onClick = { learnableOnly = !learnableOnly },
-                        label = { Text("習得技のみ ($learnableCount)") }
+                        onClick = {
+                            val next = !learnableOnly
+                            selectedType = options.selectedTypeFor(effectiveType, next)
+                            learnableOnly = next
+                        },
+                        label = { Text("習得技のみ (${options.learnableCount})") }
                     )
                 }
             }
@@ -380,8 +393,9 @@ fun MoveQuickPickerSheet(
             )
 
             TypeFilterRow(
-                selectedType = selectedType,
-                onSelectType = { selectedType = if (selectedType == it) null else it }
+                types = visibleTypes,
+                selectedType = effectiveType,
+                onSelectType = { selectedType = if (effectiveType == it) null else it }
             )
 
             LazyColumn(
@@ -768,6 +782,7 @@ fun ItemQuickPickerSheet(
 
 @Composable
 private fun TypeFilterRow(
+    types: List<PokemonType>,
     selectedType: PokemonType?,
     onSelectType: (PokemonType) -> Unit
 ) {
@@ -778,7 +793,7 @@ private fun TypeFilterRow(
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        PokemonType.entries.forEach { type ->
+        types.forEach { type ->
             val vis = type.toVisualKey()
             val accent = palette[vis]
             val selected = selectedType == type

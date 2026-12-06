@@ -437,6 +437,7 @@ fun CalcScreen(
             format = state.field.format,
             prioritizeDamaging = true,
             recommendedIds = state.attackerQuickMoves.map { it.id },
+            initialLearnableOnly = true,
             onSelect = callbacks::onSelectMove,
             onDismiss = callbacks::onDismissPicker
         )

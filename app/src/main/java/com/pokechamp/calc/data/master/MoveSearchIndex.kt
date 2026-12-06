@@ -6,6 +6,22 @@ import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 
+internal data class MovePickerFilterOptions(
+    val learnableCount: Int,
+    private val learnableTypes: List<PokemonType>
+) {
+    val hasLearnableMoves: Boolean get() = learnableCount > 0
+
+    fun startLearnableOnly(preferLearnableOnly: Boolean): Boolean =
+        preferLearnableOnly && hasLearnableMoves
+
+    fun typesFor(learnableOnly: Boolean): List<PokemonType> =
+        if (learnableOnly && hasLearnableMoves) learnableTypes else PokemonType.entries
+
+    fun selectedTypeFor(selection: PokemonType?, learnableOnly: Boolean): PokemonType? =
+        selection?.takeIf { it in typesFor(learnableOnly) }
+}
+
 internal class MoveSearchIndex(moves: List<MoveData>) {
     private val entries = moves.map { move ->
         Entry(
@@ -13,6 +29,12 @@ internal class MoveSearchIndex(moves: List<MoveData>) {
             primaryName = KanaSearchNormalizer.normalize(move.nameJa),
             keys = (listOf(move.nameEn) + move.searchKeys).map(KanaSearchNormalizer::normalize).distinct()
         )
+    }
+
+    fun filterOptions(learnedIds: Set<String>): MovePickerFilterOptions {
+        val learnable = entries.filter { it.move.id in learnedIds }
+        val types = learnable.mapTo(mutableSetOf()) { it.move.type }
+        return MovePickerFilterOptions(learnable.size, PokemonType.entries.filter { it in types })
     }
 
     fun search(
