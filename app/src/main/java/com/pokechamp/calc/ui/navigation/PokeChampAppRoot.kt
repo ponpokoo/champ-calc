@@ -40,7 +40,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pokechamp.calc.R
 import com.pokechamp.calc.data.local.CalcHistoryRepository
 import com.pokechamp.calc.data.local.LocalPartyRepository
-import com.pokechamp.calc.data.local.ThemeMode
 import com.pokechamp.calc.data.local.UserPreferences
 import com.pokechamp.calc.data.local.UserPreferencesRepository
 import com.pokechamp.calc.data.master.MasterDataRepository
@@ -77,12 +76,6 @@ fun PokeChampAppRoot(
     modifier: Modifier = Modifier
 ) {
     val prefs by userPreferencesRepository.preferences.collectAsState(initial = UserPreferences())
-    val themeMode = when (prefs.themeMode) {
-        ThemeMode.SYSTEM -> AppThemeMode.SYSTEM
-        ThemeMode.LIGHT -> AppThemeMode.LIGHT
-        ThemeMode.DARK -> AppThemeMode.DARK
-    }
-
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.CALC) }
 
     BackHandler(enabled = currentDestination != AppDestination.CALC) {
@@ -121,7 +114,7 @@ fun PokeChampAppRoot(
     val historyState by historyViewModel.uiState.collectAsState()
 
     ChampionsCalcTheme(
-        themeMode = themeMode,
+        themeMode = AppThemeMode.LIGHT,
         dynamicColor = prefs.dynamicColor
     ) {
         Surface(

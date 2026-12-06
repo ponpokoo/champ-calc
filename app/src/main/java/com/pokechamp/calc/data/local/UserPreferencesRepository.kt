@@ -26,7 +26,7 @@ enum class ThemeMode {
 
 data class UserPreferences(
     val battleFormat: String = "SINGLES",
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val dynamicColor: Boolean = true,
     val regulationFilter: String = "M-D",
     val legalOnlyInCurrentReg: Boolean = true,
@@ -75,7 +75,7 @@ class DataStoreUserPreferencesRepository(
         }
         .map { prefs ->
             val themeName = prefs[Keys.THEME_MODE]
-            val themeMode = ThemeMode.entries.firstOrNull { it.name == themeName } ?: ThemeMode.SYSTEM
+            val themeMode = ThemeMode.entries.firstOrNull { it.name == themeName } ?: ThemeMode.LIGHT
             UserPreferences(
                 battleFormat = prefs[Keys.BATTLE_FORMAT] ?: "SINGLES",
                 themeMode = themeMode,
