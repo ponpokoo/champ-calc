@@ -9,12 +9,14 @@ import com.pokechamp.calc.domain.model.EnvironmentImpact
 import com.pokechamp.calc.domain.model.EnvironmentKind
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.GimmickState
+import com.pokechamp.calc.domain.model.HitRollGroup
 import com.pokechamp.calc.domain.model.HpBoundaryMode
 import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveHitRule
 import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.MultiHitRolls
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.SpeedCalculationDetail
 import com.pokechamp.calc.domain.model.StatType
@@ -91,13 +93,23 @@ object DamageCalculator {
 
         val displayRolls = if (startAtFullHpConservative) rollComp.rollsAtFullHp else rollComp.rollsBelowFullHp
 
-        val (minTotalDamage, maxTotalDamage) = aggregateTurnDamageRange(
+        val multiHitRolls = buildMultiHitRolls(
             attacker = attacker,
             move = move,
             field = field,
             comp = rollComp,
-            startAtFullHp = startAtFullHpConservative
+            firstHitRolls = displayRolls
         )
+        val minTotalDamage = multiHitRolls?.let { breakdown ->
+            breakdown.groups.sumOf { group ->
+                val minHitsInGroup = (minOf(breakdown.hitCounts.first, group.hitNumbers.last) -
+                    group.hitNumbers.first + 1).coerceAtLeast(0)
+                minHitsInGroup * group.rolls.first()
+            }
+        } ?: displayRolls.first()
+        val maxTotalDamage = multiHitRolls?.groups?.sumOf { group ->
+            (group.hitNumbers.last - group.hitNumbers.first + 1) * group.rolls.last()
+        } ?: displayRolls.last()
 
         val singleStep = listOf(
             TimelineStep.AttackSnapshot(
@@ -205,6 +217,7 @@ object DamageCalculator {
             koSummaryJa = summaryJa,
             speedDetail = rollComp.speedDetail,
             traceLines = fullTrace,
+            multiHitRolls = multiHitRolls,
             environmentImpacts = evaluateEnvironmentImpacts(
                 attacker = attacker,
                 defender = defender,
@@ -712,7 +725,7 @@ object DamageCalculator {
         val stabMod = computeStabModifier(attacker, effectiveType)
         val applyBurn = isPhysicalCategory &&
             attacker.status == StatusCondition.BURN &&
-            !(attacker.abilityActive && attacker.abilityId == BattleIds.GUTS) &&
+            !(attacker.abilityId == BattleIds.GUTS && attacker.hasStatusAbilityBoost()) &&
             move.specialRule != MoveSpecialRule.FACADE
 
         val finalModFullHp = computeFinalDamageModifier(
@@ -1232,9 +1245,7 @@ object DamageCalculator {
                 BattleIds.FLARE_BOOST -> if (move.category == MoveCategory.SPECIAL && attacker.status == StatusCondition.BURN) {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
                 }
-                BattleIds.TOXIC_BOOST -> if (move.category == MoveCategory.PHYSICAL &&
-                    (attacker.status == StatusCondition.POISON || attacker.status == StatusCondition.BADLY_POISONED)
-                ) {
+                BattleIds.TOXIC_BOOST -> if (move.category == MoveCategory.PHYSICAL && attacker.hasStatusAbilityBoost()) {
                     powerMod = Math4096.chainMod(powerMod, Math4096.MOD_2_0)
                 }
             }
@@ -1399,7 +1410,7 @@ object DamageCalculator {
                     }
                 }
                 BattleIds.GUTS -> {
-                    if (isPhysicalCategory && !isBodyPress && attacker.status != StatusCondition.NONE) {
+                    if (isPhysicalCategory && !isBodyPress && attacker.hasStatusAbilityBoost()) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                     }
                 }
@@ -1826,57 +1837,55 @@ object DamageCalculator {
         }
     }
 
-    private fun aggregateTurnDamageRange(
+    private fun buildMultiHitRolls(
         attacker: BattleSide,
         move: MoveData,
         field: FieldState,
         comp: RollComputation,
-        startAtFullHp: Boolean
-    ): Pair<Int, Int> {
-        val firstHitRolls = if (startAtFullHp) comp.rollsAtFullHp else comp.rollsBelowFullHp
-        val subsequentRolls = comp.rollsBelowFullHp
-
-        if (comp.tripleAxelRollsFullHp != null && comp.tripleAxelRollsBelowFullHp != null) {
+        firstHitRolls: IntArray
+    ): MultiHitRolls? {
+        val tripleAxelRolls = comp.tripleAxelRollsBelowFullHp
+        if (tripleAxelRolls != null) {
             val hitCount = (field.manualHitCount ?: 3).coerceIn(1, 3)
-            var minSum = 0
-            var maxSum = 0
-            for (i in 0 until hitCount) {
-                val r = if (i == 0 && startAtFullHp) comp.tripleAxelRollsFullHp[i] else comp.tripleAxelRollsBelowFullHp[i]
-                minSum += r[0]
-                maxSum += r[15]
+            val groups = (1..hitCount).map { hit ->
+                val rolls = if (hit == 1) firstHitRolls else tripleAxelRolls[hit - 1]
+                HitRollGroup(hit..hit, rolls.toList(), basePower = 20 * hit)
             }
-            return minSum to maxSum
+            return MultiHitRolls(hitCount..hitCount, groups)
         }
 
-        if (comp.parentalBondSecondHitBelowFullHp != null) {
-            val second = comp.parentalBondSecondHitBelowFullHp
-            return (firstHitRolls[0] + second[0]) to (firstHitRolls[15] + second[15])
+        val secondParentalBondRolls = comp.parentalBondSecondHitBelowFullHp
+        if (secondParentalBondRolls != null) {
+            return MultiHitRolls(
+                hitCounts = 2..2,
+                groups = listOf(
+                    HitRollGroup(1..1, firstHitRolls.toList(), damageMultiplierPercent = 100),
+                    HitRollGroup(2..2, secondParentalBondRolls.toList(), damageMultiplierPercent = 25)
+                )
+            )
         }
 
-        return when (move.hitRule) {
-            MoveHitRule.SINGLE -> firstHitRolls[0] to firstHitRolls[15]
+        val hitCounts = when (move.hitRule) {
             MoveHitRule.FIXED_MULTI -> {
                 val hits = (field.manualHitCount ?: move.fixedHitCount ?: 2).coerceAtLeast(1)
-                val minDmg = firstHitRolls[0] + (hits - 1) * subsequentRolls[0]
-                val maxDmg = firstHitRolls[15] + (hits - 1) * subsequentRolls[15]
-                minDmg to maxDmg
+                hits..hits
             }
             MoveHitRule.VARIABLE_2_TO_5 -> {
-                val (minHits, maxHits) = when {
-                    field.manualHitCount != null -> {
-                        val c = field.manualHitCount.coerceIn(1, 5)
-                        c to c
-                    }
-                    attacker.abilityActive && attacker.abilityId == BattleIds.SKILL_LINK -> 5 to 5
-                    attacker.itemActive && attacker.itemId == BattleIds.LOADED_DICE -> 4 to 5
-                    else -> 2 to 5
-                }
-                val minDmg = firstHitRolls[0] + (minHits - 1) * subsequentRolls[0]
-                val maxDmg = firstHitRolls[15] + (maxHits - 1) * subsequentRolls[15]
-                minDmg to maxDmg
+                val counts = variableHitCounts(attacker)
+                field.manualHitCount?.takeIf { it in counts }?.let { it..it } ?: counts
             }
-            MoveHitRule.TRIPLE_AXEL_SCALING -> firstHitRolls[0] to firstHitRolls[15]
+            MoveHitRule.SINGLE, MoveHitRule.TRIPLE_AXEL_SCALING -> return null
         }
+        val subsequentRolls = comp.rollsBelowFullHp
+        val groups = if (hitCounts.last == 1 || firstHitRolls.contentEquals(subsequentRolls)) {
+            listOf(HitRollGroup(1..hitCounts.last, firstHitRolls.toList()))
+        } else {
+            listOf(
+                HitRollGroup(1..1, firstHitRolls.toList()),
+                HitRollGroup(2..hitCounts.last, subsequentRolls.toList())
+            )
+        }
+        return MultiHitRolls(hitCounts, groups)
     }
 
     private fun computeKoSummary(

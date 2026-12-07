@@ -292,6 +292,35 @@ class TimelineAndBenchmarkTest {
     }
 
     @Test
+    fun timelineAttackUsesTheSameRollsAcrossHpBoundaries() {
+        val atk = BattleSide(garchomp)
+        val def = BattleSide(porygon2, spread = StatSpread(hp = 32)) // 50% is HP 96–97.
+        val damage = TimelineStep.FixedEvent("d46", eventType = FixedEventType.CUSTOM_FLAT, customValue = 46)
+        val fixedLevelMove = quickAttack.copy(specialRule = MoveSpecialRule.FIXED_LEVEL)
+        val attack = TimelineStep.AttackSnapshot(
+            id = "attack",
+            labelJa = fixedLevelMove.nameJa,
+            attacker = atk,
+            move = fixedLevelMove,
+            field = FieldState()
+        )
+        val disabled = attack.copy(id = "disabled", enabled = false, move = dragonClaw)
+
+        val result = TimelineSimulator.simulate(
+            defender = def,
+            steps = listOf(damage, disabled, attack, disabled.copy(id = "disabled_last")),
+            defenderHpInput = DefenderHpInput(50, HpBoundaryMode.UNIFORM_BUCKET)
+        )
+
+        assertEquals(listOf(0.0, 0.0, 0.5, 0.5), result.stepOutcomes.map { it.koProbability })
+        assertEquals(0.0, result.conservativeKoProbability, 1e-12)
+        assertEquals(1.0, result.optimisticKoProbability, 1e-12)
+        assertEquals(0.5, result.finalKoProbability, 1e-12)
+        assertEquals(0, result.remainingHpMin)
+        assertEquals(1, result.remainingHpMax)
+    }
+
+    @Test
     fun benchmarkScanner_computesThreeDurabilityLinesAccuratelyAndFast() {
         val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
         val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread.ZERO)

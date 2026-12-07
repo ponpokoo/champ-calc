@@ -49,6 +49,8 @@ import com.pokechamp.calc.ui.history.CalcHistoryScreen
 import com.pokechamp.calc.ui.history.CalcHistoryViewModel
 import com.pokechamp.calc.ui.party.PartyScreen
 import com.pokechamp.calc.ui.party.PartyViewModel
+import com.pokechamp.calc.ui.settings.SettingsScreen
+import com.pokechamp.calc.ui.settings.SettingsViewModel
 import com.pokechamp.calc.ui.theme.AppThemeMode
 import com.pokechamp.calc.ui.theme.ChampionsCalcTheme
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
@@ -77,9 +79,13 @@ fun PokeChampAppRoot(
 ) {
     val prefs by userPreferencesRepository.preferences.collectAsState(initial = UserPreferences())
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.CALC) }
+    var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
-    BackHandler(enabled = currentDestination != AppDestination.CALC) {
+    BackHandler(enabled = !isSettingsOpen && currentDestination != AppDestination.CALC) {
         currentDestination = AppDestination.CALC
+    }
+    BackHandler(enabled = isSettingsOpen) {
+        isSettingsOpen = false
     }
 
     val calcViewModel: CalcViewModel = viewModel(
@@ -109,9 +115,17 @@ fun PokeChampAppRoot(
         )
     )
 
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.Factory(
+            userPreferencesRepository = userPreferencesRepository,
+            onDefaultBattleFormatChanged = calcViewModel::onDefaultBattleFormatChanged
+        )
+    )
+
     val calcState by calcViewModel.uiState.collectAsState()
     val partyState by partyViewModel.uiState.collectAsState()
     val historyState by historyViewModel.uiState.collectAsState()
+    val settingsState by settingsViewModel.uiState.collectAsState()
 
     ChampionsCalcTheme(
         themeMode = AppThemeMode.LIGHT,
@@ -121,54 +135,73 @@ fun PokeChampAppRoot(
             modifier = modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    AnimatedContent(
-                        targetState = currentDestination,
-                        transitionSpec = {
-                            fadeIn(ExpressiveMotion.fastEffects()) togetherWith
-                                fadeOut(ExpressiveMotion.fastEffects())
-                        },
-                        label = "appDestinationTransition"
-                    ) { dest ->
-                        when (dest) {
-                            AppDestination.CALC -> CalcScreen(
-                                state = calcState,
-                                callbacks = calcViewModel
-                            )
-
-                            AppDestination.HISTORY -> CalcHistoryScreen(
-                                state = historyState,
-                                onBackToCalc = { currentDestination = AppDestination.CALC },
-                                onSendToCalc = { item ->
-                                    if (calcViewModel.loadFromHistory(item.entity)) {
-                                        currentDestination = AppDestination.CALC
-                                    }
+            AnimatedContent(
+                targetState = isSettingsOpen,
+                transitionSpec = {
+                    fadeIn(ExpressiveMotion.fastEffects()) togetherWith
+                        fadeOut(ExpressiveMotion.fastEffects())
+                },
+                label = "settingsOverlayTransition"
+            ) { showSettings ->
+                if (showSettings) {
+                    SettingsScreen(
+                        state = settingsState,
+                        onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
+                        onSetDynamicColor = settingsViewModel::setDynamicColor,
+                        onBack = { isSettingsOpen = false }
+                    )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            AnimatedContent(
+                                targetState = currentDestination,
+                                transitionSpec = {
+                                    fadeIn(ExpressiveMotion.fastEffects()) togetherWith
+                                        fadeOut(ExpressiveMotion.fastEffects())
                                 },
-                                onTogglePin = historyViewModel::togglePinned,
-                                onDeleteItem = historyViewModel::deleteResult,
-                                onClearAll = historyViewModel::clearAll,
-                                onBuildShareAllText = historyViewModel::buildShareAllText
-                            )
+                                label = "appDestinationTransition"
+                            ) { dest ->
+                                when (dest) {
+                                    AppDestination.CALC -> CalcScreen(
+                                        state = calcState,
+                                        callbacks = calcViewModel,
+                                        onOpenSettings = { isSettingsOpen = true }
+                                    )
 
-                            AppDestination.PARTY -> PartyScreen(
-                                state = partyState,
-                                callbacks = partyViewModel,
-                                onBackToCalc = { currentDestination = AppDestination.CALC }
-                            )
+                                    AppDestination.HISTORY -> CalcHistoryScreen(
+                                        state = historyState,
+                                        onBackToCalc = { currentDestination = AppDestination.CALC },
+                                        onSendToCalc = { item ->
+                                            if (calcViewModel.loadFromHistory(item.entity)) {
+                                                currentDestination = AppDestination.CALC
+                                            }
+                                        },
+                                        onTogglePin = historyViewModel::togglePinned,
+                                        onDeleteItem = historyViewModel::deleteResult,
+                                        onClearAll = historyViewModel::clearAll,
+                                        onBuildShareAllText = historyViewModel::buildShareAllText
+                                    )
+
+                                    AppDestination.PARTY -> PartyScreen(
+                                        state = partyState,
+                                        callbacks = partyViewModel,
+                                        onBackToCalc = { currentDestination = AppDestination.CALC }
+                                    )
+                                }
+                            }
                         }
+
+                        // Shared M3 Expressive Floating 3-Tab Bottom Navigation Pill
+                        FloatingThreeTabNavBar(
+                            current = currentDestination,
+                            onSelect = { currentDestination = it }
+                        )
                     }
                 }
-
-                // Shared M3 Expressive Floating 3-Tab Bottom Navigation Pill
-                FloatingThreeTabNavBar(
-                    current = currentDestination,
-                    onSelect = { currentDestination = it }
-                )
             }
         }
     }

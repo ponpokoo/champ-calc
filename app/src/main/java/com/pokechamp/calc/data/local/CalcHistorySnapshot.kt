@@ -54,7 +54,8 @@ data class BattleSideSnapshot(
     val isGroundedOverride: Boolean? = null,
     val boostHighestStatName: String? = null,
     val isAbilityBoosted: Boolean = false,
-    val customTypeNames: List<String>? = null
+    val customTypeNames: List<String>? = null,
+    val statusAbilityOverride: Boolean? = null
 ) {
     companion object {
         const val GIMMICK_NONE = "NONE"
@@ -336,7 +337,8 @@ object CalcHistorySnapshotCodec {
             isGroundedOverride = side.isGroundedOverride,
             boostHighestStatName = side.boostHighestStat?.name,
             isAbilityBoosted = side.isAbilityBoosted,
-            customTypeNames = side.customTypes?.map { it.name }
+            customTypeNames = side.customTypes?.map { it.name },
+            statusAbilityOverride = side.statusAbilityOverride
         )
     }
 
@@ -392,7 +394,8 @@ object CalcHistorySnapshotCodec {
             isGroundedOverride = snapshot.isGroundedOverride,
             boostHighestStat = StatType.entries.firstOrNull { it.name == snapshot.boostHighestStatName },
             isAbilityBoosted = snapshot.isAbilityBoosted,
-            customTypes = customTypes
+            customTypes = customTypes,
+            statusAbilityOverride = snapshot.statusAbilityOverride
         )
     }
 

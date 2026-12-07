@@ -92,7 +92,8 @@ class CalcHistorySnapshotCodecTest {
             isGroundedOverride = true,
             boostHighestStat = StatType.ATK,
             isAbilityBoosted = true,
-            customTypes = listOf(PokemonType.GROUND)
+            customTypes = listOf(PokemonType.GROUND),
+            statusAbilityOverride = false
         )
         val defender = BattleSide(
             species = megaHeatran,

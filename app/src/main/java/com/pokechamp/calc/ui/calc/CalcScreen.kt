@@ -35,8 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -58,14 +56,18 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
@@ -79,7 +81,6 @@ import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MegaFormLink
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.MoveHitRule
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.PokemonSpecies
@@ -135,7 +136,7 @@ interface CalcScreenCallbacks {
     fun onDismissDetailDialog()
     fun onOpenVoiceInputSheet()
     fun onDismissVoiceInputSheet()
-    fun onApplyVoiceCandidates(candidates: List<String>): String?
+    fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String
     fun onOpenTypeEditor(asAttacker: Boolean)
     fun onDismissTypeEditor()
     fun onSetAttackerCustomTypes(customTypes: List<PokemonType>?)
@@ -152,6 +153,7 @@ interface CalcScreenCallbacks {
     fun onSelectDefenderItem(item: ItemData?)
     fun onToggleAttackerMega(megaFormId: String?)
     fun onToggleDefenderMega(megaFormId: String?)
+    fun onToggleBattleForm(asAttacker: Boolean)
     fun onAttackerSpChange(stat: StatType, sp: Int)
     fun onDefenderSpChange(stat: StatType, sp: Int)
     fun onSetAttackerActualStat(stat: StatType, targetActualStat: Int)
@@ -163,6 +165,10 @@ interface CalcScreenCallbacks {
     fun onAttackerStageChange(stat: StatType, stage: Int)
     fun onDefenderStageChange(stat: StatType, stage: Int)
     fun onToggleAttackerBurn()
+    fun onSetAttackerStatus(status: StatusCondition)
+    fun onToggleMoveTargetStatus()
+    fun onSetMoveConditionValue(value: Int)
+    fun onSetSupremeOverlordCount(count: Int)
     fun onToggleAttackerParalyzed()
     fun onToggleDefenderParalyzed()
     fun onToggleAttackerTailwind()
@@ -186,7 +192,7 @@ interface CalcScreenCallbacks {
     fun onToggleBattery()
     fun onTogglePowerSpot()
     fun onSwapSides()
-    fun onResetModifiers()
+    fun onResetBattleInputs()
     fun onAddCurrentToQueue(): Boolean
     fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean = false)
     fun onOpenTimelineSheet()
@@ -205,6 +211,7 @@ interface CalcScreenCallbacks {
 fun CalcScreen(
     state: CalcUiState,
     callbacks: CalcScreenCallbacks,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
@@ -256,7 +263,7 @@ fun CalcScreen(
             .background(MaterialTheme.colorScheme.surface)
     ) {
         // ============================================================
-        // 1. ULTRA-SIMPLE TOP HEADER BAR (~48dp): 攻防交代 | ChampCalc | リセット
+        // 1. ULTRA-SIMPLE TOP HEADER BAR (~48dp): 攻防交代 | ChampCalc | リセット | 設定
         // ============================================================
         SimpleTopHeaderBar(
             onSwapSides = {
@@ -265,7 +272,11 @@ fun CalcScreen(
             },
             onReset = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                callbacks.onResetModifiers()
+                callbacks.onResetBattleInputs()
+            },
+            onOpenSettings = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onOpenSettings()
             }
         )
 
@@ -336,7 +347,7 @@ fun CalcScreen(
             onAddCurrentToQueue = {
                 if (callbacks.onAddCurrentToQueue()) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    Toast.makeText(context, "加算キューに追加しました", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "現在の技を追加しました", Toast.LENGTH_SHORT).show()
                 }
             },
             onOpenVoiceInput = {
@@ -501,9 +512,9 @@ fun CalcScreen(
         VoiceInputSheet(
             speciesList = state.allSpecies,
             movesList = state.allMoves,
-            onApplyCandidates = callbacks::onApplyVoiceCandidates,
+            onApplyCommand = callbacks::onApplyVoiceCommand,
             onApplied = { summary ->
-                Toast.makeText(context, "音声反映: $summary", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "反映しました: $summary", Toast.LENGTH_SHORT).show()
             },
             onDismiss = callbacks::onDismissVoiceInputSheet
         )
@@ -513,7 +524,8 @@ fun CalcScreen(
 @Composable
 private fun SimpleTopHeaderBar(
     onSwapSides: () -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -525,9 +537,9 @@ private fun SimpleTopHeaderBar(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .height(48.dp)
-                .padding(horizontal = 12.dp),
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Surface(
                 shape = CircleShape,
@@ -539,7 +551,7 @@ private fun SimpleTopHeaderBar(
                     .clickable(onClick = onSwapSides)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 11.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -558,39 +570,76 @@ private fun SimpleTopHeaderBar(
                 }
             }
 
-            Text(
+            AutoShrinkSingleLineText(
                 text = "ChampCalc",
-                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .height(34.dp)
-                    .clip(CircleShape)
-                    .clickable(onClickLabel = "計算条件をリセット", onClick = onReset)
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット",
+                            onClick = onReset
+                        )
+                        .padding(vertical = 7.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_restart_alt),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "条件リセット",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_restart_alt),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "入力リセット",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "設定画面を開く",
+                            onClick = onOpenSettings
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = "設定",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -621,7 +670,6 @@ private fun AttackSectionCard(
     val abilityName = allAbilities.firstOrNull { it.id == attacker.abilityId }?.nameJa ?: "なし"
     val item = allItems.firstOrNull { it.id == attacker.itemId }
     val itemName = item?.nameJa ?: "なし"
-    val movePalette = LocalTypeColorScheme.current[move.type.toVisualKey()]
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -684,7 +732,8 @@ private fun AttackSectionCard(
                     allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.ATTACKER_POKEMON) },
                     onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = true) },
-                    onToggleMega = callbacks::onToggleAttackerMega
+                    onToggleMega = callbacks::onToggleAttackerMega,
+                    onToggleBattleForm = { callbacks.onToggleBattleForm(asAttacker = true) }
                 )
 
                 // Compact 1-row Direct-Editable Stat & 能力P (SP) Stepper Row
@@ -736,116 +785,29 @@ private fun AttackSectionCard(
                     )
                 }
 
+                AnimatedVisibility(
+                    visible = attacker.abilityId == BattleIds.SUPREME_OVERLORD,
+                    enter = expandVertically(ExpressiveMotion.expandVerticalSpec()) + fadeIn(ExpressiveMotion.fastEffects()),
+                    exit = shrinkVertically(ExpressiveMotion.expandVerticalSpec()) + fadeOut(ExpressiveMotion.fastEffects())
+                ) {
+                    SupremeOverlordPanel(
+                        count = field.powerConditions.alliedFaintCountOnEntry,
+                        onSelect = callbacks::onSetSupremeOverlordCount
+                    )
+                }
+
                 HorizontalDivider(color = tone.border.copy(alpha = 0.6f))
 
-                // Move Row: Move Name Pill + Category + Power + Optional Multi-Hit Dropdown
-                val isMultiHit = move.hitRule == MoveHitRule.VARIABLE_2_TO_5 || move.hitRule == MoveHitRule.TRIPLE_AXEL_SCALING
-                var hitMenuExpanded by remember { mutableStateOf(false) }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { callbacks.onOpenPicker(CalcPickerTarget.MOVE) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.2.dp, movePalette.accent.copy(alpha = 0.55f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                TypePillBadge(type = move.type.toVisualKey(), compact = true)
-                                Text(
-                                    text = move.nameJa,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = movePalette.container
-                                ) {
-                                    Text(
-                                        text = "${move.category.labelJa} ${damageResult?.finalMovePower ?: move.basePower}",
-                                        style = ExpressiveTextStyles.microNumeric,
-                                        fontWeight = FontWeight.Black,
-                                        color = movePalette.onContainer,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
-                                }
-                                Text(
-                                    text = "▸",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    // Multi-hit Count Dropdown Pill (only shown for multi-hit moves!)
-                    if (isMultiHit) {
-                        val hitOptions = if (move.hitRule == MoveHitRule.TRIPLE_AXEL_SCALING) listOf(1, 2, 3) else listOf(2, 3, 4, 5)
-                        val currentHits = field.manualHitCount ?: hitOptions.last()
-                        Box {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier
-                                    .heightIn(min = 42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { hitMenuExpanded = true }
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "${currentHits}回 ▾",
-                                        style = ExpressiveTextStyles.statNumeric,
-                                        fontWeight = FontWeight.Black,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                            DropdownMenu(
-                                expanded = hitMenuExpanded,
-                                onDismissRequest = { hitMenuExpanded = false }
-                            ) {
-                                hitOptions.forEach { cnt ->
-                                    DropdownMenuItem(
-                                        text = { Text("${cnt}回ヒット") },
-                                        onClick = {
-                                            hitMenuExpanded = false
-                                            callbacks.onSetManualHitCount(cnt)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                AttackMoveRow(
+                    move = move,
+                    finalPower = damageResult?.finalMovePower ?: move.basePower,
+                    attacker = attacker,
+                    defender = defender,
+                    attackerMaxHp = stats.hp,
+                    field = field,
+                    tone = tone,
+                    callbacks = callbacks
+                )
 
                 // Quick 4-Move 1-Tap Chips Row
                 if (quickMoves.isNotEmpty()) {
@@ -935,10 +897,10 @@ private fun AttackSectionCard(
                 ) {
                     val atkConditionalAbility = conditionalAbilityToggleLabel(attacker.abilityId, isAttacker = true)
                     if (atkConditionalAbility != null) {
-                        val isOn = if (attacker.abilityId == BattleIds.SLOW_START) {
-                            attacker.abilityActive
-                        } else {
-                            attacker.isAbilityBoosted
+                        val isOn = when (attacker.abilityId) {
+                            BattleIds.GUTS, BattleIds.TOXIC_BOOST -> attacker.hasStatusAbilityBoost()
+                            BattleIds.SLOW_START -> attacker.abilityActive
+                            else -> attacker.isAbilityBoosted
                         }
                         ExpressiveMorphToggleChip(
                             label = atkConditionalAbility,
@@ -1107,7 +1069,8 @@ private fun DefenseSectionCard(
                     allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.DEFENDER_POKEMON) },
                     onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = false) },
-                    onToggleMega = callbacks::onToggleDefenderMega
+                    onToggleMega = callbacks::onToggleDefenderMega,
+                    onToggleBattleForm = { callbacks.onToggleBattleForm(asAttacker = false) }
                 )
 
                 // Compact 1-row Direct-Editable HP Row
@@ -1958,6 +1921,7 @@ private fun BottomFloatingResultBar(
 
             // 3. Subtle Secondary Controls Row: Compact Queue + Add to Queue + Voice Input
             val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }
+            val queueCount = timelineSteps.manualAttackCount()
             val hasMultiAttack = enabledAttackCount >= 2 && timelineResult != null
             val queueText = if (hasMultiAttack && timelineResult != null) {
                 val summary = when (timelineResult.finalKoVerdict) {
@@ -1965,9 +1929,9 @@ private fun BottomFloatingResultBar(
                     KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
                     KoVerdict.GUARANTEED_SURVIVE -> "残${timelineResult.remainingPctMin}%"
                 }
-                "キュー(${timelineSteps.size}) 合算:$summary"
+                "キュー($queueCount) 合算:$summary"
             } else {
-                "キュー(${timelineSteps.size})"
+                "キュー($queueCount)"
             }
 
             Row(
@@ -2095,9 +2059,11 @@ private fun PokemonHeaderBlock(
     allSpecies: List<PokemonSpecies>,
     onOpenPokemonPicker: () -> Unit,
     onEditTypes: () -> Unit,
-    onToggleMega: (String?) -> Unit
+    onToggleMega: (String?) -> Unit,
+    onToggleBattleForm: () -> Unit
 ) {
     val bs = side.species.baseStats
+    val battleForm = AegislashForm.fromSpecies(side.species)
     val baseSpecies = remember(side.species.id, allSpecies) {
         if (side.species.isMega) {
             allSpecies.firstOrNull { it.id == side.species.baseSpeciesId }
@@ -2110,7 +2076,7 @@ private fun PokemonHeaderBlock(
     }
     val hasMega = orderedForms.isNotEmpty() || side.species.isMega
 
-    // Compact 2-row Plan 2: Left Large Sprite (56dp) + Center 2 rows (Name + Mega / Base Stats) + Right Stacked Types
+    // Compact 2-row Plan 2: Left Large Sprite (56dp) + Center 2 rows (Name + Mega / Form / Base Stats) + Right Stacked Types
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -2138,25 +2104,36 @@ private fun PokemonHeaderBlock(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // Row 1: Pokemon Name + Inline Single Cycling Mega Button (or ▸ chevron)
+                    val nameStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp
+                    )
+                    val displayName = if (battleForm != null) {
+                        side.species.nameJa.substringBefore('(')
+                    } else {
+                        side.species.nameJa
+                    }
+                    // Row 1: Pokemon Name + Inline Form / Mega Button (or ▸ chevron)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = side.species.nameJa,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 16.sp,
-                                lineHeight = 20.sp
-                            ),
+                            text = displayName,
+                            style = nameStyle,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        if (hasMega) {
+                        if (battleForm != null) {
+                            InlineBattleFormChip(
+                                form = battleForm,
+                                onClick = onToggleBattleForm
+                            )
+                        } else if (hasMega) {
                             val isCurrentlyMega = side.species.isMega
                             val currentIdx = if (isCurrentlyMega) {
                                 orderedForms.indexOfFirst { it.megaPokemonId == side.species.id }
@@ -2217,6 +2194,40 @@ private fun PokemonHeaderBlock(
             isCustomized = side.customTypes != null,
             onClick = onEditTypes
         )
+    }
+}
+
+@Composable
+private fun InlineBattleFormChip(form: AegislashForm, onClick: () -> Unit) {
+    val active = form == AegislashForm.BLADE
+    val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+    Surface(
+        shape = shape,
+        color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
+        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.9f else 0.55f)),
+        modifier = Modifier
+            .heightIn(min = 32.dp)
+            .clip(shape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "${form.other.label}に切り替え",
+                onClick = onClick
+            )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = form.label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
     }
 }
 
@@ -2586,6 +2597,8 @@ private fun shouldShowGroundedToggle(side: BattleSide): Boolean =
         (side.itemActive && side.itemId == BattleIds.AIR_BALLOON)
 
 private fun conditionalAbilityToggleLabel(abilityId: String?, isAttacker: Boolean): String? = when (abilityId) {
+    BattleIds.GUTS -> if (isAttacker) "こんじょう発動" else null
+    BattleIds.TOXIC_BOOST -> if (isAttacker) "どくぼうそう発動" else null
     BattleIds.FLASH_FIRE -> if (isAttacker) "もらいび発動" else null
     BattleIds.BLAZE -> if (isAttacker) "もうか発動" else null
     BattleIds.TORRENT -> if (isAttacker) "げきりゅう発動" else null

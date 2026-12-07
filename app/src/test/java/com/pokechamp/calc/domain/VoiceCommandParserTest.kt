@@ -179,6 +179,19 @@ class VoiceCommandParserTest {
     }
 
     @Test
+    fun indexedParserReadsCurrentTextAndKeepsCandidateOrderOnTies() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        assertTrue(parser.parse(" ").isEmpty)
+
+        val original = "ガブリアスA182地震"
+        val edited = "ガブリアスA190地震"
+        assertEquals(182, parser.parse(original).attackerActualStats[StatType.ATK])
+        assertEquals(190, parser.parse(edited).attackerActualStats[StatType.ATK])
+        assertEquals(edited, parser.parseBest(listOf(" ", edited, original))?.rawText)
+        assertNull(parser.parseBest(listOf(" ", "あいうえお")))
+    }
+
+    @Test
     fun clampsHpPercentTo1To100_andReturnsEmptyOnUnrecognizedText() {
         val clamped = VoiceCommandParser.parse(
             rawText = "ヒードラン HP150%",

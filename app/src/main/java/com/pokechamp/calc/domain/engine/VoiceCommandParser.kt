@@ -108,19 +108,7 @@ object VoiceCommandParser {
         candidates: List<String>,
         speciesList: List<PokemonSpecies>,
         movesList: List<MoveData>
-    ): ParsedVoiceCommand? {
-        if (candidates.isEmpty()) return null
-        val index = buildDictionaryIndex(speciesList, movesList)
-        var best: ParsedVoiceCommand? = null
-        for (raw in candidates) {
-            if (raw.isBlank()) continue
-            val parsed = parseWithIndex(raw, index)
-            if (!parsed.isEmpty && (best == null || parsed.matchScore > best.matchScore)) {
-                best = parsed
-            }
-        }
-        return best
-    }
+    ): ParsedVoiceCommand? = IndexedParser(speciesList, movesList).parseBest(candidates)
 
     /**
      * Parses a single utterance string.
@@ -129,10 +117,26 @@ object VoiceCommandParser {
         rawText: String,
         speciesList: List<PokemonSpecies>,
         movesList: List<MoveData>
-    ): ParsedVoiceCommand {
-        if (rawText.isBlank()) return ParsedVoiceCommand(rawText = rawText)
-        val index = buildDictionaryIndex(speciesList, movesList)
-        return parseWithIndex(rawText, index)
+    ): ParsedVoiceCommand = IndexedParser(speciesList, movesList).parse(rawText)
+
+    internal class IndexedParser(speciesList: List<PokemonSpecies>, movesList: List<MoveData>) {
+        private val index by lazy { buildDictionaryIndex(speciesList, movesList) }
+
+        fun parse(rawText: String): ParsedVoiceCommand {
+            if (rawText.isBlank()) return ParsedVoiceCommand(rawText = rawText)
+            return parseWithIndex(rawText, index)
+        }
+
+        fun parseBest(candidates: List<String>): ParsedVoiceCommand? {
+            var best: ParsedVoiceCommand? = null
+            for (raw in candidates) {
+                val parsed = parse(raw)
+                if (!parsed.isEmpty && (best == null || parsed.matchScore > best.matchScore)) {
+                    best = parsed
+                }
+            }
+            return best
+        }
     }
 
     private fun parseWithIndex(

@@ -143,7 +143,8 @@ data class BattleSide(
     val isGroundedOverride: Boolean? = null,
     val boostHighestStat: StatType? = null,
     val isAbilityBoosted: Boolean = false,
-    val customTypes: List<PokemonType>? = null
+    val customTypes: List<PokemonType>? = null,
+    val statusAbilityOverride: Boolean? = null
 ) {
     init {
         require(currentHpPercent in 1..100) {

@@ -30,6 +30,18 @@ data class CalculationTraceLine(
     val isSectionHeader: Boolean = false
 )
 
+data class HitRollGroup(
+    val hitNumbers: IntRange,
+    val rolls: List<Int>,
+    val basePower: Int? = null,
+    val damageMultiplierPercent: Int? = null
+)
+
+data class MultiHitRolls(
+    val hitCounts: IntRange,
+    val groups: List<HitRollGroup>
+)
+
 data class DamageResult(
     val attackerNameJa: String,
     val defenderNameJa: String,
@@ -56,7 +68,8 @@ data class DamageResult(
     val koSummaryJa: String,
     val speedDetail: SpeedCalculationDetail? = null,
     val traceLines: List<CalculationTraceLine> = emptyList(),
-    val environmentImpacts: List<EnvironmentImpact> = emptyList()
+    val environmentImpacts: List<EnvironmentImpact> = emptyList(),
+    val multiHitRolls: MultiHitRolls? = null
 ) {
     val typeEffectivenessMultiplier: Double get() = typeEffectivenessQuarter / 4.0
 
@@ -95,7 +108,8 @@ data class DamageResult(
             koSummaryJa == other.koSummaryJa &&
             speedDetail == other.speedDetail &&
             traceLines == other.traceLines &&
-            environmentImpacts == other.environmentImpacts
+            environmentImpacts == other.environmentImpacts &&
+            multiHitRolls == other.multiHitRolls
     }
 
     override fun hashCode(): Int {
@@ -108,6 +122,7 @@ data class DamageResult(
         result = 31 * result + defenderMaxHp
         result = 31 * result + typeEffectivenessQuarter
         result = 31 * result + koSummaryJa.hashCode()
+        result = 31 * result + (multiHitRolls?.hashCode() ?: 0)
         return result
     }
 }
