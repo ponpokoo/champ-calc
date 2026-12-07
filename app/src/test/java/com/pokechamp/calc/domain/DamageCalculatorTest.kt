@@ -374,6 +374,10 @@ class DamageCalculatorTest {
         // Variable 2..5 hits -> minDamage = 2 * rolls[0], maxDamage = 5 * rolls[15]
         assertEquals(techRes.rolls[0] * 2, techRes.minDamage)
         assertEquals(techRes.rolls[15] * 5, techRes.maxDamage)
+        val variableRolls = requireNotNull(techRes.multiHitRolls)
+        assertEquals(2..5, variableRolls.hitCounts)
+        assertEquals(1..5, variableRolls.groups.single().hitNumbers)
+        assertEquals(techRes.rolls.toList(), variableRolls.groups.single().rolls)
 
         val slRes = DamageCalculator.calculate(skillLinkAtk, def, bulletSeed)
         assertEquals(25, slRes.finalMovePower)
@@ -424,6 +428,52 @@ class DamageCalculatorTest {
         val two = DamageCalculator.calculate(disabledDice, defender, move, FieldState(manualHitCount = 2), hpInput)
         assertEquals(two.rolls.first() * 2, two.minDamage)
         assertEquals(two.rolls.last() * 2, two.maxDamage)
+    }
+
+    @Test
+    fun tripleAxelBreakdownShowsOnlyTheSelectedHits() {
+        val move = MoveData(
+            id = "triple_axel", nameJa = "トリプルアクセル", nameEn = "Triple Axel",
+            type = PokemonType.ICE, category = MoveCategory.PHYSICAL, basePower = 20,
+            hitRule = MoveHitRule.TRIPLE_AXEL_SCALING
+        )
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(porygon2)
+        val full = DamageCalculator.calculate(attacker, defender, move)
+        val groups = requireNotNull(full.multiHitRolls).groups
+        assertEquals(listOf(20, 40, 60), groups.map { it.basePower })
+        assertEquals(listOf(1..1, 2..2, 3..3), groups.map { it.hitNumbers })
+        for ((index, group) in groups.withIndex()) {
+            val single = move.copy(hitRule = MoveHitRule.SINGLE, basePower = (index + 1) * 20)
+            assertEquals(DamageCalculator.calculate(attacker, defender, single).rolls.toList(), group.rolls)
+        }
+
+        val twoHits = DamageCalculator.calculate(attacker, defender, move, FieldState(manualHitCount = 2))
+        assertEquals(groups.take(2), requireNotNull(twoHits.multiHitRolls).groups)
+        assertEquals(groups.take(2).sumOf { it.rolls.first() }, twoHits.minDamage)
+        assertEquals(groups.take(2).sumOf { it.rolls.last() }, twoHits.maxDamage)
+    }
+
+    @Test
+    fun multiHitBreakdownDistinguishesFullHpAndParentalBondRolls() {
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(dragonite)
+        val fixedMove = ironHead.copy(hitRule = MoveHitRule.FIXED_MULTI, fixedHitCount = 3)
+        val fixed = DamageCalculator.calculate(attacker, defender, fixedMove)
+        val fixedGroups = requireNotNull(fixed.multiHitRolls).groups
+        assertEquals(listOf(1..1, 2..3), fixedGroups.map { it.hitNumbers })
+        assertEquals(fixed.rollsAtFullHp.toList(), fixedGroups[0].rolls)
+        assertEquals(fixed.rollsBelowFullHp.toList(), fixedGroups[1].rolls)
+        assertEquals(fixed.rollsAtFullHp.first() + 2 * fixed.rollsBelowFullHp.first(), fixed.minDamage)
+
+        val single = DamageCalculator.calculate(attacker, defender, ironHead)
+        assertEquals(null, single.multiHitRolls)
+        val parent = attacker.copy(abilityId = BattleIds.PARENTAL_BOND)
+        val bonded = DamageCalculator.calculate(parent, BattleSide(porygon2), ironHead)
+        val bondedGroups = requireNotNull(bonded.multiHitRolls).groups
+        assertEquals(listOf(100, 25), bondedGroups.map { it.damageMultiplierPercent })
+        assertTrue(bondedGroups[1].rolls.last() < bondedGroups[0].rolls.first())
+        assertEquals(bondedGroups.sumOf { it.rolls.last() }, bonded.maxDamage)
     }
 
     @Test
