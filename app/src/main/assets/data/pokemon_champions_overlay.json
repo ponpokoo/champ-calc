@@ -38547,6 +38547,20 @@
       }
     },
     {
+      "pokemonId": "morpeko_hangry",
+      "unlockedInReg": "M-A",
+      "legalInCurrentReg": true,
+      "metaRankSingle": 279,
+      "metaRankDouble": 290,
+      "signatureMoves": [
+        "aura_wheel",
+        "fake_out",
+        "endeavor",
+        "rapid_spin",
+        "psychic_fangs"
+      ]
+    },
+    {
       "pokemonId": "dragapult",
       "unlockedInReg": "M-A",
       "legalInCurrentReg": true,

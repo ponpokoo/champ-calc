@@ -54,14 +54,21 @@ enum class PartyLoadTargetSide {
     DEFENDER
 }
 
-internal enum class AegislashForm(val speciesId: String, val label: String) {
-    SHIELD("aegislash", "シールド"),
-    BLADE("aegislash_blade", "ブレード");
+internal enum class BattleForm(val speciesId: String, val label: String, val isAlternate: Boolean) {
+    SHIELD("aegislash", "シールド", false),
+    BLADE("aegislash_blade", "ブレード", true),
+    FULL_BELLY("morpeko", "まんぷく", false),
+    HANGRY("morpeko_hangry", "はらぺこ", true);
 
-    val other: AegislashForm get() = if (this == SHIELD) BLADE else SHIELD
+    val other: BattleForm get() = when (this) {
+        SHIELD -> BLADE
+        BLADE -> SHIELD
+        FULL_BELLY -> HANGRY
+        HANGRY -> FULL_BELLY
+    }
 
     companion object {
-        fun fromSpecies(species: PokemonSpecies): AegislashForm? =
+        fun fromSpecies(species: PokemonSpecies): BattleForm? =
             entries.firstOrNull { it.speciesId == species.id }
     }
 }

@@ -2064,7 +2064,7 @@ private fun PokemonHeaderBlock(
     onToggleBattleForm: () -> Unit
 ) {
     val bs = side.species.baseStats
-    val battleForm = AegislashForm.fromSpecies(side.species)
+    val battleForm = BattleForm.fromSpecies(side.species)
     val baseSpecies = remember(side.species.id, allSpecies) {
         if (side.species.isMega) {
             allSpecies.firstOrNull { it.id == side.species.baseSpeciesId }
@@ -2199,8 +2199,8 @@ private fun PokemonHeaderBlock(
 }
 
 @Composable
-private fun InlineBattleFormChip(form: AegislashForm, onClick: () -> Unit) {
-    val active = form == AegislashForm.BLADE
+private fun InlineBattleFormChip(form: BattleForm, onClick: () -> Unit) {
+    val active = form.isAlternate
     val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
     Surface(
         shape = shape,

@@ -43,4 +43,15 @@ class CalcDefaultSideTest {
 
         assertEquals(StatSpread(), side.spread)
     }
+
+    @Test
+    fun morpekoFormLabelsMatchCurrentFormAndToggleBack() {
+        val fullBelly = checkNotNull(BattleForm.fromSpecies(sampleSpecies.copy(id = "morpeko")))
+        val hangry = checkNotNull(BattleForm.fromSpecies(sampleSpecies.copy(id = "morpeko_hangry")))
+
+        assertEquals("まんぷく", fullBelly.label)
+        assertEquals("はらぺこ", hangry.label)
+        assertEquals(hangry, fullBelly.other)
+        assertEquals(fullBelly, hangry.other)
+    }
 }

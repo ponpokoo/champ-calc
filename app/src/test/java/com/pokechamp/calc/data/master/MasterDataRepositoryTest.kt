@@ -1,6 +1,8 @@
 package com.pokechamp.calc.data.master
 
+import com.pokechamp.calc.domain.engine.DamageCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FormType
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.MoveSpecialRule
@@ -41,8 +43,8 @@ class MasterDataRepositoryTest {
         assertFalse(snapshot.regulation.supportsTerastallization)
 
         val legalSpecies = snapshot.pokemonList.filter { it.legalInCurrentReg }
-        assertEquals(381, legalSpecies.size)
-        assertEquals(381, legalSpecies.map { it.id }.toSet().size)
+        assertEquals(382, legalSpecies.size)
+        assertEquals(382, legalSpecies.map { it.id }.toSet().size)
         assertTrue(snapshot.movesList.size >= 500, "Expected >=500 moves, got ${snapshot.movesList.size}")
         assertTrue(snapshot.abilitiesList.size >= 220, "Expected >=220 abilities, got ${snapshot.abilitiesList.size}")
         assertTrue(snapshot.itemsList.size >= 175, "Expected >=175 items, got ${snapshot.itemsList.size}")
@@ -266,6 +268,51 @@ class MasterDataRepositoryTest {
             val mega = snapshot.resolveMegaForm(formId, "tatsugirinite")!!
             assertEquals(formId, mega.baseSpeciesId)
             assertEquals(snapshot.getPokemon(formId)!!.learnableMoveIdSet, mega.learnableMoveIdSet)
+        }
+    }
+
+    @Test
+    fun `loads and displays the Morpeko battle form as a distinct catalog entry`() {
+        val fullBelly = checkNotNull(snapshot.getPokemon("morpeko"))
+        val hangry = checkNotNull(snapshot.getPokemon("morpeko_hangry"))
+        assertEquals(fullBelly.id, hangry.baseSpeciesId)
+        assertEquals(FormType.BATTLE_FORM, hangry.formType)
+        assertTrue(hangry.legalInCurrentReg)
+        assertEquals(fullBelly.baseStats, hangry.baseStats)
+        assertEquals(fullBelly.types, hangry.types)
+        assertEquals(fullBelly.abilityIds, hangry.abilityIds)
+        assertEquals(fullBelly.learnableMoveIdSet, hangry.learnableMoveIdSet)
+        assertTrue(hangry.canLearnMove("aura_wheel"))
+        assertTrue(File(assetsDir.parentFile, "sprites/pokemon/morpeko_hangry.png").isFile)
+    }
+
+    @Test
+    fun `form moves use species form for both move type and damage effectiveness`() {
+        data class Case(
+            val form: String,
+            val move: String,
+            val type: PokemonType,
+            val grassEffectivenessQuarter: Int
+        )
+        val cases = listOf(
+            Case("morpeko", "aura_wheel", PokemonType.ELECTRIC, 2),
+            Case("morpeko_hangry", "aura_wheel", PokemonType.DARK, 4),
+            Case("tauros", "raging_bull", PokemonType.NORMAL, 4),
+            Case("tauros_paldea_combat", "raging_bull", PokemonType.FIGHTING, 4),
+            Case("tauros_paldea_blaze", "raging_bull", PokemonType.FIRE, 8),
+            Case("tauros_paldea_aqua", "raging_bull", PokemonType.WATER, 2)
+        )
+        val defender = BattleSide(
+            checkNotNull(snapshot.getPokemon("morpeko")), customTypes = listOf(PokemonType.GRASS)
+        )
+        for (case in cases) {
+            val attacker = BattleSide(
+                checkNotNull(snapshot.getPokemon(case.form)), customTypes = listOf(PokemonType.ROCK)
+            )
+            val move = checkNotNull(snapshot.getMove(case.move))
+            val result = DamageCalculator.calculate(attacker, defender, move)
+            assertEquals(case.type, result.effectiveMoveType, case.form)
+            assertEquals(case.grassEffectivenessQuarter, result.typeEffectivenessQuarter, case.form)
         }
     }
 

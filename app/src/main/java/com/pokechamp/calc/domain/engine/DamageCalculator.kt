@@ -1055,6 +1055,24 @@ object DamageCalculator {
             if (terrainType != null) return terrainType to false
         }
 
+        // These moves derive their type from the current species form, not its editable types.
+        val formType = when (move.id) {
+            "aura_wheel" -> when (attacker.species.id) {
+                "morpeko" -> PokemonType.ELECTRIC
+                "morpeko_hangry" -> PokemonType.DARK
+                else -> null
+            }
+            "raging_bull" -> when (attacker.species.id) {
+                "tauros" -> PokemonType.NORMAL
+                "tauros_paldea_combat" -> PokemonType.FIGHTING
+                "tauros_paldea_blaze" -> PokemonType.FIRE
+                "tauros_paldea_aqua" -> PokemonType.WATER
+                else -> null
+            }
+            else -> null
+        }
+        if (formType != null) return formType to false
+
         if (attacker.abilityActive) {
             if (move.type == PokemonType.NORMAL) {
                 when (attacker.abilityId) {

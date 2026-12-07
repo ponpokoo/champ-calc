@@ -11114,6 +11114,39 @@
       "canUseEviolite": false
     },
     {
+      "id": "morpeko_hangry",
+      "dexNumber": 877,
+      "baseSpeciesId": "morpeko",
+      "formType": "BATTLE_FORM",
+      "nameJa": "モルペコ(はらぺこ)",
+      "nameEn": "Morpeko-Hangry",
+      "searchKeys": [
+        "もるぺこ(はらぺこ)",
+        "モルペコ(はらぺこ)",
+        "もるぺこ",
+        "モルペコ",
+        "はらぺこもよう",
+        "morpeko-hangry"
+      ],
+      "types": [
+        "ELECTRIC",
+        "DARK"
+      ],
+      "baseStats": {
+        "hp": 58,
+        "atk": 95,
+        "def": 58,
+        "spa": 70,
+        "spd": 58,
+        "spe": 97
+      },
+      "weightKg": 3,
+      "abilities": [
+        "hunger_switch"
+      ],
+      "canUseEviolite": false
+    },
+    {
       "id": "dragapult",
       "dexNumber": 887,
       "baseSpeciesId": "dragapult",

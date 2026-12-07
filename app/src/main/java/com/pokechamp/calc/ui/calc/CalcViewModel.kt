@@ -758,9 +758,9 @@ class CalcViewModel(
     }
 
     override fun onToggleBattleForm(asAttacker: Boolean) {
-        updateAndRecalc { cur ->
+        updateAndRecalc(restoreConditions = true) { cur ->
             val side = (if (asAttacker) cur.attacker else cur.defender) ?: return@updateAndRecalc cur
-            val targetForm = AegislashForm.fromSpecies(side.species)?.other ?: return@updateAndRecalc cur
+            val targetForm = BattleForm.fromSpecies(side.species)?.other ?: return@updateAndRecalc cur
             val species = cur.allSpecies.firstOrNull { it.id == targetForm.speciesId } ?: return@updateAndRecalc cur
             val updated = side.copy(species = species)
             if (asAttacker) cur.copy(attacker = updated) else cur.copy(defender = updated)
