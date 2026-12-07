@@ -30,7 +30,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -56,6 +55,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -109,6 +109,18 @@ private fun remainingHpLabel(minPercent: Int, maxPercent: Int, minHp: Int, maxHp
     val percent = if (minPercent == maxPercent) "$minPercent" else "$minPercent〜$maxPercent"
     val hp = if (minHp == maxHp) "$minHp" else "$minHp〜$maxHp"
     return "残りHP $percent%（$hp / $totalHp）"
+}
+
+private fun remainingHpCompactParts(
+    minPercent: Int,
+    maxPercent: Int,
+    minHp: Int,
+    maxHp: Int,
+    totalHp: Int
+): Pair<String, String> {
+    val percent = if (minPercent == maxPercent) "$minPercent" else "$minPercent〜$maxPercent"
+    val hp = if (minHp == maxHp) "$minHp" else "$minHp〜$maxHp"
+    return "残りHP $percent%" to "($hp/$totalHp)"
 }
 
 /**
@@ -338,15 +350,15 @@ fun AdditiveTimelineSheet(
                     }
                     val outcomeLabels = buildList {
                         if (outcome != null && result != null && step.enabled) {
-                            add(
-                                remainingHpLabel(
-                                    minPercent = outcome.remainingPctMin,
-                                    maxPercent = outcome.remainingPctMax,
-                                    minHp = outcome.remainingHpMin,
-                                    maxHp = outcome.remainingHpMax,
-                                    totalHp = result.defenderMaxHp
-                                )
+                            val (pctPart, hpPart) = remainingHpCompactParts(
+                                minPercent = outcome.remainingPctMin,
+                                maxPercent = outcome.remainingPctMax,
+                                minHp = outcome.remainingHpMin,
+                                maxHp = outcome.remainingHpMax,
+                                totalHp = result.defenderMaxHp
                             )
+                            add(pctPart)
+                            add(hpPart)
                             if (outcome.sitrusTriggerProbability > 0.0) {
                                 add("オボン ${String.format(Locale.JAPAN, "%.0f%%", outcome.sitrusTriggerProbability * 100.0)}")
                             }
@@ -406,114 +418,97 @@ fun AdditiveTimelineSheet(
                                 }
                             }
                         ) {
-                            SegmentedListItem(
+                            Surface(
                                 onClick = { onToggleStep(step.id, !step.enabled) },
-                                shapes = itemShape,
-                                colors = ListItemDefaults.colors(
-                                    containerColor = when {
-                                        isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                        step.enabled -> MaterialTheme.colorScheme.surfaceContainer
-                                        else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
-                                    }
-                                ),
-                                leadingContent = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        // Drag handle for vertical reorder
-                                        Box(
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .pointerInput(step.id) {
-                                                    detectDragGestures(
-                                                        onDragStart = {
-                                                            draggingStepId = step.id
-                                                            dragOffsetY = 0f
-                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        },
-                                                        onDragEnd = {
-                                                            draggingStepId = null
-                                                            dragOffsetY = 0f
-                                                        },
-                                                        onDragCancel = {
-                                                            draggingStepId = null
-                                                            dragOffsetY = 0f
-                                                        },
-                                                        onDrag = { change, dragAmount ->
-                                                            change.consume()
-                                                            dragOffsetY += dragAmount.y
-                                                            val curList = latestSteps
-                                                            val curIndex = curList.indexOfFirst { it.id == step.id }
-                                                            if (curIndex < 0) return@detectDragGestures
-                                                            val direction = if (dragOffsetY > 0f) 1 else -1
-                                                            val targetIndex = curIndex + direction
-                                                            val target = curList.getOrNull(targetIndex) ?: return@detectDragGestures
-                                                            val layout = timelineListState.layoutInfo
-                                                            val rowSize = layout.visibleItemsInfo.firstOrNull { it.key == step.id }?.size
-                                                                ?: return@detectDragGestures
-                                                            val targetSize = layout.visibleItemsInfo.firstOrNull { it.key == target.id }?.size
-                                                                ?: rowSize
-                                                            val distance = targetSize + layout.mainAxisItemSpacing
-                                                            if (abs(dragOffsetY) > (distance * 0.72f).coerceAtLeast(48f)) {
-                                                                latestOnMoveStep(curIndex, targetIndex)
-                                                                dragOffsetY -= direction * distance
-                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            }
+                                shape = itemShape.shape,
+                                color = when {
+                                    isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                    step.enabled -> MaterialTheme.colorScheme.surfaceContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 8.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Drag handle for vertical reorder
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .pointerInput(step.id) {
+                                                detectDragGestures(
+                                                    onDragStart = {
+                                                        draggingStepId = step.id
+                                                        dragOffsetY = 0f
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    },
+                                                    onDragEnd = {
+                                                        draggingStepId = null
+                                                        dragOffsetY = 0f
+                                                    },
+                                                    onDragCancel = {
+                                                        draggingStepId = null
+                                                        dragOffsetY = 0f
+                                                    },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        dragOffsetY += dragAmount.y
+                                                        val curList = latestSteps
+                                                        val curIndex = curList.indexOfFirst { it.id == step.id }
+                                                        if (curIndex < 0) return@detectDragGestures
+                                                        val direction = if (dragOffsetY > 0f) 1 else -1
+                                                        val targetIndex = curIndex + direction
+                                                        val target = curList.getOrNull(targetIndex) ?: return@detectDragGestures
+                                                        val layout = timelineListState.layoutInfo
+                                                        val rowSize = layout.visibleItemsInfo.firstOrNull { it.key == step.id }?.size
+                                                            ?: return@detectDragGestures
+                                                        val targetSize = layout.visibleItemsInfo.firstOrNull { it.key == target.id }?.size
+                                                            ?: rowSize
+                                                        val distance = targetSize + layout.mainAxisItemSpacing
+                                                        if (abs(dragOffsetY) > (distance * 0.72f).coerceAtLeast(48f)) {
+                                                            latestOnMoveStep(curIndex, targetIndex)
+                                                            dragOffsetY -= direction * distance
+                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                         }
-                                                    )
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_drag_handle),
-                                                contentDescription = "ドラッグして並び替え",
-                                                tint = if (isDragging) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                },
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-
-                                        TimelineStepLeadingIcon(
-                                            step = step,
-                                            orderNumber = index + 1
+                                                    }
+                                                )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_drag_handle),
+                                            contentDescription = "ドラッグして並び替え",
+                                            tint = if (isDragging) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                },
-                                supportingContent = {
-                                    if (outcomeLabels.isNotEmpty()) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            outcomeLabels.forEach { label ->
-                                                Text(
-                                                    text = label,
-                                                    style = ExpressiveTextStyles.microNumeric.copy(
-                                                        fontSize = 12.5.sp,
-                                                        lineHeight = 16.sp
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
-                                    }
-                                },
-                                trailingContent = {
-                                    Switch(
-                                        checked = step.enabled,
-                                        onCheckedChange = { onToggleStep(step.id, it) }
+
+                                    Spacer(Modifier.size(4.dp))
+
+                                    TimelineStepLeadingIcon(
+                                        step = step,
+                                        orderNumber = index + 1
                                     )
-                                },
-                                content = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+
+                                    Spacer(Modifier.size(12.dp))
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
                                         Text(
                                             text = title,
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.Bold
+                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         if (step is TimelineStep.AttackSnapshot) {
                                             FlowRow(
@@ -525,7 +520,9 @@ fun AdditiveTimelineSheet(
                                                     text = step.attacker.species.nameJa,
                                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                                                     fontWeight = FontWeight.Medium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                                 if (isLiveStep) {
                                                     Surface(
@@ -543,9 +540,35 @@ fun AdditiveTimelineSheet(
                                                 }
                                             }
                                         }
+                                        if (outcomeLabels.isNotEmpty()) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                outcomeLabels.forEach { label ->
+                                                    Text(
+                                                        text = label,
+                                                        style = ExpressiveTextStyles.microNumeric.copy(
+                                                            fontSize = 12.5.sp,
+                                                            lineHeight = 16.sp
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
+
+                                    Spacer(Modifier.size(10.dp))
+
+                                    Switch(
+                                        checked = step.enabled,
+                                        onCheckedChange = { onToggleStep(step.id, it) }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }
@@ -720,7 +743,7 @@ private fun TimelineStepLeadingIcon(
                 val itemId = fixedEventItemId(step.eventType)
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(tone.container),
                     contentAlignment = Alignment.Center
@@ -729,7 +752,7 @@ private fun TimelineStepLeadingIcon(
                         ItemSpriteIcon(
                             itemId = itemId,
                             category = if (step.effectiveIsRecovery) ItemCategory.SURVIVAL_BERRY else ItemCategory.FIXED_EVENT,
-                            size = 28.dp,
+                            size = 30.dp,
                             tintFallback = tone.onContainer
                         )
                     } else {
@@ -739,7 +762,7 @@ private fun TimelineStepLeadingIcon(
                             ),
                             contentDescription = null,
                             tint = tone.onContainer,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
