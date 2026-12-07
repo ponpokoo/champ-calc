@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,6 +161,7 @@ fun PokemonQuickPickerSheet(
     }
     val filtered = remember(sections) { sections.recent + sections.catalog }
     val recentCount = sections.recent.size
+    val typeBadgeWidth = rememberCompactTypePillBadgeWidth()
 
     @Suppress("DEPRECATION")
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -280,10 +284,18 @@ fun PokemonQuickPickerSheet(
                                     horizontalAlignment = Alignment.End,
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                                    TypePillBadge(
+                                        type = sp.primaryType.toVisualKey(),
+                                        compact = true,
+                                        modifier = Modifier.width(typeBadgeWidth)
+                                    )
                                     val secondary = sp.secondaryType
                                     if (secondary != null && secondary != sp.primaryType) {
-                                        TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                                        TypePillBadge(
+                                            type = secondary.toVisualKey(),
+                                            compact = true,
+                                            modifier = Modifier.width(typeBadgeWidth)
+                                        )
                                     }
                                 }
                             }
@@ -782,26 +794,36 @@ private fun TypeFilterRow(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         types.forEach { type ->
             val vis = type.toVisualKey()
             val accent = palette[vis]
-            val selected = selectedType == type
+            val isSelected = selectedType == type
+            val chipShape = if (isSelected) RoundedCornerShape(10.dp) else CircleShape
             Surface(
-                shape = if (selected) RoundedCornerShape(8.dp) else CircleShape,
-                color = if (selected) accent.accent else accent.container,
-                contentColor = if (selected) MaterialTheme.colorScheme.surface else accent.onContainer,
+                onClick = { onSelectType(type) },
+                shape = chipShape,
+                color = if (isSelected) accent.accent else accent.container,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.surface else accent.onContainer,
                 modifier = Modifier
-                    .clip(if (selected) RoundedCornerShape(8.dp) else CircleShape)
-                    .clickable { onSelectType(type) }
+                    .heightIn(min = 36.dp)
+                    .widthIn(min = 56.dp)
+                    .semantics { selected = isSelected }
             ) {
-                Text(
-                    text = type.labelJa,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                Box(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = type.labelJa,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }

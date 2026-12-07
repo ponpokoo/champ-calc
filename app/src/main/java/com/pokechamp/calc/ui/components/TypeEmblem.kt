@@ -151,6 +151,8 @@ fun PokemonTypeEmblem(
 
 private val typePillHorizontalPadding = 8.dp
 private val typePillMarkerSize = 8.dp
+private val typePillCompactHorizontalPadding = 6.dp
+private val typePillCompactMarkerSize = 6.dp
 private val typePillMarkerGap = 4.dp
 private val effectiveTypeColumnHorizontalPadding = 8.dp
 private val effectiveTypeColumnMarkerSize = 7.dp
@@ -158,21 +160,34 @@ private val effectiveTypeColumnMarkerGap = 4.dp
 private val effectiveTypeColumnMinWidth = 76.dp
 
 @Composable
-internal fun rememberFullTypePillBadgeWidth(): Dp {
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+internal fun rememberTypePillBadgeWidth(compact: Boolean = false): Dp {
+    val baseStyle = if (compact) {
+        MaterialTheme.typography.labelSmall
+    } else {
+        MaterialTheme.typography.labelMedium
+    }
+    val labelStyle = baseStyle.copy(fontWeight = FontWeight.Bold)
+    val horizontalPadding = if (compact) typePillCompactHorizontalPadding else typePillHorizontalPadding
+    val markerSize = if (compact) typePillCompactMarkerSize else typePillMarkerSize
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(labelStyle, textMeasurer, density) {
+    return remember(labelStyle, horizontalPadding, markerSize, textMeasurer, density) {
         val labelWidth = TypeVisualKey.entries.maxOf { type ->
             textMeasurer.measure(type.jpLabel, style = labelStyle, maxLines = 1, softWrap = false).size.width
         }
         with(density) {
-            val decorationsWidth = 2 * typePillHorizontalPadding.roundToPx() +
-                typePillMarkerSize.roundToPx() + typePillMarkerGap.roundToPx()
+            val decorationsWidth = 2 * horizontalPadding.roundToPx() +
+                markerSize.roundToPx() + typePillMarkerGap.roundToPx()
             (labelWidth + decorationsWidth).toDp()
         }
     }
 }
+
+@Composable
+internal fun rememberFullTypePillBadgeWidth(): Dp = rememberTypePillBadgeWidth(compact = false)
+
+@Composable
+internal fun rememberCompactTypePillBadgeWidth(): Dp = rememberTypePillBadgeWidth(compact = true)
 
 @Composable
 private fun rememberEffectiveTypeColumnWidth(): Dp {
@@ -209,15 +224,16 @@ private fun rememberEffectiveTypeColumnWidth(): Dp {
  * the remaining horizontal area when the badge has extra width; wraps tightly otherwise.
  */
 @Composable
-private fun TypeBadgeContent(
+internal fun TypeBadgeContent(
     type: TypeVisualKey,
     markerSize: Dp,
     markerGap: Dp,
     textStyle: TextStyle,
     fontWeight: FontWeight,
+    markerColor: Color = LocalTypeColorScheme.current[type].accent,
+    textColor: Color = LocalTypeColorScheme.current[type].onContainer,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalTypeColorScheme.current[type]
     Layout(
         modifier = modifier,
         content = {
@@ -225,13 +241,13 @@ private fun TypeBadgeContent(
                 modifier = Modifier
                     .size(markerSize)
                     .clip(PokemonTypeShapes.forType(type))
-                    .background(palette.accent)
+                    .background(markerColor)
             )
             Text(
                 text = type.jpLabel,
                 style = textStyle,
                 fontWeight = fontWeight,
-                color = palette.onContainer,
+                color = textColor,
                 maxLines = 1,
                 softWrap = false
             )
@@ -283,12 +299,12 @@ fun TypePillBadge(
     ) {
         TypeBadgeContent(
             type = type,
-            markerSize = if (compact) 6.dp else typePillMarkerSize,
+            markerSize = if (compact) typePillCompactMarkerSize else typePillMarkerSize,
             markerGap = typePillMarkerGap,
             textStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(
-                horizontal = if (compact) 6.dp else typePillHorizontalPadding,
+                horizontal = if (compact) typePillCompactHorizontalPadding else typePillHorizontalPadding,
                 vertical = if (compact) 2.dp else 3.dp
             )
         )
@@ -408,8 +424,13 @@ fun EffectiveTypeRow(
                 }
             }
         } else {
+            val badgeWidth = rememberTypePillBadgeWidth(compact = compact)
             types.distinct().take(2).forEach { type ->
-                TypePillBadge(type = type.toVisualKey(), compact = compact)
+                TypePillBadge(
+                    type = type.toVisualKey(),
+                    compact = compact,
+                    modifier = Modifier.width(badgeWidth)
+                )
             }
         }
     }
