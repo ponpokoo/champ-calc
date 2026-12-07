@@ -208,7 +208,7 @@ fun CalcDetailDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            TypePillBadge(type = move.type.toVisualKey(), compact = false)
+                            TypePillBadge(type = result.effectiveMoveType.toVisualKey(), compact = false)
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)

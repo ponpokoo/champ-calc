@@ -223,7 +223,7 @@ object CalcShareFormatter {
             defenderIsMega = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
             moveId = move.id,
             moveNameJa = move.nameJa,
-            moveTypeName = move.type.name,
+            moveTypeName = result.effectiveMoveType.name,
             battleFormat = field.format.name,
             defenderStartHpPercent = defenderHpInput.percent,
             minDamage = effectiveMinDamage,

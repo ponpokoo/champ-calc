@@ -76,6 +76,7 @@ import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveHitRule
 import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
@@ -95,6 +96,7 @@ import kotlin.math.roundToInt
 internal fun AttackMoveRow(
     move: MoveData,
     finalPower: Int,
+    effectiveMoveType: PokemonType,
     attacker: BattleSide,
     defender: BattleSide,
     attackerMaxHp: Int,
@@ -126,6 +128,7 @@ internal fun AttackMoveRow(
             AttackMovePicker(
                 move = move,
                 power = finalPower,
+                effectiveMoveType = effectiveMoveType,
                 onClick = { callbacks.onOpenPicker(CalcPickerTarget.MOVE) },
                 modifier = Modifier.weight(1f)
             )
@@ -239,10 +242,11 @@ internal fun AttackMoveRow(
 private fun AttackMovePicker(
     move: MoveData,
     power: Int,
+    effectiveMoveType: PokemonType,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val type = move.type.toVisualKey()
+    val type = effectiveMoveType.toVisualKey()
     val palette = LocalTypeColorScheme.current[type]
     Surface(
         modifier = modifier

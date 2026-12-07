@@ -801,6 +801,7 @@ private fun AttackSectionCard(
                 AttackMoveRow(
                     move = move,
                     finalPower = damageResult?.finalMovePower ?: move.basePower,
+                    effectiveMoveType = damageResult?.effectiveMoveType ?: move.type,
                     attacker = attacker,
                     defender = defender,
                     attackerMaxHp = stats.hp,
