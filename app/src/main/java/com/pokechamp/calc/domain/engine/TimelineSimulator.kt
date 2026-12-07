@@ -63,6 +63,20 @@ object TimelineSimulator {
     ): TimelineResult {
         val maxHp = StatCalculator.calculateAll(defender).hp
         val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, maxHp)
+        // The starting HP distribution changes between runs, but each attack's rolls use max HP.
+        val attackRolls = steps.map { step ->
+            if (step is TimelineStep.AttackSnapshot && step.enabled) {
+                DamageCalculator.computeRolls(
+                    attacker = step.attacker,
+                    defender = defender,
+                    move = step.move,
+                    field = step.field,
+                    referenceDefenderCurrentHp = maxHp
+                )
+            } else {
+                null
+            }
+        }
 
         val survival = DefenderSurvivalConfig(
             hasSitrusBerry = defenderHasSitrusBerry
@@ -78,6 +92,7 @@ object TimelineSimulator {
             defender = defender,
             maxHp = maxHp,
             steps = steps,
+            attackRolls = attackRolls,
             startHpMin = hpRange.maxHp,
             startHpMax = hpRange.maxHp,
             survival = survival,
@@ -90,6 +105,7 @@ object TimelineSimulator {
                 defender = defender,
                 maxHp = maxHp,
                 steps = steps,
+                attackRolls = attackRolls,
                 startHpMin = hpRange.minHp,
                 startHpMax = hpRange.minHp,
                 survival = survival,
@@ -108,6 +124,7 @@ object TimelineSimulator {
                     defender = defender,
                     maxHp = maxHp,
                     steps = steps,
+                    attackRolls = attackRolls,
                     startHpMin = hpRange.minHp,
                     startHpMax = hpRange.maxHp,
                     survival = survival,
@@ -237,6 +254,7 @@ object TimelineSimulator {
         defender: BattleSide,
         maxHp: Int,
         steps: List<TimelineStep>,
+        attackRolls: List<DamageCalculator.RollComputation?>,
         startHpMin: Int,
         startHpMax: Int,
         survival: DefenderSurvivalConfig,
@@ -258,17 +276,17 @@ object TimelineSimulator {
 
         val outcomes = ArrayList<TimelineStepOutcome>(steps.size)
 
-        for (step in steps) {
+        for ((index, step) in steps.withIndex()) {
             if (step.enabled) {
                 when (step) {
                     is TimelineStep.AttackSnapshot -> {
                         val swapped = applyAttackStep(
                             curr = curr,
                             next = next,
-                            defender = defender,
                             maxHp = maxHp,
                             step = step,
-                            survival = survival
+                            survival = survival,
+                            comp = checkNotNull(attackRolls[index])
                         )
                         curr = swapped.first
                         next = swapped.second
@@ -318,7 +336,7 @@ object TimelineSimulator {
             )
         }
 
-        val finalSnap = summarizeDistribution(curr, maxHp, "final", "最終", true)
+        val finalSnap = outcomes.lastOrNull() ?: summarizeDistribution(curr, maxHp, "final", "最終", true)
         return RunSummary(
             stepOutcomes = outcomes,
             finalKoProbability = finalSnap.koProbability,
@@ -335,19 +353,11 @@ object TimelineSimulator {
     private fun applyAttackStep(
         curr: DoubleArray,
         next: DoubleArray,
-        defender: BattleSide,
         maxHp: Int,
         step: TimelineStep.AttackSnapshot,
-        survival: DefenderSurvivalConfig
+        survival: DefenderSurvivalConfig,
+        comp: DamageCalculator.RollComputation
     ): Pair<DoubleArray, DoubleArray> {
-        val comp = DamageCalculator.computeRolls(
-            attacker = step.attacker,
-            defender = defender,
-            move = step.move,
-            field = step.field,
-            referenceDefenderCurrentHp = maxHp
-        )
-
         // Immune or 0-damage attack causes no state transitions
         if (comp.typeEffectivenessQuarter == 0 ||
             (!comp.isHpHalving && comp.rollsAtFullHp[15] == 0 && comp.rollsBelowFullHp[15] == 0)
