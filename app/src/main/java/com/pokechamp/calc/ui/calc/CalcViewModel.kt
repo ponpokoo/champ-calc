@@ -19,8 +19,11 @@ import com.pokechamp.calc.domain.engine.SingleFixedEventCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.engine.VoiceCommandParser
+import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
+import com.pokechamp.calc.domain.engine.variableHitCounts
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
@@ -29,12 +32,13 @@ import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.MoveHitRule
+import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatSpread
-import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
@@ -67,6 +71,7 @@ class CalcViewModel(
     val uiState: StateFlow<CalcUiState> = _uiState.asStateFlow()
 
     private val catalogFlow = MutableStateFlow<MasterDataSnapshot?>(null)
+    private var initialBattleFormat = BattleFormat.SINGLES
 
     init {
         viewModelScope.launch {
@@ -143,6 +148,23 @@ class CalcViewModel(
         }
     }
 
+    private fun createBattleSide(species: PokemonSpecies, allSpecies: List<PokemonSpecies>): BattleSide {
+        val abilityId = species.abilityIds.firstOrNull()
+        val itemId = MegaItemSync.requiredMegaStoneIdFor(species, allSpecies)
+        return BattleSide(
+            species = species,
+            abilityId = abilityId,
+            abilityActive = abilityId != null,
+            itemId = itemId,
+            itemActive = itemId != null,
+            gimmick = if (species.isMega) {
+                GimmickState.MegaEvolved(species.id, itemId.orEmpty())
+            } else {
+                GimmickState.None
+            }
+        )
+    }
+
     private fun initializeWithCatalog(
         catalog: MasterDataSnapshot,
         initialFormat: BattleFormat,
@@ -152,7 +174,7 @@ class CalcViewModel(
         val movesList = catalog.movesList
         val defaultAttackerSpecies = speciesList.firstOrNull { it.id == "garchomp" }
             ?: speciesList.firstOrNull()
-        val defaultDefenderSpecies = speciesList.firstOrNull { it.id == "heatran" }
+        val defaultDefenderSpecies = speciesList.firstOrNull { it.id == "primarina" }
             ?: speciesList.getOrNull(1)
             ?: defaultAttackerSpecies
 
@@ -161,44 +183,42 @@ class CalcViewModel(
             return
         }
 
-        val quickMoves = resolveQuickMoves(defaultAttackerSpecies, movesList, initialFormat)
-        val defenderQuickMoves = resolveQuickMoves(defaultDefenderSpecies, movesList, initialFormat)
+        initialBattleFormat = initialFormat
+        _uiState.update { current ->
+            val baseState = current.copy(
+                isLoading = false,
+                allSpecies = speciesList,
+                allMoves = movesList,
+                allAbilities = catalog.abilitiesList,
+                allItems = catalog.itemsList,
+                recentPokemonIds = recentIds
+            )
+            recalculate(withDefaultBattleInputs(baseState, defaultAttackerSpecies, defaultDefenderSpecies))
+        }
+    }
+
+    private fun withDefaultBattleInputs(
+        state: CalcUiState,
+        attackerSpecies: PokemonSpecies,
+        defenderSpecies: PokemonSpecies
+    ): CalcUiState {
+        val quickMoves = resolveQuickMoves(attackerSpecies, state.allMoves, initialBattleFormat)
+        val defenderQuickMoves = resolveQuickMoves(defenderSpecies, state.allMoves, initialBattleFormat)
         val defaultMove = quickMoves.firstOrNull()
-            ?: movesList.firstOrNull { it.id in defaultAttackerSpecies.signatureMoveIds }
-            ?: movesList.firstOrNull { it.id == "earthquake" }
-            ?: movesList.first()
-
-        val initialAttacker = BattleSide(
-            species = defaultAttackerSpecies,
-            nature = Nature.JOLLY,
-            spread = StatSpread(atk = 32, spe = 32, hp = 2),
-            abilityId = defaultAttackerSpecies.abilityIds.firstOrNull()
-        )
-        val initialDefender = BattleSide(
-            species = defaultDefenderSpecies,
-            nature = Nature.SERIOUS,
-            spread = StatSpread(hp = 32),
-            abilityId = defaultDefenderSpecies.abilityIds.firstOrNull()
-        )
-        val defaultDefenderMove = defenderQuickMoves.firstOrNull() ?: defaultMove
-
-        val baseState = _uiState.value.copy(
-            isLoading = false,
-            attacker = initialAttacker,
-            defender = initialDefender,
+            ?: state.allMoves.firstOrNull { it.id in attackerSpecies.signatureMoveIds }
+            ?: state.allMoves.firstOrNull { it.id == "earthquake" }
+            ?: state.allMoves.first()
+        return state.copy(
+            attacker = createBattleSide(attackerSpecies, state.allSpecies),
+            defender = createBattleSide(defenderSpecies, state.allSpecies),
             selectedMove = defaultMove,
             attackerQuickMoves = quickMoves,
-            defenderMove = defaultDefenderMove,
+            defenderMove = defenderQuickMoves.firstOrNull() ?: defaultMove,
             defenderQuickMoves = defenderQuickMoves,
-            field = FieldState(format = initialFormat),
+            field = FieldState(format = initialBattleFormat),
             defenderHpInput = DefenderHpInput(percent = 100),
-            allSpecies = speciesList,
-            allMoves = movesList,
-            allAbilities = catalog.abilitiesList,
-            allItems = catalog.itemsList,
-            recentPokemonIds = recentIds
+            showBothDefenseStats = false
         )
-        _uiState.value = recalculate(baseState)
     }
 
     fun loadFromSavedPokemon(item: SavedPokemonUiItem, asAttacker: Boolean) {
@@ -301,7 +321,7 @@ class CalcViewModel(
                 }
                 else -> emptyList()
             }
-            updateAndRecalc {
+            updateAndRecalc(restoreConditions = true) {
                 it.copy(
                     attacker = restored.attacker,
                     defender = restored.defender,
@@ -451,31 +471,10 @@ class CalcViewModel(
             var nextAttacker = cur.attacker
             var nextAttackerQuickMoves = cur.attackerQuickMoves
             var nextMove = cur.selectedMove
-            var nextField = cur.field
 
             parsed.attackerSpecies?.let { species ->
                 val quickMoves = resolveQuickMoves(species, cur.allMoves)
-                val defaultPreset = species.spPresets.firstOrNull()
-                val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-                val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
-                    species = species,
-                    presetItemId = defaultPreset?.defaultItemId,
-                    allSpecies = cur.allSpecies
-                )
-                nextAttacker = BattleSide(
-                    species = species,
-                    nature = defaultPreset?.nature ?: Nature.SERIOUS,
-                    spread = defaultPreset?.spread ?: StatSpread(atk = 32, spa = 32),
-                    abilityId = nextAbility,
-                    abilityActive = nextAbility != null,
-                    itemId = nextItem,
-                    itemActive = nextItem != null,
-                    gimmick = if (species.isMega) {
-                        GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
-                    } else {
-                        GimmickState.None
-                    }
-                )
+                nextAttacker = createBattleSide(species, cur.allSpecies)
                 nextAttackerQuickMoves = quickMoves
                 if (parsed.move == null) {
                     nextMove = quickMoves.firstOrNull() ?: nextMove
@@ -483,10 +482,7 @@ class CalcViewModel(
                 nextRecentIds = (listOf(species.id) + nextRecentIds.filterNot { it == species.id }).take(8)
             }
 
-            parsed.move?.let { move ->
-                nextMove = move
-                nextField = nextField.copy(manualHitCount = null)
-            }
+            nextMove = parsed.move ?: nextMove
 
             val baseAttacker = nextAttacker
             if (baseAttacker != null && parsed.attackerActualStats.isNotEmpty()) {
@@ -523,27 +519,7 @@ class CalcViewModel(
 
             parsed.defenderSpecies?.let { species ->
                 val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
-                val defaultPreset = species.spPresets.firstOrNull()
-                val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-                val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
-                    species = species,
-                    presetItemId = defaultPreset?.defaultItemId,
-                    allSpecies = cur.allSpecies
-                )
-                nextDefender = BattleSide(
-                    species = species,
-                    nature = defaultPreset?.nature ?: Nature.SERIOUS,
-                    spread = defaultPreset?.spread ?: StatSpread(hp = 32),
-                    abilityId = nextAbility,
-                    abilityActive = nextAbility != null,
-                    itemId = nextItem,
-                    itemActive = nextItem != null,
-                    gimmick = if (species.isMega) {
-                        GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
-                    } else {
-                        GimmickState.None
-                    }
-                )
+                nextDefender = createBattleSide(species, cur.allSpecies)
                 nextDefenderQuickMoves = defQuickMoves
                 nextDefenderMove = defQuickMoves.firstOrNull() ?: nextDefenderMove
                 nextRecentIds = (listOf(species.id) + nextRecentIds.filterNot { it == species.id }).take(8)
@@ -589,7 +565,6 @@ class CalcViewModel(
                 defender = nextDefender,
                 defenderQuickMoves = nextDefenderQuickMoves,
                 defenderMove = nextDefenderMove,
-                field = nextField,
                 defenderHpInput = nextDefenderHpInput,
                 recentPokemonIds = nextRecentIds,
                 isVoiceInputSheetOpen = false
@@ -636,27 +611,7 @@ class CalcViewModel(
         updateAndRecalc { cur ->
             val quickMoves = resolveQuickMoves(species, cur.allMoves)
             val nextMove = quickMoves.firstOrNull() ?: cur.selectedMove
-            val defaultPreset = species.spPresets.firstOrNull()
-            val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-            val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
-                species = species,
-                presetItemId = defaultPreset?.defaultItemId,
-                allSpecies = cur.allSpecies
-            )
-            val newAttacker = BattleSide(
-                species = species,
-                nature = defaultPreset?.nature ?: Nature.SERIOUS,
-                spread = defaultPreset?.spread ?: StatSpread(atk = 32, spa = 32),
-                abilityId = nextAbility,
-                abilityActive = nextAbility != null,
-                itemId = nextItem,
-                itemActive = nextItem != null,
-                gimmick = if (species.isMega) {
-                    GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
-                } else {
-                    GimmickState.None
-                }
-            )
+            val newAttacker = createBattleSide(species, cur.allSpecies)
             cur.copy(
                 attacker = newAttacker,
                 attackerQuickMoves = quickMoves,
@@ -671,27 +626,7 @@ class CalcViewModel(
         updateAndRecalc { cur ->
             val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
             val defMove = defQuickMoves.firstOrNull() ?: cur.defenderMove
-            val defaultPreset = species.spPresets.firstOrNull()
-            val nextAbility = defaultPreset?.defaultAbilityId ?: species.abilityIds.firstOrNull()
-            val nextItem = MegaItemSync.resolveDefaultItemForSpecies(
-                species = species,
-                presetItemId = defaultPreset?.defaultItemId,
-                allSpecies = cur.allSpecies
-            )
-            val newDefender = BattleSide(
-                species = species,
-                nature = defaultPreset?.nature ?: Nature.SERIOUS,
-                spread = defaultPreset?.spread ?: StatSpread(hp = 32),
-                abilityId = nextAbility,
-                abilityActive = nextAbility != null,
-                itemId = nextItem,
-                itemActive = nextItem != null,
-                gimmick = if (species.isMega) {
-                    GimmickState.MegaEvolved(species.id, nextItem.orEmpty())
-                } else {
-                    GimmickState.None
-                }
-            )
+            val newDefender = createBattleSide(species, cur.allSpecies)
             cur.copy(
                 defender = newDefender,
                 defenderQuickMoves = defQuickMoves,
@@ -706,9 +641,17 @@ class CalcViewModel(
             runCatching { userPreferencesRepository.recordRecentMove(move.id) }
         }
         updateAndRecalc { cur ->
+            val attacker = cur.attacker
+            val steps = cur.timelineSteps.toMutableList()
+            val lastAttackIndex = steps.indexOfLast { it is TimelineStep.AttackSnapshot }
+            if (attacker != null && move.id != cur.selectedMove?.id &&
+                lastAttackIndex >= 0 && steps.none { it.id == LIVE_CURRENT_STEP_ID }
+            ) {
+                steps.add(lastAttackIndex + 1, buildLiveStep(attacker, move, cur.field, enabled = true))
+            }
             cur.copy(
                 selectedMove = move,
-                field = cur.field.copy(manualHitCount = null)
+                timelineSteps = steps
             )
         }
     }
@@ -720,7 +663,8 @@ class CalcViewModel(
                 attacker = atk.copy(
                     abilityId = ability?.id,
                     abilityActive = ability != null,
-                    isAbilityBoosted = false
+                    isAbilityBoosted = false,
+                    statusAbilityOverride = null
                 )
             )
         }
@@ -733,7 +677,8 @@ class CalcViewModel(
                 defender = def.copy(
                     abilityId = ability?.id,
                     abilityActive = ability != null,
-                    isAbilityBoosted = false
+                    isAbilityBoosted = false,
+                    statusAbilityOverride = null
                 )
             )
         }
@@ -742,10 +687,13 @@ class CalcViewModel(
     override fun onToggleAttackerAbilityBoosted() {
         updateAndRecalc { cur ->
             val atk = cur.attacker ?: return@updateAndRecalc cur
-            val updated = if (atk.abilityId == BattleIds.SLOW_START) {
-                atk.copy(abilityActive = !atk.abilityActive)
-            } else {
-                atk.copy(isAbilityBoosted = !atk.isAbilityBoosted)
+            val updated = when (atk.abilityId) {
+                BattleIds.SLOW_START -> atk.copy(abilityActive = !atk.abilityActive)
+                BattleIds.GUTS, BattleIds.TOXIC_BOOST -> atk.copy(
+                    abilityActive = true,
+                    statusAbilityOverride = !atk.hasStatusAbilityBoost()
+                )
+                else -> atk.copy(isAbilityBoosted = !atk.isAbilityBoosted)
             }
             cur.copy(attacker = updated)
         }
@@ -820,6 +768,16 @@ class CalcViewModel(
                 defender = nextDef,
                 defenderQuickMoves = resolveQuickMoves(nextDef.species, cur.allMoves, cur.field.format)
             )
+        }
+    }
+
+    override fun onToggleBattleForm(asAttacker: Boolean) {
+        updateAndRecalc { cur ->
+            val side = (if (asAttacker) cur.attacker else cur.defender) ?: return@updateAndRecalc cur
+            val targetForm = AegislashForm.fromSpecies(side.species)?.other ?: return@updateAndRecalc cur
+            val species = cur.allSpecies.firstOrNull { it.id == targetForm.speciesId } ?: return@updateAndRecalc cur
+            val updated = side.copy(species = species)
+            if (asAttacker) cur.copy(attacker = updated) else cur.copy(defender = updated)
         }
     }
 
@@ -977,6 +935,57 @@ class CalcViewModel(
         }
     }
 
+    override fun onSetAttackerStatus(status: StatusCondition) {
+        updateAndRecalc { cur ->
+            val atk = cur.attacker ?: return@updateAndRecalc cur
+            val override = when (atk.abilityId) {
+                BattleIds.GUTS, BattleIds.TOXIC_BOOST -> atk.hasStatusAbilityBoost()
+                else -> atk.statusAbilityOverride
+            }
+            cur.copy(attacker = atk.copy(status = status, statusAbilityOverride = override))
+        }
+    }
+
+    override fun onToggleMoveTargetStatus() {
+        updateAndRecalc { cur ->
+            val conditions = cur.field.powerConditions
+            val updated = when (cur.selectedMove?.specialRule) {
+                MoveSpecialRule.TARGET_STATUS_DOUBLE -> conditions.copy(
+                    targetHasStatusForMove = !conditions.targetHasStatusForMove
+                )
+                MoveSpecialRule.TARGET_POISON_DOUBLE -> conditions.copy(
+                    targetIsPoisonedForMove = !conditions.targetIsPoisonedForMove
+                )
+                else -> return@updateAndRecalc cur
+            }
+            cur.copy(field = cur.field.copy(powerConditions = updated))
+        }
+    }
+
+    override fun onSetMoveConditionValue(value: Int) {
+        updateAndRecalc { cur ->
+            val conditions = cur.field.powerConditions
+            val updated = when (cur.selectedMove?.specialRule) {
+                MoveSpecialRule.HP_SCALING_USER, MoveSpecialRule.LOW_HP_SCALING_USER -> {
+                    val atk = cur.attacker ?: return@updateAndRecalc cur
+                    conditions.copy(attackerCurrentHp = value.coerceIn(1, StatCalculator.calculateAll(atk).hp))
+                }
+                MoveSpecialRule.RAGE_FIST -> conditions.copy(hitsTakenSinceEntry = value.coerceIn(0, 6))
+                MoveSpecialRule.LAST_RESPECTS -> conditions.copy(alliedFaintCount = value.coerceIn(0, 100))
+                else -> return@updateAndRecalc cur
+            }
+            cur.copy(field = cur.field.copy(powerConditions = updated))
+        }
+    }
+
+    override fun onSetSupremeOverlordCount(count: Int) {
+        updateAndRecalc { cur ->
+            if (cur.attacker?.abilityId != BattleIds.SUPREME_OVERLORD) return@updateAndRecalc cur
+            val conditions = cur.field.powerConditions.copy(alliedFaintCountOnEntry = count.coerceIn(0, 5))
+            cur.copy(field = cur.field.copy(powerConditions = conditions))
+        }
+    }
+
     override fun onToggleAttackerParalyzed() {
         updateAndRecalc { cur ->
             val atk = cur.attacker ?: return@updateAndRecalc cur
@@ -1048,10 +1057,14 @@ class CalcViewModel(
         }
     }
 
-    override fun onSelectBattleFormat(format: BattleFormat) {
-        viewModelScope.launch {
-            runCatching { userPreferencesRepository.setBattleFormat(format.name) }
+    fun onDefaultBattleFormatChanged(format: BattleFormat) {
+        initialBattleFormat = format
+        updateAndRecalc { cur ->
+            cur.copy(field = cur.field.copy(format = format))
         }
+    }
+
+    override fun onSelectBattleFormat(format: BattleFormat) {
         updateAndRecalc { cur ->
             cur.copy(field = cur.field.copy(format = format))
         }
@@ -1175,22 +1188,16 @@ class CalcViewModel(
                 selectedMove = nextSelectedMove,
                 defenderQuickMoves = nextDefenderQuickMoves,
                 defenderMove = nextDefenderMove,
-                field = cur.field.copy(manualHitCount = null)
+                field = cur.field.copy(powerConditions = BattlePowerConditions())
             )
         }
     }
 
-    override fun onResetModifiers() {
-        updateAndRecalc { cur ->
-            val atk = cur.attacker ?: return@updateAndRecalc cur
-            val def = cur.defender ?: return@updateAndRecalc cur
-            cur.copy(
-                attacker = atk.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null, isGroundedOverride = null, isAbilityBoosted = false),
-                defender = def.copy(stages = StatStages.ZERO, status = StatusCondition.NONE, customTypes = null, isGroundedOverride = null, isAbilityBoosted = false),
-                field = FieldState(format = cur.field.format),
-                defenderHpInput = DefenderHpInput(percent = 100),
-                timelineSteps = cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent }
-            )
+    override fun onResetBattleInputs() {
+        _uiState.update { current ->
+            val attacker = current.attacker ?: return@update current
+            val defender = current.defender ?: return@update current
+            recalculate(withDefaultBattleInputs(current, attacker.species, defender.species))
         }
     }
 
@@ -1212,9 +1219,11 @@ class CalcViewModel(
             val list = cur.timelineSteps.toMutableList()
             val liveIndex = list.indexOfFirst { it.id == LIVE_CURRENT_STEP_ID }
             if (liveIndex >= 0) {
-                list.add(liveIndex, snapshot)
+                list[liveIndex] = snapshot
             } else {
-                list.add(snapshot)
+                val lastAttackIndex = list.indexOfLast { it is TimelineStep.AttackSnapshot }
+                val insertionIndex = if (lastAttackIndex >= 0) lastAttackIndex + 1 else list.size
+                list.add(insertionIndex, snapshot)
             }
             recalculate(cur.copy(timelineSteps = list))
         }
@@ -1277,7 +1286,17 @@ class CalcViewModel(
                     cur.timelineSteps + event
                 }
             }
-            cur.copy(timelineSteps = nextSteps)
+            val attacker = cur.attacker
+            val move = cur.selectedMove
+            val stepsWithCurrentAttack = if (cur.timelineSteps.isEmpty() && nextSteps.isNotEmpty() &&
+                attacker != null && move != null
+            ) {
+                val live = buildLiveStep(attacker, move, cur.field, enabled = true)
+                if (SingleFixedEventCalculator.isPreAttackEvent(type)) nextSteps + live else listOf(live) + nextSteps
+            } else {
+                nextSteps
+            }
+            cur.copy(timelineSteps = stepsWithCurrentAttack)
         }
     }
 
@@ -1412,8 +1431,43 @@ class CalcViewModel(
         )
     }
 
-    private fun updateAndRecalc(transform: (CalcUiState) -> CalcUiState) {
-        _uiState.update { cur -> recalculate(transform(cur)) }
+    private fun updateAndRecalc(
+        restoreConditions: Boolean = false,
+        transform: (CalcUiState) -> CalcUiState
+    ) {
+        _uiState.update { cur ->
+            val next = transform(cur)
+            if (restoreConditions) return@update recalculate(next)
+            val moveChanged = next.selectedMove?.id != cur.selectedMove?.id
+            val attackerChanged = next.attacker?.species?.id != cur.attacker?.species?.id
+            val abilityChanged = next.attacker?.abilityId != cur.attacker?.abilityId
+            val leftFacade = cur.selectedMove?.specialRule == MoveSpecialRule.FACADE &&
+                next.selectedMove?.specialRule != MoveSpecialRule.FACADE
+            val baseAttacker = if (abilityChanged) next.attacker?.copy(statusAbilityOverride = null) else next.attacker
+            val attacker = if (leftFacade &&
+                baseAttacker?.status in listOf(StatusCondition.POISON, StatusCondition.BADLY_POISONED)
+            ) {
+                baseAttacker?.copy(status = StatusCondition.NONE)
+            } else {
+                baseAttacker
+            }
+            val conditions = next.field.powerConditions
+            val entryFaints = if (attackerChanged || abilityChanged) {
+                0
+            } else {
+                conditions.alliedFaintCountOnEntry
+            }
+            val updated = if (attackerChanged || moveChanged) {
+                BattlePowerConditions(alliedFaintCountOnEntry = entryFaints)
+            } else {
+                conditions.copy(alliedFaintCountOnEntry = entryFaints)
+            }
+            val field = next.field.copy(
+                manualHitCount = if (moveChanged) null else next.field.manualHitCount,
+                powerConditions = updated
+            )
+            recalculate(next.copy(attacker = attacker, field = field))
+        }
     }
 
     private fun buildLiveStep(
@@ -1435,42 +1489,50 @@ class CalcViewModel(
         val atk = state.attacker ?: return state
         val def = state.defender ?: return state
         val mv = state.selectedMove ?: return state
+        val requestedHits = state.field.manualHitCount
+        val field = if (mv.hitRule == MoveHitRule.VARIABLE_2_TO_5 &&
+            requestedHits != null && requestedHits !in variableHitCounts(atk)
+        ) {
+            state.field.copy(manualHitCount = null)
+        } else {
+            state.field
+        }
 
         val (normalResult, critResult) = DamageCalculator.calculateWithCrit(
             attacker = atk,
             defender = def,
             move = mv,
-            field = state.field,
+            field = field,
             defenderHpInput = state.defenderHpInput
         )
-        val syncedSteps = if (state.timelineSteps.isEmpty()) {
-            listOf(buildLiveStep(atk, mv, state.field, enabled = true))
-        } else {
-            state.timelineSteps.map { step ->
+        val syncedSteps = state.timelineSteps
+            .takeUnless { it.singleOrNull()?.id == LIVE_CURRENT_STEP_ID }
+            .orEmpty()
+            .map { step ->
                 if (step.id == LIVE_CURRENT_STEP_ID) {
-                    buildLiveStep(atk, mv, state.field, enabled = step.enabled)
+                    buildLiveStep(atk, mv, field, enabled = step.enabled)
                 } else {
                     step
                 }
             }
-        }
         val singleFixedSummary = SingleFixedEventCalculator.calculateFromTimeline(
             attacker = atk,
             defender = def,
             move = mv,
-            field = state.field,
+            field = field,
             defenderHpInput = state.defenderHpInput,
             baseResult = normalResult,
             timelineSteps = syncedSteps,
             liveStepId = LIVE_CURRENT_STEP_ID
         )
-        val timelineResult = TimelineSimulator.simulate(
+        val timelineResult = if (syncedSteps.isEmpty()) null else TimelineSimulator.simulate(
             defender = def,
             steps = syncedSteps,
             defenderHpInput = state.defenderHpInput,
-            fixedEventField = state.field
+            fixedEventField = field
         )
         return state.copy(
+            field = field,
             timelineSteps = syncedSteps,
             damageResult = normalResult,
             critDamageResult = critResult,

@@ -65,6 +65,30 @@ class ConditionalMovePowerTest {
     }
 
     @Test
+    fun manualStatusAbilityActivationPreservesTheMoveStatus() {
+        val guts = attacker.copy(abilityId = BattleIds.GUTS)
+        val manualGuts = guts.copy(statusAbilityOverride = true)
+        assertTrue(calculate("earthquake", atk = manualGuts).maxDamage > calculate("earthquake", atk = guts).maxDamage)
+        assertEquals(70, calculate("facade", atk = manualGuts).finalMovePower)
+
+        val burnedGuts = guts.copy(status = StatusCondition.BURN)
+        val inactiveGuts = burnedGuts.copy(statusAbilityOverride = false)
+        assertEquals(
+            calculate("earthquake", atk = attacker.copy(status = StatusCondition.BURN)).maxDamage,
+            calculate("earthquake", atk = inactiveGuts).maxDamage
+        )
+        assertTrue(calculate("earthquake", atk = burnedGuts).maxDamage > calculate("earthquake", atk = inactiveGuts).maxDamage)
+        assertEquals(140, calculate("facade", atk = inactiveGuts).finalMovePower)
+
+        val toxicBoost = attacker.copy(abilityId = BattleIds.TOXIC_BOOST)
+        assertEquals(200, calculate("earthquake", atk = toxicBoost.copy(statusAbilityOverride = true)).finalMovePower)
+        assertEquals(100, calculate("earthquake", atk = toxicBoost.copy(
+            status = StatusCondition.POISON,
+            statusAbilityOverride = false
+        )).finalMovePower)
+    }
+
+    @Test
     fun acrobaticsUsesHeldItemAndPackagedBasePower() {
         assertEquals(55, master.getMove("acrobatics")!!.basePower)
         assertEquals(110, calculate("acrobatics").finalMovePower)

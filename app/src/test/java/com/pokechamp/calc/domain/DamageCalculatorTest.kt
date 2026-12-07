@@ -3,6 +3,7 @@ package com.pokechamp.calc.domain
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.DamageCalculator
 import com.pokechamp.calc.domain.engine.Math4096
+import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
@@ -23,6 +24,7 @@ import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -378,6 +380,50 @@ class DamageCalculatorTest {
         // Skill Link always 5 hits -> minDamage = 5 * rolls[0]
         assertEquals(slRes.rolls[0] * 5, slRes.minDamage)
         assertEquals(slRes.rolls[15] * 5, slRes.maxDamage)
+    }
+
+    @Test
+    fun variableHitCountHonorsLoadedDiceAndSkillLink() {
+        val move = MoveData(
+            id = "bullet_seed", nameJa = "タネマシンガン", nameEn = "Bullet Seed",
+            type = PokemonType.GRASS, category = MoveCategory.PHYSICAL, basePower = 25,
+            hitRule = MoveHitRule.VARIABLE_2_TO_5
+        )
+        val diceAttacker = BattleSide(
+            garchomp, Nature.ADAMANT, StatSpread(atk = 32),
+            abilityId = BattleIds.SKILL_LINK, abilityActive = false, itemId = BattleIds.LOADED_DICE
+        )
+        val defender = BattleSide(porygon2, spread = StatSpread(hp = 32))
+        val hpInput = DefenderHpInput(percent = 47)
+        val four = DamageCalculator.calculate(diceAttacker, defender, move, FieldState(manualHitCount = 4), hpInput)
+        val five = DamageCalculator.calculate(diceAttacker, defender, move, FieldState(manualHitCount = 5), hpInput)
+        val dice = DamageCalculator.calculate(diceAttacker, defender, move, FieldState(manualHitCount = 2), hpInput)
+
+        assertTrue(four.singleTurnKoProbability < five.singleTurnKoProbability)
+        assertEquals(four.minDamage, dice.minDamage)
+        assertEquals(five.maxDamage, dice.maxDamage)
+        assertEquals((four.singleTurnKoProbability + five.singleTurnKoProbability) / 2, dice.singleTurnKoProbability, 1e-12)
+
+        val skillLinkAttacker = diceAttacker.copy(abilityActive = true)
+        val skillLink = DamageCalculator.calculate(skillLinkAttacker, defender, move, FieldState(manualHitCount = 4), hpInput)
+        assertEquals(five.minDamage, skillLink.minDamage)
+        assertEquals(five.maxDamage, skillLink.maxDamage)
+        assertEquals(five.singleTurnKoProbability, skillLink.singleTurnKoProbability, 1e-12)
+
+        val queued = TimelineStep.AttackSnapshot(
+            id = "saved", labelJa = move.nameJa, attacker = diceAttacker, move = move, field = FieldState(),
+            hitCountOverride = 2
+        )
+        assertEquals(
+            dice.singleTurnKoProbability,
+            TimelineSimulator.simulate(defender, listOf(queued), hpInput).finalKoProbability,
+            1e-12
+        )
+
+        val disabledDice = diceAttacker.copy(itemActive = false)
+        val two = DamageCalculator.calculate(disabledDice, defender, move, FieldState(manualHitCount = 2), hpInput)
+        assertEquals(two.rolls.first() * 2, two.minDamage)
+        assertEquals(two.rolls.last() * 2, two.maxDamage)
     }
 
     @Test

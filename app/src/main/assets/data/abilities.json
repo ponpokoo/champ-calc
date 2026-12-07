@@ -2383,7 +2383,7 @@
       "mod4096": 8192,
       "ignoredByMoldBreaker": false,
       "requiresManualToggle": false,
-      "shortDescJa": "どく状態のとき物理技の威力が2倍になる（Champions調整）"
+      "shortDescJa": "どく状態のとき物理技の威力が2倍になる"
     },
     {
       "id": "forecast",

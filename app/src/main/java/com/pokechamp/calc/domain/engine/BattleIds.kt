@@ -1,6 +1,15 @@
 package com.pokechamp.calc.domain.engine
 
+import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.StatusCondition
+
+internal fun BattleSide.hasStatusAbilityBoost(): Boolean = abilityActive && when (abilityId) {
+    BattleIds.GUTS -> statusAbilityOverride ?: (status != StatusCondition.NONE)
+    BattleIds.TOXIC_BOOST -> statusAbilityOverride ?:
+        (status == StatusCondition.POISON || status == StatusCondition.BADLY_POISONED)
+    else -> false
+}
 
 /**
  * Canonical ability and item identifiers recognized by the Champions calculation engine.

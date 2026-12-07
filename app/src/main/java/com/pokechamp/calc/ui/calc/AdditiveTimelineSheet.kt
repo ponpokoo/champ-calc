@@ -164,11 +164,17 @@ fun AdditiveTimelineSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "加算タイムライン (${steps.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "加算タイムライン",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "追加済みの技 ${steps.manualAttackCount()}件",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
                 if (steps.isNotEmpty()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

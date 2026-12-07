@@ -407,17 +407,15 @@ object TimelineSimulator {
                 }
             }
             MoveHitRule.VARIABLE_2_TO_5 -> {
-                val explicitHits = step.hitCountOverride ?: step.field.manualHitCount
-                if (explicitHits != null) {
-                    repeat(explicitHits.coerceIn(1, 5)) {
-                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
-                    }
-                } else if (step.attacker.abilityActive && step.attacker.abilityId == BattleIds.SKILL_LINK) {
-                    repeat(5) {
+                val counts = variableHitCounts(step.attacker)
+                val specifiedHits = (step.hitCountOverride ?: step.field.manualHitCount)?.takeIf { it in counts }
+                val fixedHits = specifiedHits ?: counts.singleOrNull()
+                if (fixedHits != null) {
+                    repeat(fixedHits) {
                         doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
                     }
                 } else {
-                    val weights = if (step.attacker.itemActive && step.attacker.itemId == BattleIds.LOADED_DICE) {
+                    val weights = if (counts.first == 4) {
                         LOADED_DICE_WEIGHTS
                     } else {
                         VAR_2_TO_5_WEIGHTS

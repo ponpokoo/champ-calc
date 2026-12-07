@@ -21,8 +21,11 @@ const val LIVE_CURRENT_STEP_ID = "__live_current_attack__"
 internal const val MAX_REPEATED_FIXED_EVENTS_PER_TYPE = 10
 private const val MAX_MANUAL_ATTACK_STEPS = 10
 
+internal fun List<TimelineStep>.manualAttackCount(): Int =
+    count { it is TimelineStep.AttackSnapshot && it.id != LIVE_CURRENT_STEP_ID }
+
 internal fun List<TimelineStep>.hasReachedManualAttackLimit(): Boolean =
-    count { it is TimelineStep.AttackSnapshot && it.id != LIVE_CURRENT_STEP_ID } >= MAX_MANUAL_ATTACK_STEPS
+    manualAttackCount() >= MAX_MANUAL_ATTACK_STEPS
 
 /** Single-trigger fixed events (ON/OFF toggle, never duplicated); all others can be added repeatedly. */
 fun FixedEventType.isSingleInstanceEvent(): Boolean =
@@ -49,6 +52,18 @@ enum class PartyLoadTargetSide {
     NONE,
     ATTACKER,
     DEFENDER
+}
+
+internal enum class AegislashForm(val speciesId: String, val label: String) {
+    SHIELD("aegislash", "シールド"),
+    BLADE("aegislash_blade", "ブレード");
+
+    val other: AegislashForm get() = if (this == SHIELD) BLADE else SHIELD
+
+    companion object {
+        fun fromSpecies(species: PokemonSpecies): AegislashForm? =
+            entries.firstOrNull { it.speciesId == species.id }
+    }
 }
 
 @Immutable

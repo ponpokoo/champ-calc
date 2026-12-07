@@ -39,7 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +63,7 @@ import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.MultiHitRolls
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
@@ -76,7 +80,7 @@ import java.util.Locale
 /**
  * Rich Detail Result Dialog opened by tapping the Bottom Floating Result Bar:
  * - Attacker & Defender sprites, types, actual stats, abilities, items, move badge
- * - Normal Damage Result + HP/Damage bar + 16 color-coded rolls grid
+ * - Normal damage result, HP bar, and damage rolls
  * - Simultaneous Critical Hit Result + Crimson bar (`calculateWithCrit`)
  * - Active Conditions summary
  * - Actions: 計算過程 (Trace Dialog), 保存, シェア, 閉じる
@@ -548,49 +552,11 @@ fun CalcDetailDialog(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
 
-                            // 16 Rolls Grid (2 rows x 8 columns, neutral clean typography)
-                            if (result.rolls.isNotEmpty()) {
-                                val startHp = result.defenderStartHpRange.maxHp
-                                val hasMixedKo = result.rolls.any { it >= startHp } && result.rolls.any { it < startHp }
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    result.rolls.toList().chunked(8).forEach { rowRolls ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            rowRolls.forEach { roll ->
-                                                val isKo = roll >= startHp
-                                                val highlightBoundary = hasMixedKo && isKo
-                                                Surface(
-                                                    modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                                    border = if (highlightBoundary) {
-                                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                                    } else {
-                                                        null
-                                                    }
-                                                ) {
-                                                    Text(
-                                                        text = "$roll",
-                                                        style = MaterialTheme.typography.bodySmall.copy(
-                                                            fontSize = 13.sp,
-                                                            lineHeight = 16.sp,
-                                                            letterSpacing = 0.sp,
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
-                                                        fontWeight = if (highlightBoundary) FontWeight.Bold else FontWeight.Medium,
-                                                        color = MaterialTheme.colorScheme.onSurface,
-                                                        textAlign = TextAlign.Center,
-                                                        maxLines = 1,
-                                                        softWrap = false,
-                                                        modifier = Modifier.padding(vertical = 6.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            val multiHitRolls = result.multiHitRolls
+                            if (multiHitRolls != null) {
+                                MultiHitRollsSection(move.id, multiHitRolls)
+                            } else if (result.rolls.isNotEmpty()) {
+                                DamageRollGrid(result.rolls.toList(), startHp = result.defenderStartHpRange.maxHp)
                             }
                         }
                     }
@@ -892,6 +858,96 @@ private fun SideMiniSummaryCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiHitRollsSection(moveId: String, breakdown: MultiHitRolls) {
+    var expanded by remember(moveId) { mutableStateOf(false) }
+    Surface(
+        onClick = { expanded = !expanded },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { stateDescription = if (expanded) "展開中" else "折りたたみ中" },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("ヒット別の乱数", style = MaterialTheme.typography.labelLarge)
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp).rotate(if (expanded) -90f else 90f)
+            )
+        }
+    }
+
+    if (expanded) {
+        val counts = breakdown.hitCounts
+        if (counts.first != counts.last) {
+            Text(
+                text = "ヒット回数：${counts.first}〜${counts.last}回",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        breakdown.groups.forEach { group ->
+            val hits = group.hitNumbers
+            val hitLabel = if (hits.first == hits.last) "${hits.first}発目" else "${hits.first}〜${hits.last}発目"
+            val label = when {
+                group.basePower != null -> "$hitLabel ・ 威力 ${group.basePower}"
+                group.damageMultiplierPercent != null -> "$hitLabel ・ ダメージ ${group.damageMultiplierPercent}%"
+                else -> hitLabel
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
+                DamageRollGrid(group.rolls)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DamageRollGrid(rolls: List<Int>, startHp: Int? = null) {
+    val highlightFrom = startHp?.takeIf { hp -> rolls.any { it >= hp } && rolls.any { it < hp } }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        rolls.chunked(8).forEach { rowRolls ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                rowRolls.forEach { roll ->
+                    val highlightBoundary = highlightFrom != null && roll >= highlightFrom
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (highlightBoundary) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
+                    ) {
+                        Text(
+                            text = "$roll",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 16.sp,
+                                letterSpacing = 0.sp,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = if (highlightBoundary) FontWeight.Bold else FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(vertical = 6.dp)
                         )
                     }
                 }
