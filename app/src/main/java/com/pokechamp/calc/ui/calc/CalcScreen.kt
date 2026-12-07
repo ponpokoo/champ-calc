@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
@@ -135,7 +136,7 @@ interface CalcScreenCallbacks {
     fun onDismissDetailDialog()
     fun onOpenVoiceInputSheet()
     fun onDismissVoiceInputSheet()
-    fun onApplyVoiceCandidates(candidates: List<String>): String?
+    fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String
     fun onOpenTypeEditor(asAttacker: Boolean)
     fun onDismissTypeEditor()
     fun onSetAttackerCustomTypes(customTypes: List<PokemonType>?)
@@ -511,9 +512,9 @@ fun CalcScreen(
         VoiceInputSheet(
             speciesList = state.allSpecies,
             movesList = state.allMoves,
-            onApplyCandidates = callbacks::onApplyVoiceCandidates,
+            onApplyCommand = callbacks::onApplyVoiceCommand,
             onApplied = { summary ->
-                Toast.makeText(context, "音声反映: $summary", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "反映しました: $summary", Toast.LENGTH_SHORT).show()
             },
             onDismiss = callbacks::onDismissVoiceInputSheet
         )

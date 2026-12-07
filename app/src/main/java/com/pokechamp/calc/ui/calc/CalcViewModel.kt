@@ -18,7 +18,7 @@ import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.SingleFixedEventCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
-import com.pokechamp.calc.domain.engine.VoiceCommandParser
+import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
 import com.pokechamp.calc.domain.engine.variableHitCounts
 import com.pokechamp.calc.domain.model.AbilityData
@@ -148,22 +148,15 @@ class CalcViewModel(
         }
     }
 
-    private fun createBattleSide(species: PokemonSpecies, allSpecies: List<PokemonSpecies>): BattleSide {
-        val abilityId = species.abilityIds.firstOrNull()
-        val itemId = MegaItemSync.requiredMegaStoneIdFor(species, allSpecies)
-        return BattleSide(
-            species = species,
-            abilityId = abilityId,
-            abilityActive = abilityId != null,
-            itemId = itemId,
-            itemActive = itemId != null,
-            gimmick = if (species.isMega) {
-                GimmickState.MegaEvolved(species.id, itemId.orEmpty())
-            } else {
-                GimmickState.None
-            }
-        )
-    }
+    private fun createBattleSide(
+        species: PokemonSpecies,
+        allSpecies: List<PokemonSpecies>,
+        asAttacker: Boolean
+    ): BattleSide = createDefaultBattleSide(
+        species = species,
+        allSpecies = allSpecies,
+        asAttacker = asAttacker
+    )
 
     private fun initializeWithCatalog(
         catalog: MasterDataSnapshot,
@@ -209,8 +202,8 @@ class CalcViewModel(
             ?: state.allMoves.firstOrNull { it.id == "earthquake" }
             ?: state.allMoves.first()
         return state.copy(
-            attacker = createBattleSide(attackerSpecies, state.allSpecies),
-            defender = createBattleSide(defenderSpecies, state.allSpecies),
+            attacker = createBattleSide(attackerSpecies, state.allSpecies, asAttacker = true),
+            defender = createBattleSide(defenderSpecies, state.allSpecies, asAttacker = false),
             selectedMove = defaultMove,
             attackerQuickMoves = quickMoves,
             defenderMove = defenderQuickMoves.firstOrNull() ?: defaultMove,
@@ -450,14 +443,7 @@ class CalcViewModel(
         _uiState.update { it.copy(isVoiceInputSheetOpen = false) }
     }
 
-    override fun onApplyVoiceCandidates(candidates: List<String>): String? {
-        val snapshot = _uiState.value
-        val parsed = VoiceCommandParser.parseBest(
-            candidates = candidates,
-            speciesList = snapshot.allSpecies,
-            movesList = snapshot.allMoves
-        ) ?: return null
-
+    override fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String {
         parsed.attackerSpecies?.let { recordRecentPokemon(it.id) }
         parsed.defenderSpecies?.let { recordRecentPokemon(it.id) }
         parsed.move?.let { move ->
@@ -474,7 +460,7 @@ class CalcViewModel(
 
             parsed.attackerSpecies?.let { species ->
                 val quickMoves = resolveQuickMoves(species, cur.allMoves)
-                nextAttacker = createBattleSide(species, cur.allSpecies)
+                nextAttacker = createBattleSide(species, cur.allSpecies, asAttacker = true)
                 nextAttackerQuickMoves = quickMoves
                 if (parsed.move == null) {
                     nextMove = quickMoves.firstOrNull() ?: nextMove
@@ -519,7 +505,7 @@ class CalcViewModel(
 
             parsed.defenderSpecies?.let { species ->
                 val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
-                nextDefender = createBattleSide(species, cur.allSpecies)
+                nextDefender = createBattleSide(species, cur.allSpecies, asAttacker = false)
                 nextDefenderQuickMoves = defQuickMoves
                 nextDefenderMove = defQuickMoves.firstOrNull() ?: nextDefenderMove
                 nextRecentIds = (listOf(species.id) + nextRecentIds.filterNot { it == species.id }).take(8)
@@ -611,7 +597,7 @@ class CalcViewModel(
         updateAndRecalc { cur ->
             val quickMoves = resolveQuickMoves(species, cur.allMoves)
             val nextMove = quickMoves.firstOrNull() ?: cur.selectedMove
-            val newAttacker = createBattleSide(species, cur.allSpecies)
+            val newAttacker = createBattleSide(species, cur.allSpecies, asAttacker = true)
             cur.copy(
                 attacker = newAttacker,
                 attackerQuickMoves = quickMoves,
@@ -626,7 +612,7 @@ class CalcViewModel(
         updateAndRecalc { cur ->
             val defQuickMoves = resolveQuickMoves(species, cur.allMoves)
             val defMove = defQuickMoves.firstOrNull() ?: cur.defenderMove
-            val newDefender = createBattleSide(species, cur.allSpecies)
+            val newDefender = createBattleSide(species, cur.allSpecies, asAttacker = false)
             cur.copy(
                 defender = newDefender,
                 defenderQuickMoves = defQuickMoves,
@@ -1683,4 +1669,31 @@ class CalcViewModel(
             ) as T
         }
     }
+}
+
+internal fun createDefaultBattleSide(
+    species: PokemonSpecies,
+    allSpecies: List<PokemonSpecies>,
+    asAttacker: Boolean
+): BattleSide {
+    val abilityId = species.abilityIds.firstOrNull()
+    val itemId = MegaItemSync.requiredMegaStoneIdFor(species, allSpecies)
+    val initialSpread = if (asAttacker) {
+        StatSpread(atk = StatSpread.MAX_PER_STAT, spa = StatSpread.MAX_PER_STAT)
+    } else {
+        StatSpread()
+    }
+    return BattleSide(
+        species = species,
+        spread = initialSpread,
+        abilityId = abilityId,
+        abilityActive = abilityId != null,
+        itemId = itemId,
+        itemActive = itemId != null,
+        gimmick = if (species.isMega) {
+            GimmickState.MegaEvolved(species.id, itemId.orEmpty())
+        } else {
+            GimmickState.None
+        }
+    )
 }
