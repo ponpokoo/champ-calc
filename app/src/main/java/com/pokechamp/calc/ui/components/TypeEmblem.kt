@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -30,10 +30,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -149,6 +152,10 @@ fun PokemonTypeEmblem(
 private val typePillHorizontalPadding = 8.dp
 private val typePillMarkerSize = 8.dp
 private val typePillMarkerGap = 4.dp
+private val effectiveTypeColumnHorizontalPadding = 8.dp
+private val effectiveTypeColumnMarkerSize = 7.dp
+private val effectiveTypeColumnMarkerGap = 4.dp
+private val effectiveTypeColumnMinWidth = 76.dp
 
 @Composable
 internal fun rememberFullTypePillBadgeWidth(): Dp {
@@ -168,6 +175,100 @@ internal fun rememberFullTypePillBadgeWidth(): Dp {
 }
 
 @Composable
+private fun rememberEffectiveTypeColumnWidth(): Dp {
+    val typeLabelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold)
+    val emptyLabelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(typeLabelStyle, emptyLabelStyle, textMeasurer, density) {
+        val maxTypeLabelWidth = TypeVisualKey.entries.maxOf { type ->
+            textMeasurer.measure(type.jpLabel, style = typeLabelStyle, maxLines = 1, softWrap = false).size.width
+        }
+        val emptyLabelWidth = textMeasurer.measure(
+            "タイプなし",
+            style = emptyLabelStyle,
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        with(density) {
+            val horizontalPaddingPx = 2 * effectiveTypeColumnHorizontalPadding.roundToPx()
+            val typeDecorationsPx = horizontalPaddingPx +
+                effectiveTypeColumnMarkerSize.roundToPx() +
+                effectiveTypeColumnMarkerGap.roundToPx()
+            val requiredPx = maxOf(
+                maxTypeLabelWidth + typeDecorationsPx,
+                emptyLabelWidth + horizontalPaddingPx
+            )
+            maxOf(effectiveTypeColumnMinWidth, requiredPx.toDp())
+        }
+    }
+}
+
+/**
+ * Places the geometric type marker at the start and centers the label text within
+ * the remaining horizontal area when the badge has extra width; wraps tightly otherwise.
+ */
+@Composable
+private fun TypeBadgeContent(
+    type: TypeVisualKey,
+    markerSize: Dp,
+    markerGap: Dp,
+    textStyle: TextStyle,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalTypeColorScheme.current[type]
+    Layout(
+        modifier = modifier,
+        content = {
+            Box(
+                modifier = Modifier
+                    .size(markerSize)
+                    .clip(PokemonTypeShapes.forType(type))
+                    .background(palette.accent)
+            )
+            Text(
+                text = type.jpLabel,
+                style = textStyle,
+                fontWeight = fontWeight,
+                color = palette.onContainer,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    ) { measurables, constraints ->
+        val markerPlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val gapPx = markerGap.roundToPx()
+        val textMaxWidth = if (constraints.hasBoundedWidth) {
+            (constraints.maxWidth - markerPlaceable.width - gapPx).coerceAtLeast(0)
+        } else {
+            Constraints.Infinity
+        }
+        val textPlaceable = measurables[1].measure(
+            constraints.copy(minWidth = 0, maxWidth = textMaxWidth, minHeight = 0)
+        )
+        val contentWidth = markerPlaceable.width + gapPx + textPlaceable.width
+        val width = contentWidth.coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = maxOf(markerPlaceable.height, textPlaceable.height)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+
+        layout(width, height) {
+            markerPlaceable.placeRelative(
+                x = 0,
+                y = (height - markerPlaceable.height) / 2
+            )
+            val textAreaStart = markerPlaceable.width + gapPx
+            val textAreaWidth = (width - textAreaStart).coerceAtLeast(textPlaceable.width)
+            val textX = textAreaStart + (textAreaWidth - textPlaceable.width) / 2
+            textPlaceable.placeRelative(
+                x = textX,
+                y = (height - textPlaceable.height) / 2
+            )
+        }
+    }
+}
+
+@Composable
 fun TypePillBadge(
     type: TypeVisualKey,
     compact: Boolean = false,
@@ -180,29 +281,17 @@ fun TypePillBadge(
         color = palette.container,
         contentColor = palette.onContainer
     ) {
-        Row(
+        TypeBadgeContent(
+            type = type,
+            markerSize = if (compact) 6.dp else typePillMarkerSize,
+            markerGap = typePillMarkerGap,
+            textStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(
                 horizontal = if (compact) 6.dp else typePillHorizontalPadding,
                 vertical = if (compact) 2.dp else 3.dp
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(typePillMarkerGap)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 6.dp else typePillMarkerSize)
-                    .clip(PokemonTypeShapes.forType(type))
-                    .background(palette.accent)
             )
-            Text(
-                text = type.jpLabel,
-                style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = palette.onContainer,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+        )
     }
 }
 
@@ -338,6 +427,7 @@ fun EffectiveTypeColumn(
     modifier: Modifier = Modifier
 ) {
     val typeColors = LocalTypeColorScheme.current
+    val pillWidth = rememberEffectiveTypeColumnWidth()
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -354,13 +444,16 @@ fun EffectiveTypeColumn(
                     color = if (isCustomized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
-                    .widthIn(min = 76.dp)
+                    .width(pillWidth)
                     .heightIn(min = 30.dp)
                     .clip(shape)
                     .clickable(onClick = onClick)
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(
+                        horizontal = effectiveTypeColumnHorizontalPadding,
+                        vertical = 4.dp
+                    ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -386,31 +479,22 @@ fun EffectiveTypeColumn(
                         color = if (isCustomized) palette.accent else palette.accent.copy(alpha = 0.45f)
                     ),
                     modifier = Modifier
-                        .widthIn(min = 76.dp)
+                        .width(pillWidth)
                         .heightIn(min = 30.dp)
                         .clip(shape)
                         .clickable(onClick = onClick)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(PokemonTypeShapes.forType(visualKey))
-                                .background(palette.accent)
+                    TypeBadgeContent(
+                        type = visualKey,
+                        markerSize = effectiveTypeColumnMarkerSize,
+                        markerGap = effectiveTypeColumnMarkerGap,
+                        textStyle = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(
+                            horizontal = effectiveTypeColumnHorizontalPadding,
+                            vertical = 4.dp
                         )
-                        Text(
-                            text = visualKey.jpLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.onContainer,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    )
                 }
             }
         }
