@@ -822,14 +822,10 @@ fun NatureAndStageRow(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             text = {
                                 Text(
-                                    text = if (selected) "✓ $label" else label,
+                                    text = label,
                                     style = ExpressiveTextStyles.statNumeric,
                                     fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                                    color = when {
-                                        value > 0 -> MaterialTheme.colorScheme.tertiary
-                                        value < 0 -> MaterialTheme.colorScheme.error
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    },
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     softWrap = false
                                 )
