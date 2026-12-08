@@ -21,11 +21,11 @@
 - **マイパーティ & 計算履歴（Room）**
   - よく使う育成個体（SP 配分・性格・特性・持ち物・技）の保存・ワンタップ呼び出し、計算結果の履歴保存とテキスト共有に対応
 
-## ダウンロード・テストインストール（ベータ版）
+## 過去のテスト版
 
-テスト版 APK は [GitHub Releases](https://github.com/ponpokoo/champ-calc/releases) で配布しています。
+公開済みのテスト版 APK は [GitHub Releases](https://github.com/ponpokoo/champ-calc/releases) から取得できます。
 
-1. 最新の Release の Assets から `ChampCalc-*-debug.apk` を Android 端末（Android 8.0 / API 26 以上）にダウンロードします。
+1. Release の Assets から `ChampCalc-*-debug.apk` を Android 端末（Android 8.0 / API 26 以上）にダウンロードします。
 2. ファイルを開き、「提供元不明のアプリ」のインストールを許可してインストールします（Debug 署名のテスト版です）。
 3. 不具合・要望は [GitHub Issues](https://github.com/ponpokoo/champ-calc/issues) へお寄せください（テンプレートあり）。
 
@@ -52,6 +52,8 @@
   ```
 
 ### ユニットテストの実行
+
+GitHub Actions では、`main` への push と `main` を対象とするプルリクエストで単体テストを実行します。
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
