@@ -40,12 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,6 +69,7 @@ import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.MultiHitRolls
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.StatType
+import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -156,6 +160,9 @@ fun CalcDetailDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Attacker -> Defender Summary Strip (strictly aligned horizontally with equal height)
+                    val summaryHeaderMinHeight = rememberSideSummaryHeaderHeight(
+                        maxTypeCount = maxOf(attacker.effectiveTypes.size, defender.effectiveTypes.size).coerceAtLeast(1)
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -168,6 +175,7 @@ fun CalcDetailDialog(
                             accentColor = sectionTones.attack.accent,
                             bgColor = sectionTones.attack.cardContainer,
                             side = attacker,
+                            headerMinHeight = summaryHeaderMinHeight,
                             statLines = listOf(
                                 "${statLabelJa(atkStatType)} ${atkStats[atkStatType]} (×${natureText(attacker.nature.modifierFor(atkStatType))})"
                             ),
@@ -182,6 +190,7 @@ fun CalcDetailDialog(
                             accentColor = sectionTones.defense.accent,
                             bgColor = sectionTones.defense.cardContainer,
                             side = defender,
+                            headerMinHeight = summaryHeaderMinHeight,
                             statLines = listOf(
                                 "HP ${defStats.hp}",
                                 "${statLabelJa(defStatType)} ${defStats[defStatType]} (×${natureText(defender.nature.modifierFor(defStatType))})"
@@ -739,11 +748,32 @@ fun CalcDetailDialog(
 }
 
 @Composable
+private fun rememberSideSummaryHeaderHeight(maxTypeCount: Int): Dp {
+    val labelSmall = MaterialTheme.typography.labelSmall
+    val roleStyle = labelSmall.copy(fontWeight = FontWeight.Black)
+    val typeStyle = labelSmall.copy(fontWeight = FontWeight.Bold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(maxTypeCount, roleStyle, typeStyle, textMeasurer, density) {
+        val roleTextHeightPx = textMeasurer.measure("攻撃", style = roleStyle, maxLines = 1, softWrap = false).size.height
+        val typeTextHeightPx = textMeasurer.measure("タイプ", style = typeStyle, maxLines = 1, softWrap = false).size.height
+        with(density) {
+            val rolePillHeightPx = roleTextHeightPx + 2 * 1.dp.roundToPx()
+            val typePillHeightPx = maxOf(typeTextHeightPx, 6.dp.roundToPx()) + 2 * 2.dp.roundToPx()
+            val count = maxTypeCount.coerceIn(1, 2)
+            val rightColHeightPx = rolePillHeightPx + count * (3.dp.roundToPx() + typePillHeightPx)
+            maxOf(50.dp, rightColHeightPx.toDp())
+        }
+    }
+}
+
+@Composable
 private fun SideMiniSummaryCard(
     roleLabel: String,
     accentColor: androidx.compose.ui.graphics.Color,
     bgColor: androidx.compose.ui.graphics.Color,
     side: BattleSide,
+    headerMinHeight: Dp,
     statLines: List<String>,
     abilityName: String,
     item: ItemData?,
@@ -758,12 +788,12 @@ private fun SideMiniSummaryCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Compact Header: Sprite on left + Role pill & Vertically Stacked Types on right
+            // Compact Header: Top-aligned Sprite + Role pill & Types with shared min height across both cards
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 58.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .heightIn(min = headerMinHeight),
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PokemonSpriteIcon(
@@ -790,22 +820,44 @@ private fun SideMiniSummaryCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
                         )
                     }
-                    side.effectiveTypes.forEach { type ->
-                        TypePillBadge(
-                            type = type.toVisualKey(),
-                            compact = true
-                        )
+                    if (side.effectiveTypes.isEmpty()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Text(
+                                text = "タイプなし",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    } else {
+                        side.effectiveTypes.forEach { type ->
+                            TypePillBadge(
+                                type = type.toVisualKey(),
+                                compact = true
+                            )
+                        }
                     }
                 }
             }
 
-            // Full-width Pokemon Name (auto-shrinks only for very long names)
-            AutoShrinkSingleLineText(
-                text = side.species.nameJa,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                minFontSize = 12.sp,
+            // Full-width Pokemon Name: single line when it fits, semantic form wrap when it does not
+            AdaptivePokemonNameText(
+                nameJa = side.species.nameJa,
+                isMega = side.species.isMega,
+                primaryStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.5.sp,
+                    lineHeight = 19.sp
+                ),
+                secondaryStyle = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -57,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +95,7 @@ import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
+import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ContextualSpeedPanel
 import com.pokechamp.calc.ui.components.ContextualSpeedState
@@ -2103,30 +2107,32 @@ private fun PokemonHeaderBlock(
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     val nameStyle = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 16.sp,
                         lineHeight = 20.sp
                     )
+                    val formSubStyle = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.sp
+                    )
                     val displayName = if (battleForm != null) {
-                        side.species.nameJa.substringBefore('(')
+                        side.species.nameJa.substringBefore('(').trimEnd()
                     } else {
                         side.species.nameJa
                     }
-                    // Row 1: Pokemon Name + Inline Form / Mega Button (or ▸ chevron)
+                    // Row 1: Pokemon Name (1 line if it fits, else semantic form wrap) + Inline Form / Mega Button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = displayName,
-                            style = nameStyle,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        AdaptivePokemonNameText(
+                            nameJa = displayName,
+                            isMega = side.species.isMega && battleForm == null,
+                            primaryStyle = nameStyle,
+                            secondaryStyle = formSubStyle,
                             modifier = Modifier.weight(1f)
                         )
                         if (battleForm != null) {
@@ -2141,29 +2147,29 @@ private fun PokemonHeaderBlock(
                             } else {
                                 -1
                             }
-                            val nextTargetId = when {
-                                !isCurrentlyMega -> orderedForms.firstOrNull()?.megaPokemonId
-                                currentIdx >= 0 && currentIdx + 1 < orderedForms.size -> orderedForms[currentIdx + 1].megaPokemonId
+                            val nextForm = when {
+                                !isCurrentlyMega -> orderedForms.firstOrNull()
+                                currentIdx >= 0 && currentIdx + 1 < orderedForms.size -> orderedForms[currentIdx + 1]
                                 else -> null
                             }
+                            val nextTargetId = nextForm?.megaPokemonId
                             val currentForm = orderedForms.getOrNull(currentIdx)
-                            val buttonLabel = when {
-                                !isCurrentlyMega -> "メガ"
-                                orderedForms.size > 1 && currentForm != null -> compactMegaLabel(currentForm.labelJa, hasMultiple = true)
-                                else -> "メガ中"
-                            }
-                            val stoneId = if (isCurrentlyMega) {
-                                (side.gimmick as? GimmickState.MegaEvolved)?.megaStoneItemId?.takeIf { it.isNotBlank() }
-                                    ?: currentForm?.requiredItemId
-                                    ?: side.itemId
+                            val megaStateDesc = if (isCurrentlyMega) {
+                                "メガシンカ中（${currentForm?.labelJa ?: side.species.nameJa}）"
                             } else {
-                                orderedForms.firstOrNull()?.requiredItemId
+                                "通常"
+                            }
+                            val megaClickLabel = when {
+                                nextForm != null -> "${nextForm.labelJa}に切り替え"
+                                isCurrentlyMega -> "通常の姿に戻す"
+                                else -> "メガシンカに切り替え"
                             }
                             InlineMegaChip(
-                                label = buttonLabel,
-                                megaStoneItemId = stoneId,
-                                active = isCurrentlyMega
-                            ) { onToggleMega(nextTargetId) }
+                                active = isCurrentlyMega,
+                                stateDesc = megaStateDesc,
+                                clickLabel = megaClickLabel,
+                                onClick = { onToggleMega(nextTargetId) }
+                            )
                         } else {
                             Text(
                                 text = "▸",
@@ -2244,51 +2250,46 @@ private fun orderedMegaForms(forms: List<MegaFormLink>): List<MegaFormLink> {
 
 @Composable
 private fun InlineMegaChip(
-    label: String,
-    megaStoneItemId: String?,
     active: Boolean,
+    stateDesc: String,
+    clickLabel: String,
     onClick: () -> Unit
 ) {
-    val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+    val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
     Surface(
         shape = shape,
         color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
-        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.9f else 0.55f)),
+        border = BorderStroke(
+            width = 1.3.dp,
+            color = MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.85f else 0.7f)
+        ),
         modifier = Modifier
-            .heightIn(min = 32.dp)
+            .heightIn(min = 40.dp)
+            .widthIn(min = 58.dp)
             .clip(shape)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            ItemSpriteIcon(
-                itemId = megaStoneItemId,
-                category = ItemCategory.MEGA_STONE,
-                size = 18.dp,
-                tintFallback = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary
+            .semantics { stateDescription = stateDesc }
+            .clickable(
+                role = Role.Button,
+                onClickLabel = clickLabel,
+                onClick = onClick
             )
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
+                text = "メガ",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp
+                ),
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false
             )
         }
-    }
-}
-
-private fun compactMegaLabel(rawLabel: String, hasMultiple: Boolean): String {
-    if (!hasMultiple) return "メガ"
-    return when {
-        rawLabel.endsWith("X", ignoreCase = true) -> "メガX"
-        rawLabel.endsWith("Y", ignoreCase = true) -> "メガY"
-        rawLabel.endsWith("Z", ignoreCase = true) -> "メガZ"
-        else -> "メガ"
     }
 }
 
