@@ -1,5 +1,6 @@
 package com.pokechamp.calc.data.local
 
+import androidx.room.withTransaction
 import com.pokechamp.calc.data.local.dao.PartyDao
 import com.pokechamp.calc.data.local.dao.SavedPokemonDao
 import com.pokechamp.calc.data.local.entity.PartyEntity
@@ -44,13 +45,19 @@ interface LocalPartyRepository {
         format: String = "SINGLES",
         regulationId: String = "M-D"
     ): Long
+    suspend fun importParty(
+        name: String,
+        format: String,
+        regulationId: String,
+        pokemon: List<SavedPokemonEntity>
+    ): Long
     suspend fun updatePartyMeta(
         partyId: Long,
         name: String,
         format: String? = null,
         regulationId: String? = null
     )
-    suspend fun deleteParty(partyId: Long)
+    suspend fun deleteParty(partyId: Long, deleteExclusivePokemon: Boolean = false)
 
     suspend fun assignSlot(partyId: Long, slotIndex: Int, savedPokemonId: Long)
     suspend fun clearSlot(partyId: Long, slotIndex: Int)
@@ -59,6 +66,7 @@ interface LocalPartyRepository {
 }
 
 class RoomLocalPartyRepository(
+    private val database: PokeChampDatabase,
     private val savedPokemonDao: SavedPokemonDao,
     private val partyDao: PartyDao
 ) : LocalPartyRepository {
@@ -157,6 +165,22 @@ class RoomLocalPartyRepository(
         )
     }
 
+    override suspend fun importParty(
+        name: String,
+        format: String,
+        regulationId: String,
+        pokemon: List<SavedPokemonEntity>
+    ): Long {
+        require(pokemon.size in 1..PartySlotEntity.MAX_SLOTS && pokemon.all { it.id == 0L })
+        return database.withTransaction {
+            val partyId = createParty(name, format, regulationId)
+            pokemon.forEachIndexed { index, member ->
+                assignSlot(partyId, index, savePokemon(member))
+            }
+            partyId
+        }
+    }
+
     override suspend fun updatePartyMeta(
         partyId: Long,
         name: String,
@@ -174,8 +198,16 @@ class RoomLocalPartyRepository(
         )
     }
 
-    override suspend fun deleteParty(partyId: Long) {
-        partyDao.deletePartyById(partyId)
+    override suspend fun deleteParty(partyId: Long, deleteExclusivePokemon: Boolean) {
+        if (!deleteExclusivePokemon) {
+            partyDao.deletePartyById(partyId)
+            return
+        }
+        database.withTransaction {
+            val exclusiveIds = partyDao.getExclusivePokemonIdsForParty(partyId)
+            partyDao.deletePartyById(partyId)
+            exclusiveIds.forEach { savedPokemonDao.deleteById(it) }
+        }
     }
 
     override suspend fun assignSlot(partyId: Long, slotIndex: Int, savedPokemonId: Long) {

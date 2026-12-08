@@ -1,6 +1,7 @@
 package com.pokechamp.calc.ui.party
 
 import androidx.compose.runtime.Immutable
+import com.pokechamp.calc.data.master.PartyImportPreview
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.ItemCategory
@@ -98,6 +99,17 @@ data class PokemonEditorState(
 }
 
 @Immutable
+data class PartyImportState(
+    val text: String = "",
+    val name: String = "",
+    val format: BattleFormat = BattleFormat.SINGLES,
+    val showdownChampions: Boolean = false,
+    val preview: PartyImportPreview? = null,
+    val isSaving: Boolean = false,
+    val saveError: String? = null
+)
+
+@Immutable
 data class PartyUiState(
     val isLoading: Boolean = true,
     val activeSection: PartySectionTab = PartySectionTab.PARTIES,
@@ -105,6 +117,7 @@ data class PartyUiState(
     val selectedPartyId: Long? = null,
     val savedPokemon: List<SavedPokemonUiItem> = emptyList(),
     val editor: PokemonEditorState? = null,
+    val partyImport: PartyImportState? = null,
     val slotPickerSlotIndex: Int? = null,
     val allSpecies: List<PokemonSpecies> = emptyList(),
     val allMoves: List<MoveData> = emptyList(),
@@ -119,11 +132,16 @@ data class PartyUiState(
 }
 
 interface PartyScreenCallbacks {
+    fun onOpenPartyImport()
+    fun onDismissPartyImport()
+    fun onUpdatePartyImport(transform: (PartyImportState) -> PartyImportState)
+    fun onPreviewPartyImport()
+    fun onSavePartyImport()
     fun onSelectSection(tab: PartySectionTab)
     fun onSelectParty(partyId: Long)
     fun onCreateParty(name: String, formatTag: String)
     fun onUpdatePartyMeta(partyId: Long, name: String, formatTag: String)
-    fun onDeleteParty(partyId: Long)
+    fun onDeleteParty(partyId: Long, deleteExclusivePokemon: Boolean = false)
     fun onSwapPartySlots(indexA: Int, indexB: Int)
     fun onOpenNewPokemonEditor(assignToPartyId: Long? = null, assignToSlotIndex: Int? = null)
     fun onOpenEditPokemon(item: SavedPokemonUiItem)
@@ -142,6 +160,7 @@ interface PartyScreenCallbacks {
     fun onResetEditorSpread()
     fun onApplyEditorPreset(preset: SpPreset)
     fun onSelectEditorMove(slotIndex: Int, moveId: String?)
+    fun onSwapEditorMoves(indexA: Int, indexB: Int) {}
     fun onSaveEditor(loadTarget: LoadCalcTarget = LoadCalcTarget.NONE)
     fun onDuplicateSavedPokemon(id: Long)
     fun onDeleteSavedPokemon(id: Long)

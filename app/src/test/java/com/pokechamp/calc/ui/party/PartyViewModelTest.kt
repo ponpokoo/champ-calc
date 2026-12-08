@@ -78,6 +78,38 @@ class PartyViewModelTest {
         }
 
     @Test
+    fun partyImport_previewsThenSavesAsNewParty() = runTest(testDispatcher) {
+        val vm = createInitializedViewModel()
+        val originalParty = vm.uiState.value.selectedParty
+        vm.onOpenPartyImport()
+        vm.onUpdatePartyImport {
+            it.copy(
+                text = "Primarina @ Leftovers\nAbility: Torrent\nBold Nature\n- Protect",
+                name = "取り込みテスト",
+                format = BattleFormat.DOUBLES
+            )
+        }
+        vm.onSavePartyImport()
+        advanceUntilIdle()
+        assertEquals(listOf(originalParty), vm.uiState.value.parties)
+
+        vm.onPreviewPartyImport()
+        assertTrue(vm.uiState.value.partyImport?.preview?.canSave == true)
+        vm.onSavePartyImport()
+        vm.onSavePartyImport()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertNull(state.partyImport)
+        assertEquals(2, state.parties.size)
+        assertEquals(originalParty, state.parties.first())
+        assertEquals("取り込みテスト", state.selectedParty?.name)
+        assertEquals(BattleFormat.DOUBLES, state.selectedParty?.format)
+        assertEquals("primarina", state.selectedParty?.slots?.first()?.pokemon?.speciesId)
+        assertEquals(1, state.savedPokemon.size)
+    }
+
+    @Test
     fun partyCrud_createUpdateAndDeleteWorksCleanly() = runTest(testDispatcher) {
         val vm = createInitializedViewModel()
 
@@ -247,6 +279,43 @@ class PartyViewModelTest {
         val bySpeciesKana = filterSavedPokemon(vm.uiState.value.savedPokemon, "がぶりあす")
         assertEquals(2, bySpeciesKana.size)
     }
+
+    @Test
+    fun deleteParty_optionallyRemovesOnlyExclusivePokemonAndPreservesSharedOnes() = runTest(testDispatcher) {
+        val vm = createInitializedViewModel()
+        val garchomp = vm.uiState.value.allSpecies.first { it.id == "garchomp" }
+        val party1Id = vm.uiState.value.selectedParty!!.id
+
+        // Create two Pokemon in party 1: exclusiveMon (party 1 only) and sharedMon (party 1 + party 2)
+        vm.onOpenNewPokemonEditor(assignToPartyId = party1Id, assignToSlotIndex = 0)
+        vm.onChangeEditorSpecies(garchomp)
+        vm.onUpdateEditor { it.copy(nickname = "専用個体") }
+        vm.onSaveEditor(LoadCalcTarget.NONE)
+        advanceUntilIdle()
+        vm.onDismissEditor()
+
+        vm.onOpenNewPokemonEditor(assignToPartyId = party1Id, assignToSlotIndex = 1)
+        vm.onChangeEditorSpecies(garchomp)
+        vm.onUpdateEditor { it.copy(nickname = "共有個体") }
+        vm.onSaveEditor(LoadCalcTarget.NONE)
+        advanceUntilIdle()
+        vm.onDismissEditor()
+
+        val sharedMonId = vm.uiState.value.savedPokemon.first { it.nickname == "共有個体" }.id
+
+        // Create party 2 and assign sharedMon to it
+        vm.onCreateParty(name = "第2パーティ", formatTag = "シングル")
+        advanceUntilIdle()
+        vm.onAssignPokemonToSlot(slotIndex = 0, savedPokemonId = sharedMonId)
+        advanceUntilIdle()
+
+        // Delete party 1 with deleteExclusivePokemon = true
+        vm.onDeleteParty(party1Id, deleteExclusivePokemon = true)
+        advanceUntilIdle()
+
+        val remainingNames = vm.uiState.value.savedPokemon.map { it.nickname }
+        assertEquals(listOf("共有個体"), remainingNames)
+    }
 }
 
 private class InMemoryPartyRepository : LocalPartyRepository {
@@ -316,6 +385,17 @@ private class InMemoryPartyRepository : LocalPartyRepository {
         return id
     }
 
+    override suspend fun importParty(
+        name: String,
+        format: String,
+        regulationId: String,
+        pokemon: List<SavedPokemonEntity>
+    ): Long {
+        val partyId = createParty(name, format, regulationId)
+        pokemon.forEachIndexed { index, member -> assignSlot(partyId, index, savePokemon(member)) }
+        return partyId
+    }
+
     override suspend fun updatePartyMeta(partyId: Long, name: String, format: String?, regulationId: String?) {
         partiesFlow.update { list ->
             list.map { cur ->
@@ -329,9 +409,26 @@ private class InMemoryPartyRepository : LocalPartyRepository {
         }
     }
 
-    override suspend fun deleteParty(partyId: Long) {
+    override suspend fun deleteParty(partyId: Long, deleteExclusivePokemon: Boolean) {
+        val exclusiveIds = if (deleteExclusivePokemon) {
+            val currentSlots = slotsFlow.value
+            val otherPartyIds = currentSlots
+                .filter { it.partyId != partyId }
+                .map { it.savedPokemonId }
+                .toSet()
+            currentSlots
+                .filter { it.partyId == partyId }
+                .map { it.savedPokemonId }
+                .filterNot { it in otherPartyIds }
+                .toSet()
+        } else {
+            emptySet()
+        }
         partiesFlow.update { list -> list.filterNot { it.id == partyId } }
         slotsFlow.update { list -> list.filterNot { it.partyId == partyId } }
+        if (exclusiveIds.isNotEmpty()) {
+            pokemonFlow.update { list -> list.filterNot { it.id in exclusiveIds } }
+        }
     }
 
     override suspend fun assignSlot(partyId: Long, slotIndex: Int, savedPokemonId: Long) {

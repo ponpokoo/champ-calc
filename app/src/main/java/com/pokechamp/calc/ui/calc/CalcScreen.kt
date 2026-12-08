@@ -96,7 +96,9 @@ import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
 import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
+import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.ContextualSpeedPanel
 import com.pokechamp.calc.ui.components.ContextualSpeedState
 import com.pokechamp.calc.ui.components.DefenderHpGauge
@@ -531,118 +533,58 @@ private fun SimpleTopHeaderBar(
     onReset: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
+    AppTopHeaderBar(
+        contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
+        horizontalSpacing = 6.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(48.dp)
-                .padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .height(34.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onSwapSides)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_swap_vert),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "攻防交代",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+        SlimPillButton(
+            label = "攻防交代",
+            iconRes = R.drawable.ic_swap_vert,
+            onClick = onSwapSides,
+            onClickLabel = "攻撃側と防御側を入れ替える"
+        )
 
-            AutoShrinkSingleLineText(
-                text = "ChampCalc",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface
+        AutoShrinkSingleLineText(
+            text = "ChampCalc",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SlimPillButton(
+                label = "入力リセット",
+                iconRes = R.drawable.ic_restart_alt,
+                onClick = onReset,
+                onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット"
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "設定画面を開く",
+                        onClick = onOpenSettings
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット",
-                            onClick = onReset
-                        )
-                        .padding(vertical = 7.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_restart_alt),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            painter = painterResource(R.drawable.ic_settings),
+                            contentDescription = "設定",
+                            modifier = Modifier.size(18.dp)
                         )
-                        Text(
-                            text = "入力リセット",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "設定画面を開く",
-                            onClick = onOpenSettings
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_settings),
-                                contentDescription = "設定",
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
                     }
                 }
             }

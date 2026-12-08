@@ -34,6 +34,24 @@ object MegaItemSync {
             ?.takeIf { it.isNotBlank() }
     }
 
+    /**
+     * Resolves the generic "mega_stone_compatible" placeholder to the species' concrete
+     * Mega Stone item ID (e.g. "venusaurite" -> フシギバナイト) when available.
+     */
+    fun resolveConcreteMegaStoneId(
+        species: PokemonSpecies?,
+        itemId: String?,
+        allSpecies: List<PokemonSpecies>
+    ): String? {
+        if (species == null || itemId != BattleIds.MEGA_STONE_COMPATIBLE) return itemId
+        val specific = if (species.isMega) {
+            requiredMegaStoneIdFor(species, allSpecies)
+        } else {
+            species.megaForms.firstOrNull()?.requiredItemId?.takeIf { it.isNotBlank() }
+        }
+        return specific ?: itemId
+    }
+
     fun resolveDefaultItemForSpecies(
         species: PokemonSpecies,
         presetItemId: String?,

@@ -80,8 +80,12 @@ fun PokeChampAppRoot(
     val prefs by userPreferencesRepository.preferences.collectAsState(initial = UserPreferences())
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.CALC) }
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var openedPartyId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    BackHandler(enabled = !isSettingsOpen && currentDestination != AppDestination.CALC) {
+    BackHandler(enabled = !isSettingsOpen && currentDestination == AppDestination.PARTY && openedPartyId != null) {
+        openedPartyId = null
+    }
+    BackHandler(enabled = !isSettingsOpen && currentDestination != AppDestination.CALC && (currentDestination != AppDestination.PARTY || openedPartyId == null)) {
         currentDestination = AppDestination.CALC
     }
     BackHandler(enabled = isSettingsOpen) {
@@ -174,7 +178,6 @@ fun PokeChampAppRoot(
 
                                     AppDestination.HISTORY -> CalcHistoryScreen(
                                         state = historyState,
-                                        onBackToCalc = { currentDestination = AppDestination.CALC },
                                         onSendToCalc = { item ->
                                             if (calcViewModel.loadFromHistory(item.entity)) {
                                                 currentDestination = AppDestination.CALC
@@ -189,7 +192,12 @@ fun PokeChampAppRoot(
                                     AppDestination.PARTY -> PartyScreen(
                                         state = partyState,
                                         callbacks = partyViewModel,
-                                        onBackToCalc = { currentDestination = AppDestination.CALC }
+                                        openedPartyId = openedPartyId,
+                                        onOpenPartyDetail = { partyId ->
+                                            partyViewModel.onSelectParty(partyId)
+                                            openedPartyId = partyId
+                                        },
+                                        onClosePartyDetail = { openedPartyId = null }
                                     )
                                 }
                             }

@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pokechamp.calc.data.local.LocalPartyRepository
 import com.pokechamp.calc.data.local.PartyWithSlots
+import com.pokechamp.calc.data.local.entity.PartySlotEntity
 import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSnapshot
+import com.pokechamp.calc.data.master.PartyTextImporter
 import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
@@ -18,6 +20,7 @@ import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.SpPreset
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +38,7 @@ class PartyViewModel(
     val uiState: StateFlow<PartyUiState> = _uiState.asStateFlow()
 
     private val catalogFlow = MutableStateFlow<MasterDataSnapshot?>(null)
+    private var pendingImportedPartyId: Long? = null
 
     init {
         viewModelScope.launch {
@@ -68,7 +72,13 @@ class PartyViewModel(
                 val itemsById = catalog.itemById
 
                 fun SavedPokemonEntity.toUi(): SavedPokemonUiItem {
-                    val itemData = itemId?.let { itemsById[it] }
+                    val species = speciesById[speciesId]
+                    val resolvedItemId = MegaItemSync.resolveConcreteMegaStoneId(
+                        species = species,
+                        itemId = itemId,
+                        allSpecies = catalog.pokemonList
+                    )
+                    val itemData = resolvedItemId?.let { itemsById[it] }
                     val slotMoveIds = listOf(
                         move1Id?.takeIf { it.isNotBlank() },
                         move2Id?.takeIf { it.isNotBlank() },
@@ -79,7 +89,7 @@ class PartyViewModel(
                         id = id,
                         nickname = nickname,
                         speciesId = speciesId,
-                        species = speciesById[speciesId],
+                        species = species,
                         isMegaDefault = isMegaDefault,
                         nature = Nature.fromNameOrNeutral(natureName),
                         spread = StatSpread(
@@ -92,7 +102,7 @@ class PartyViewModel(
                         ),
                         abilityId = abilityId,
                         abilityNameJa = abilityId?.let { abilitiesById[it]?.nameJa },
-                        itemId = itemId,
+                        itemId = resolvedItemId,
                         itemNameJa = itemData?.nameJa,
                         itemCategory = itemData?.category,
                         moveIds = moveIds,
@@ -116,6 +126,8 @@ class PartyViewModel(
                     )
                 }
 
+                val importedId = pendingImportedPartyId
+                if (importedId != null && partyUi.any { it.id == importedId }) pendingImportedPartyId = null
                 _uiState.update { cur ->
                     val selectedId = cur.selectedPartyId
                         ?.takeIf { id -> partyUi.any { it.id == id } }
@@ -123,7 +135,7 @@ class PartyViewModel(
                     cur.copy(
                         isLoading = false,
                         parties = partyUi,
-                        selectedPartyId = selectedId,
+                        selectedPartyId = importedId ?: selectedId,
                         savedPokemon = savedUi
                     )
                 }
@@ -136,7 +148,75 @@ class PartyViewModel(
     }
 
     override fun onSelectParty(partyId: Long) {
+        pendingImportedPartyId = null
         _uiState.update { it.copy(selectedPartyId = partyId) }
+    }
+
+    override fun onOpenPartyImport() {
+        if (catalogFlow.value == null) return
+        _uiState.update { it.copy(partyImport = PartyImportState()) }
+    }
+
+    override fun onDismissPartyImport() {
+        _uiState.update { if (it.partyImport?.isSaving == true) it else it.copy(partyImport = null) }
+    }
+
+    override fun onUpdatePartyImport(transform: (PartyImportState) -> PartyImportState) {
+        _uiState.update { current ->
+            val draft = current.partyImport ?: return@update current
+            if (draft.isSaving) return@update current
+            val updated = transform(draft)
+            val preview = updated.preview.takeIf {
+                updated.text == draft.text && updated.showdownChampions == draft.showdownChampions
+            }
+            current.copy(partyImport = updated.copy(preview = preview, saveError = null))
+        }
+    }
+
+    override fun onPreviewPartyImport() {
+        val catalog = catalogFlow.value ?: return
+        onUpdatePartyImport {
+            it.copy(preview = PartyTextImporter.parse(it.text, catalog, it.showdownChampions, PartySlotEntity.MAX_SLOTS))
+        }
+    }
+
+    override fun onSavePartyImport() {
+        val catalog = catalogFlow.value ?: return
+        val draft = _uiState.value.partyImport ?: return
+        val preview = draft.preview?.takeIf { it.canSave } ?: return
+        if (draft.isSaving) return
+        _uiState.update { it.copy(partyImport = draft.copy(isSaving = true, saveError = null)) }
+        viewModelScope.launch {
+            try {
+                val members = preview.members.mapNotNull { member ->
+                    val species = member.species ?: return@mapNotNull null
+                    val resolvedItemId = MegaItemSync.resolveConcreteMegaStoneId(
+                        species = species,
+                        itemId = member.item?.id,
+                        allSpecies = catalog.pokemonList
+                    )
+                    PokemonEditorState(
+                        nickname = member.nickname,
+                        species = species,
+                        nature = member.nature,
+                        spread = member.spread,
+                        abilityId = member.ability?.id,
+                        itemId = resolvedItemId,
+                        moveIds = List(4) { member.moves.getOrNull(it)?.id }
+                    ).toEntity()
+                }
+                val name = draft.name.ifBlank { "マイパーティ ${_uiState.value.parties.size + 1}" }
+                val newId = localPartyRepository.importParty(name, draft.format.name, catalog.regulation.regulationId, members)
+                if (_uiState.value.parties.none { it.id == newId }) pendingImportedPartyId = newId
+                _uiState.update { it.copy(partyImport = null, selectedPartyId = newId) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(partyImport = draft.copy(saveError = "保存できませんでした。もう一度お試しください。"))
+                }
+            }
+        }
     }
 
     override fun onCreateParty(name: String, formatTag: String) {
@@ -165,9 +245,9 @@ class PartyViewModel(
         }
     }
 
-    override fun onDeleteParty(partyId: Long) {
+    override fun onDeleteParty(partyId: Long, deleteExclusivePokemon: Boolean) {
         viewModelScope.launch {
-            localPartyRepository.deleteParty(partyId)
+            localPartyRepository.deleteParty(partyId, deleteExclusivePokemon)
         }
     }
 
@@ -415,57 +495,78 @@ class PartyViewModel(
         }
     }
 
+    override fun onSwapEditorMoves(indexA: Int, indexB: Int) {
+        if (indexA !in 0..3 || indexB !in 0..3 || indexA == indexB) return
+        onUpdateEditor { cur ->
+            val mutable = MutableList(4) { idx -> cur.moveIds.getOrNull(idx) }
+            val tmp = mutable[indexA]
+            mutable[indexA] = mutable[indexB]
+            mutable[indexB] = tmp
+            cur.copy(moveIds = mutable)
+        }
+    }
+
+    private fun PokemonEditorState.toEntity(
+        slotMoves: List<String?> = List(4) { moveIds.getOrNull(it)?.takeIf(String::isNotBlank) }
+    ): SavedPokemonEntity = SavedPokemonEntity(
+        id = editingId ?: 0L,
+        nickname = nickname.trim(),
+        speciesId = species.id,
+        megaPokemonId = species.id.takeIf { species.isMega },
+        isMegaDefault = isMegaDefault || species.isMega,
+        natureName = nature.name,
+        abilityId = abilityId,
+        itemId = itemId,
+        spHp = spread.hp,
+        spAtk = spread.atk,
+        spDef = spread.def,
+        spSpa = spread.spa,
+        spSpd = spread.spd,
+        spSpe = spread.spe,
+        move1Id = slotMoves[0],
+        move2Id = slotMoves[1],
+        move3Id = slotMoves[2],
+        move4Id = slotMoves[3]
+    )
+
     override fun onSaveEditor(loadTarget: LoadCalcTarget) {
         val editor = _uiState.value.editor ?: return
         if (!editor.spread.isValid) return
 
         viewModelScope.launch {
-            val slotMoves = List(4) { idx -> editor.moveIds.getOrNull(idx)?.takeIf { it.isNotBlank() } }
-            val entity = SavedPokemonEntity(
-                id = editor.editingId ?: 0L,
-                nickname = editor.nickname.trim(),
-                speciesId = editor.species.id,
-                megaPokemonId = if (editor.species.isMega) editor.species.id else null,
-                isMegaDefault = editor.isMegaDefault || editor.species.isMega,
-                natureName = editor.nature.name,
-                abilityId = editor.abilityId,
+            val allSpecies = _uiState.value.allSpecies
+            val resolvedItemId = MegaItemSync.resolveConcreteMegaStoneId(
+                species = editor.species,
                 itemId = editor.itemId,
-                spHp = editor.spread.hp,
-                spAtk = editor.spread.atk,
-                spDef = editor.spread.def,
-                spSpa = editor.spread.spa,
-                spSpd = editor.spread.spd,
-                spSpe = editor.spread.spe,
-                move1Id = slotMoves[0],
-                move2Id = slotMoves[1],
-                move3Id = slotMoves[2],
-                move4Id = slotMoves[3]
+                allSpecies = allSpecies
             )
+            val normalizedEditor = editor.copy(itemId = resolvedItemId)
+            val slotMoves = List(4) { idx -> normalizedEditor.moveIds.getOrNull(idx)?.takeIf { it.isNotBlank() } }
+            val entity = normalizedEditor.toEntity(slotMoves)
             val savedId = localPartyRepository.savePokemon(entity)
-            val partyId = editor.assignToPartyId
-            val slotIndex = editor.assignToSlotIndex
+            val partyId = normalizedEditor.assignToPartyId
+            val slotIndex = normalizedEditor.assignToSlotIndex
             if (partyId != null && slotIndex != null) {
                 localPartyRepository.assignSlot(partyId, slotIndex, savedId)
             }
 
-            _uiState.update { it.copy(editor = null) }
-
             if (loadTarget != LoadCalcTarget.NONE) {
+                _uiState.update { it.copy(editor = null) }
                 val cur = _uiState.value
                 val movesById = cur.allMoves.associateBy { it.id }
                 val cleanMoveIds = slotMoves.filterNotNull()
-                val itemObj = cur.allItems.firstOrNull { it.id == editor.itemId }
+                val itemObj = cur.allItems.firstOrNull { it.id == normalizedEditor.itemId }
                 val uiItem = SavedPokemonUiItem(
                     id = savedId,
-                    nickname = editor.nickname.trim(),
-                    speciesId = editor.species.id,
-                    species = editor.species,
-                    isMegaDefault = editor.isMegaDefault || editor.species.isMega,
-                    nature = editor.nature,
-                    spread = editor.spread,
-                    abilityId = editor.abilityId,
-                    abilityNameJa = cur.allAbilities.firstOrNull { it.id == editor.abilityId }?.nameJa,
-                    itemId = editor.itemId,
+                    nickname = normalizedEditor.nickname.trim(),
+                    speciesId = normalizedEditor.species.id,
+                    species = normalizedEditor.species,
+                    isMegaDefault = normalizedEditor.isMegaDefault || normalizedEditor.species.isMega,
+                    nature = normalizedEditor.nature,
+                    spread = normalizedEditor.spread,
+                    abilityId = normalizedEditor.abilityId,
+                    abilityNameJa = cur.allAbilities.firstOrNull { it.id == normalizedEditor.abilityId }?.nameJa,
+                    itemId = normalizedEditor.itemId,
                     itemNameJa = itemObj?.nameJa,
                     itemCategory = itemObj?.category,
                     moveIds = cleanMoveIds,
@@ -473,6 +574,19 @@ class PartyViewModel(
                     moveSlotIds = slotMoves
                 )
                 onRequestLoadToCalc(uiItem, loadTarget == LoadCalcTarget.ATTACKER)
+            } else {
+                _uiState.update { cur ->
+                    val currentEditor = cur.editor ?: return@update cur
+                    val persisted = currentEditor.copy(
+                        editingId = savedId,
+                        itemId = resolvedItemId,
+                        moveIds = slotMoves,
+                        assignToPartyId = null,
+                        assignToSlotIndex = null,
+                        openSpeciesPickerOnStart = false
+                    )
+                    cur.copy(editor = persisted.copy(initialSnapshot = persisted.currentSnapshot()))
+                }
             }
         }
     }

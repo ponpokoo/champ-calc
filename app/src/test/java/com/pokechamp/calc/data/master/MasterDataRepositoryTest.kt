@@ -6,7 +6,9 @@ import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FormType
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.StatSpread
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -34,6 +36,108 @@ class MasterDataRepositoryTest {
 
         repository = MasterDataRepository(DirectoryOverrideMasterDataSource(assetsDir))
         snapshot = repository.loadBlocking()
+    }
+
+    @Test
+    fun `imports the six member Pokesol export including both Mega forms`() {
+        val preview = PartyTextImporter.parse(
+            """
+            ブリジュラス @ オボンのみ
+            特性: じきゅうりょく
+            能力補正: ずぶとい
+            197(32)-112-168(3)-145-112(27)-109(4)
+            りゅうせいぐん / １０まんボルト / ドラゴンテール / ステルスロック
+
+            アシレーヌ @ たべのこし
+            特性: げきりゅう
+            能力補正: ずぶとい
+            187(32)-84-132(26)-146-136-88(8)
+            うたかたのアリア / ムーンフォース / ほろびのうた / まもる
+
+            メガメタグロス @ メタグロスナイト
+            特性: かたいツメ(クリアボディ)
+            能力補正: ようき
+            169(14)-165-194(24)-112-130-173(28)
+            サイコファング / ボディプレス / バレットパンチ / てっぺき
+
+            メガガブリアスZ @ ガブリアスナイトZ
+            特性: ふゆう(さめはだ)
+            能力補正: おくびょう
+            185(2)-135-105-193(32)-105-223(32)
+            りゅうせいぐん / かえんほうしゃ / りゅうのはどう / どくづき
+
+            ミミッキュ @ いのちのたま
+            特性: ばけのかわ
+            能力補正: いじっぱり
+            131(1)-156(32)-101(1)-63-125-148(32)
+            じゃれつく / シャドークロー / かげうち / つるぎのまい
+
+            キラフロル @ きあいのタスキ
+            特性: どくげしょう
+            能力補正: ひかえめ
+            159(1)-67-110-200(32)-126(25)-114(8)
+            ヘドロウェーブ / パワージェム / だいちのちから / エナジーボール
+            """.trimIndent(),
+            snapshot
+        )
+        assertTrue(preview.canSave)
+        assertEquals(6, preview.memberCount)
+        val members = preview.members
+        assertEquals(listOf("archaludon", "primarina", "metagross_mega", "garchomp_mega_z", "mimikyu", "glimmora"),
+            members.map { it.species?.id })
+        assertEquals(listOf("stamina", "torrent", "tough_claws", "levitate", "disguise", "toxic_debris"),
+            members.map { it.ability?.id })
+        assertEquals(listOf("sitrus_berry", "leftovers", "metagrossite", "garchompite_z", "life_orb", "focus_sash"),
+            members.map { it.item?.id })
+        assertEquals(listOf(Nature.BOLD, Nature.BOLD, Nature.JOLLY, Nature.TIMID, Nature.ADAMANT, Nature.MODEST),
+            members.map { it.nature })
+        assertEquals(listOf(
+            StatSpread(32, 0, 3, 0, 27, 4), StatSpread(32, 0, 26, 0, 0, 8),
+            StatSpread(14, 0, 24, 0, 0, 28), StatSpread(2, 0, 0, 32, 0, 32),
+            StatSpread(1, 32, 1, 0, 0, 32), StatSpread(1, 0, 0, 32, 25, 8)
+        ), members.map { it.spread })
+        assertEquals("thunderbolt", members.first().moves[1]?.id)
+        assertTrue(members.all { it.moves.size == 4 && it.moves.all { move -> move != null } })
+        assertTrue(members[2].notes.any { "クリアボディ" in it })
+        assertTrue(members[3].notes.any { "さめはだ" in it })
+    }
+
+    @Test
+    fun `imports Showdown metadata and distinguishes Champions SP from unspecified EVs`() {
+        val text = """
+            Steel (Metagross) @ Metagrossite
+            Ability: Clear Body
+            Level: 50
+            EVs: 14 HP / 24 Def / 28 Spe
+            Jolly Nature
+            - Bullet Punch
+            - Not A Move
+
+            Primarina @ Leftovers
+            Ability: Torrent
+            EVs: 252 HP / 252 Def
+            Bold Nature
+            - Protect
+
+            Unknown Pokemon @ Mystery Item
+            - Protect
+        """.trimIndent().replace("\n", "\r\n")
+        val unspecified = PartyTextImporter.parse(text, snapshot)
+        assertEquals(2, unspecified.memberCount)
+        assertEquals("metagross_mega", unspecified.members[0].species?.id)
+        assertEquals("Steel", unspecified.members[0].nickname)
+        assertEquals("tough_claws", unspecified.members[0].ability?.id)
+        assertEquals(StatSpread.ZERO, unspecified.members[0].spread)
+        assertTrue(unspecified.members[0].notes.any { "EVs" in it })
+        assertEquals(listOf("bullet_punch", null), unspecified.members[0].moves.map { it?.id })
+        assertTrue(unspecified.members[0].notes.any { "Not A Move" in it })
+        assertTrue(unspecified.members[2].notes.any { "保存されません" in it })
+
+        val champions = PartyTextImporter.parse("=== [gen9champions] Team ===\n\n$text", snapshot)
+        assertEquals(StatSpread(14, 0, 24, 0, 0, 28), champions.members[0].spread)
+        assertEquals(StatSpread.ZERO, champions.members[1].spread)
+        assertTrue(champions.members[1].notes.any { "不正" in it })
+        assertFalse(PartyTextImporter.parse(List(7) { "Primarina" }.joinToString("\n\n"), snapshot).canSave)
     }
 
     @Test

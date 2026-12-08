@@ -59,6 +59,17 @@ interface PartyDao {
     @Query("DELETE FROM parties WHERE id = :partyId")
     suspend fun deletePartyById(partyId: Long)
 
+    @Query(
+        """
+        SELECT DISTINCT savedPokemonId FROM party_slots
+        WHERE partyId = :partyId
+        AND savedPokemonId NOT IN (
+            SELECT savedPokemonId FROM party_slots WHERE partyId != :partyId
+        )
+        """
+    )
+    suspend fun getExclusivePokemonIdsForParty(partyId: Long): List<Long>
+
     @Query("SELECT * FROM party_slots ORDER BY partyId ASC, slotIndex ASC")
     fun observeAllSlots(): Flow<List<PartySlotEntity>>
 

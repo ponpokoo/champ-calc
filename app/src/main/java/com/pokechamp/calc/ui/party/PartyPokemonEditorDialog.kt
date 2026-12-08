@@ -1,8 +1,12 @@
 package com.pokechamp.calc.ui.party
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,12 +67,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,6 +89,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -96,12 +104,15 @@ import com.pokechamp.calc.domain.model.SpPreset
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
+import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
+import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TotalSpMeter
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.numericTextFieldValue
@@ -110,6 +121,7 @@ import com.pokechamp.calc.ui.components.withAllSelected
 import com.pokechamp.calc.ui.theme.ExpressiveSegmentedShapes
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 
 /**
@@ -137,11 +149,13 @@ fun MyPokemonEditorDialog(
     var showAbilityPicker by remember { mutableStateOf(false) }
     var showItemPicker by remember { mutableStateOf(false) }
     var editingMoveSlot by remember { mutableStateOf<Int?>(null) }
+    var swapSourceMoveSlot by remember { mutableStateOf<Int?>(null) }
     var showNatureMenu by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
-    var showSlotSaveMenu by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val haptics = LocalHapticFeedback.current
     val sectionTones = LocalSectionToneScheme.current
 
     fun requestClose() {
@@ -159,8 +173,11 @@ fun MyPokemonEditorDialog(
     val abilityName = remember(allAbilities, editor.abilityId) {
         allAbilities.firstOrNull { it.id == editor.abilityId }?.nameJa ?: "特性なし"
     }
-    val selectedItemObj = remember(allItems, editor.itemId) {
-        allItems.firstOrNull { it.id == editor.itemId }
+    val resolvedItemId = remember(editor.species, editor.itemId, allSpecies) {
+        MegaItemSync.resolveConcreteMegaStoneId(editor.species, editor.itemId, allSpecies)
+    }
+    val selectedItemObj = remember(allItems, resolvedItemId) {
+        allItems.firstOrNull { it.id == resolvedItemId }
     }
     val itemName = selectedItemObj?.nameJa ?: "道具なし"
     val canSave = editor.spread.isValid
@@ -205,49 +222,108 @@ fun MyPokemonEditorDialog(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .navigationBarsPadding()
                     .imePadding()
             ) {
-                // Top App Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                // Shared 48dp Top Header Bar: Close | Title | Top-Right Save button
+                AppTopHeaderBar(
+                    contentPadding = PaddingValues(start = 4.dp, end = 12.dp),
+                    horizontalSpacing = 4.dp
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    IconButton(
+                        onClick = ::requestClose,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        IconButton(
-                            onClick = ::requestClose,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "閉じる"
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = if (editor.editingId == null) "マイポケモン登録" else "マイポケモン編集",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            if (isSlotAssignment) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = "閉じる",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AutoShrinkSingleLineText(
+                            text = if (editor.editingId == null) "マイポケモン登録" else "マイポケモン編集",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isSlotAssignment) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
                                 Text(
-                                    text = "スロット ${editor.assignToSlotIndex + 1} に自動セット",
+                                    text = "枠${editor.assignToSlotIndex + 1}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = canSave,
+                                role = Role.Button,
+                                onClickLabel = "マイポケモンを保存",
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val slotNum = editor.assignToSlotIndex?.plus(1)
+                                    callbacks.onSaveEditor(LoadCalcTarget.NONE)
+                                    val msg = if (isSlotAssignment && slotNum != null) {
+                                        "保存してスロット $slotNum にセットしました"
+                                    } else {
+                                        "保存しました"
+                                    }
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (canSave) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            },
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            shadowElevation = if (canSave) 2.dp else 0.dp,
+                            modifier = Modifier.height(38.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_save),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = if (isSlotAssignment) "保存してセット" else "保存",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
                     }
                 }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
                 // Main Scrollable Form Content
                 Column(
@@ -257,261 +333,190 @@ fun MyPokemonEditorDialog(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // 1) Pokemon Summary Banner Card (Tap to change species)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                focusManager.clearFocus()
-                                showSpeciesPicker = true
-                            },
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    // 1) Pokemon Header Card (unified with CalcScreen's 2-row compact Pokemon card)
+                    EditorPokemonHeaderCard(
+                        species = editor.species,
+                        isMegaEvolved = editor.isMegaDefault || editor.species.isMega,
+                        megaForms = megaForms,
+                        onOpenSpeciesPicker = {
+                            focusManager.clearFocus()
+                            showSpeciesPicker = true
+                        },
+                        onToggleMega = { nextTargetId ->
+                            focusManager.clearFocus()
+                            callbacks.onToggleEditorMega(nextTargetId)
+                        }
+                    )
+
+                    // 2) Nature (full-width slim row) + Ability & Item (2-column single-line chips matching CalcScreen)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        focusManager.clearFocus()
+                                        showNatureMenu = true
+                                    },
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                             ) {
-                                PokemonSpriteIcon(
-                                    species = editor.species,
-                                    isMegaEvolved = editor.isMegaDefault || editor.species.isMega,
-                                    size = 54.dp
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(
-                                        text = editor.species.nameJa,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        itemVerticalAlignment = Alignment.CenterVertically
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f)
                                     ) {
-                                        TypePillBadge(
-                                            type = editor.species.primaryType.toVisualKey(),
-                                            compact = true
-                                        )
-                                        val secondary = editor.species.secondaryType
-                                        if (secondary != null && secondary != editor.species.primaryType) {
-                                            TypePillBadge(
-                                                type = secondary.toVisualKey(),
-                                                compact = true
-                                            )
-                                        }
                                         Text(
-                                            text = "種族計 ${editor.species.baseStats.total}",
-                                            style = ExpressiveTextStyles.microNumeric,
+                                            text = "性格",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             softWrap = false
                                         )
+                                        Text(
+                                            text = editor.nature.labelJa,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (editor.nature.boosted != null && editor.nature.lowered != null) {
+                                            Text(
+                                                text = "${editor.nature.boosted.shortLabel}↑",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = sectionTones.attack.accent
+                                            )
+                                            Text(
+                                                text = "${editor.nature.lowered.shortLabel}↓",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = sectionTones.defense.accent
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "無補正",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Text(
-                                        text = "種族変更",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                                        contentDescription = "性格を選択",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
 
-                            // Mega Evolution Selector Row (Base + all Mega forms directly switchable)
-                            if (megaForms.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    val isBaseSelected = !editor.species.isMega
-                                    MegaFormOptionChip(
-                                        label = "通常",
-                                        stoneItemId = null,
-                                        selected = isBaseSelected,
-                                        onClick = { callbacks.onToggleEditorMega(null) }
+                            DropdownMenu(
+                                expanded = showNatureMenu,
+                                onDismissRequest = { showNatureMenu = false },
+                                modifier = Modifier.heightIn(max = 360.dp)
+                            ) {
+                                Nature.PRACTICAL_LIST.forEach { nat ->
+                                    val isSelected = nat == editor.nature
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = nat.labelJa,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                                    color = if (isSelected) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    }
+                                                )
+                                                if (nat.boosted != null && nat.lowered != null) {
+                                                    Text(
+                                                        text = "${nat.boosted.shortLabel}↑",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = sectionTones.attack.accent
+                                                    )
+                                                    Text(
+                                                        text = "${nat.lowered.shortLabel}↓",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = sectionTones.defense.accent
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = "無補正",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            showNatureMenu = false
+                                            callbacks.onSelectEditorNature(nat)
+                                        }
                                     )
-                                    megaForms.forEach { link ->
-                                        val isThisMega = editor.species.id == link.megaPokemonId
-                                        MegaFormOptionChip(
-                                            label = compactMegaChipLabel(link.labelJa, megaForms.size > 1),
-                                            stoneItemId = link.requiredItemId,
-                                            selected = isThisMega,
-                                            onClick = { callbacks.onToggleEditorMega(link.megaPokemonId) }
-                                        )
-                                    }
                                 }
                             }
                         }
-                    }
 
-                    // 2) Nature Dropdown + Ability + Item Selector Row
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        // Ability & Item single-line picker chips matching CalcScreen
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            // Nature dropdown (All 21 practical natures synced with stat table +/-)
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            focusManager.clearFocus()
-                                            showNatureMenu = true
-                                        },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Text(
-                                                text = "性格",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = editor.nature.labelWithStatsJa,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                                            contentDescription = "性格を選択",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
+                            EditorSingleLinePickerChip(
+                                prefix = "特性",
+                                value = abilityName,
+                                leadingIcon = null,
+                                canClear = !editor.abilityId.isNullOrBlank(),
+                                onClear = { callbacks.onSelectEditorAbility(null) },
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showAbilityPicker = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            EditorSingleLinePickerChip(
+                                prefix = "道具",
+                                value = itemName,
+                                leadingIcon = if (selectedItemObj != null) {
+                                    {
+                                        ItemSpriteIcon(
+                                            itemId = selectedItemObj.id,
+                                            category = selectedItemObj.category,
+                                            size = 18.dp
                                         )
                                     }
-                                }
-
-                                DropdownMenu(
-                                    expanded = showNatureMenu,
-                                    onDismissRequest = { showNatureMenu = false },
-                                    modifier = Modifier.heightIn(max = 360.dp)
-                                ) {
-                                    Nature.PRACTICAL_LIST.forEach { nat ->
-                                        val isSelected = nat == editor.nature
-                                        DropdownMenuItem(
-                                            text = {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = nat.labelJa,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                                        color = if (isSelected) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        }
-                                                    )
-                                                    if (nat.boosted != null && nat.lowered != null) {
-                                                        Text(
-                                                            text = "${nat.boosted.shortLabel}↑",
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = sectionTones.attack.accent
-                                                        )
-                                                        Text(
-                                                            text = "${nat.lowered.shortLabel}↓",
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = sectionTones.defense.accent
-                                                        )
-                                                    } else {
-                                                        Text(
-                                                            text = "無補正",
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                            onClick = {
-                                                showNatureMenu = false
-                                                callbacks.onSelectEditorNature(nat)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Ability & Item two-column selector cards (spacious, no clipping)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                EditorMetaFieldCard(
-                                    label = "特性",
-                                    value = abilityName,
-                                    leadingIcon = null,
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        showAbilityPicker = true
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                EditorMetaFieldCard(
-                                    label = "道具",
-                                    value = itemName,
-                                    leadingIcon = if (selectedItemObj != null) {
-                                        {
-                                            ItemSpriteIcon(
-                                                itemId = selectedItemObj.id,
-                                                category = selectedItemObj.category,
-                                                size = 18.dp
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        showItemPicker = true
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                                } else {
+                                    null
+                                },
+                                canClear = selectedItemObj != null,
+                                onClear = { callbacks.onSelectEditorItem(null) },
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    showItemPicker = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
 
@@ -572,242 +577,116 @@ fun MyPokemonEditorDialog(
                         onResetSpread = callbacks::onResetEditorSpread
                     )
 
-                    // 5) 4 Saved Move Slots
+                    // 5) 4 Saved Move Slots in compact 2x2 grid (long-press to swap slots)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "保存技",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            val swapFrom = swapSourceMoveSlot
+                            if (swapFrom != null) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "枠${swapFrom + 1}の入替先をタップ",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "キャンセル",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable { swapSourceMoveSlot = null }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "長押しで入替",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (row in 0 until 2) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    for (col in 0 until 2) {
+                                        val slot = row * 2 + col
+                                        val moveId = editor.moveIds.getOrNull(slot)
+                                        val move = allMoves.firstOrNull { it.id == moveId }
+                                        EditorMoveSlotCard(
+                                            slotIndex = slot,
+                                            move = move,
+                                            isSwapSource = swapSourceMoveSlot == slot,
+                                            isSwapActive = swapSourceMoveSlot != null,
+                                            onClick = {
+                                                focusManager.clearFocus()
+                                                val swapFrom = swapSourceMoveSlot
+                                                if (swapFrom != null) {
+                                                    if (swapFrom != slot) {
+                                                        callbacks.onSwapEditorMoves(swapFrom, slot)
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    }
+                                                    swapSourceMoveSlot = null
+                                                } else {
+                                                    editingMoveSlot = slot
+                                                }
+                                            },
+                                            onLongClick = {
+                                                focusManager.clearFocus()
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                swapSourceMoveSlot = if (swapSourceMoveSlot == slot) null else slot
+                                            },
+                                            onClear = {
+                                                swapSourceMoveSlot = null
+                                                callbacks.onSelectEditorMove(slot, null)
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 6) Optional Memo (multi-line supported, section header aligned with above)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "保存技（最大4つ・計算画面の技ドックに反映）",
+                            text = "メモ（任意）",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                            for (slot in 0 until 4) {
-                                val moveId = editor.moveIds.getOrNull(slot)
-                                val move = allMoves.firstOrNull { it.id == moveId }
-                                SegmentedListItem(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        editingMoveSlot = slot
-                                    },
-                                    shapes = ListItemDefaults.segmentedShapes(index = slot, count = 4),
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                    ),
-                                    leadingContent = {
-                                        if (move != null) {
-                                            TypePillBadge(type = move.type.toVisualKey(), compact = true)
-                                        } else {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                modifier = Modifier.size(28.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = "${slot + 1}",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    },
-                                    supportingContent = if (move != null) {
-                                        {
-                                            Text(
-                                                text = "${move.category.labelJa} / 威力 ${if (move.basePower > 0) move.basePower else "—"}",
-                                                style = ExpressiveTextStyles.microNumeric,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    trailingContent = {
-                                        if (move != null) {
-                                            IconButton(
-                                                onClick = { callbacks.onSelectEditorMove(slot, null) },
-                                                modifier = Modifier.size(48.dp)
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_close),
-                                                    contentDescription = "技 ${slot + 1} を解除",
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                    },
-                                    content = {
-                                        Text(
-                                            text = move?.nameJa ?: "技 ${slot + 1} を選択...",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (move != null) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (move != null) {
-                                                MaterialTheme.colorScheme.onSurface
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                )
-                            }
-                        }
+                        OutlinedTextField(
+                            value = editor.nickname,
+                            onValueChange = { next ->
+                                callbacks.onUpdateEditor { it.copy(nickname = next) }
+                            },
+                            placeholder = { Text("例: 耐久調整 / ${editor.species.nameJa}（複数行可）") },
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 4,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
-                    // 6) Optional Nickname / Memo
-                    OutlinedTextField(
-                        value = editor.nickname,
-                        onValueChange = { next ->
-                            callbacks.onUpdateEditor { it.copy(nickname = next) }
-                        },
-                        label = { Text("メモ名（任意）") },
-                        placeholder = { Text("例: 耐久調整 / ${editor.species.nameJa}") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-                }
-
-                // Bottom Sticky Action Bar (Thumb-reachable, >= 48dp touch height)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (isSlotAssignment) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box {
-                                OutlinedButton(
-                                    onClick = { showSlotSaveMenu = true },
-                                    enabled = canSave,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp)
-                                ) {
-                                    Text("計算へ", style = MaterialTheme.typography.labelLarge)
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                                        contentDescription = "保存して計算へ送る",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showSlotSaveMenu,
-                                    onDismissRequest = { showSlotSaveMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("保存して攻撃側へロード") },
-                                        onClick = {
-                                            showSlotSaveMenu = false
-                                            callbacks.onSaveEditor(LoadCalcTarget.ATTACKER)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("保存して防御側へロード") },
-                                        onClick = {
-                                            showSlotSaveMenu = false
-                                            callbacks.onSaveEditor(LoadCalcTarget.DEFENDER)
-                                        }
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    callbacks.onSaveEditor(LoadCalcTarget.NONE)
-                                },
-                                enabled = canSave,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Text(
-                                    text = "保存してスロット ${editor.assignToSlotIndex + 1} にセット",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    callbacks.onSaveEditor(LoadCalcTarget.NONE)
-                                },
-                                enabled = canSave,
-                                modifier = Modifier
-                                    .weight(1.1f)
-                                    .heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp)
-                            ) {
-                                AutoShrinkSingleLineText(
-                                    text = "保存",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                            FilledTonalButton(
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    callbacks.onSaveEditor(LoadCalcTarget.ATTACKER)
-                                },
-                                enabled = canSave,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = sectionTones.attack.headerContainer,
-                                    contentColor = sectionTones.attack.headerOnContainer
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
-                            ) {
-                                AutoShrinkSingleLineText(
-                                    text = "保存→攻撃",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            FilledTonalButton(
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    callbacks.onSaveEditor(LoadCalcTarget.DEFENDER)
-                                },
-                                enabled = canSave,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = sectionTones.defense.headerContainer,
-                                    contentColor = sectionTones.defense.headerOnContainer
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp)
-                            ) {
-                                AutoShrinkSingleLineText(
-                                    text = "保存→防御",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
@@ -819,17 +698,16 @@ fun MyPokemonEditorDialog(
             title = { Text("編集内容を破棄しますか？") },
             text = { Text("保存していないステータスや技の変更は失われます。") },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         showDiscardConfirm = false
                         callbacks.onDismissEditor()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("破棄する")
+                    Text("破棄する", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -893,102 +771,358 @@ fun MyPokemonEditorDialog(
 }
 
 @Composable
-private fun MegaFormOptionChip(
-    label: String,
-    stoneItemId: String?,
-    selected: Boolean,
-    onClick: () -> Unit
+private fun EditorPokemonHeaderCard(
+    species: PokemonSpecies,
+    isMegaEvolved: Boolean,
+    megaForms: List<MegaFormLink>,
+    onOpenSpeciesPicker: () -> Unit,
+    onToggleMega: (String?) -> Unit
 ) {
-    val shape = if (selected) RoundedCornerShape(10.dp) else CircleShape
-    val bg = if (selected) {
-        MaterialTheme.colorScheme.tertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val fg = if (selected) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val bs = species.baseStats
+    val hasMega = megaForms.isNotEmpty() || species.isMega
+
+    // Unified single card: Left 56dp Sprite | Center Name + Mega + Base Stats | Right Stacked Type Pills (inside card)
     Surface(
         modifier = Modifier
-            .heightIn(min = 40.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = bg,
-        contentColor = fg,
-        border = if (selected) {
-            BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f))
-        } else {
-            null
-        }
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onOpenSpeciesPicker),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (stoneItemId != null) {
-                ItemSpriteIcon(
-                    itemId = stoneItemId,
-                    category = ItemCategory.MEGA_STONE,
-                    size = 16.dp,
-                    tintFallback = fg
+            PokemonSpriteIcon(
+                species = species,
+                isMegaEvolved = isMegaEvolved,
+                size = 56.dp
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                val nameStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp
+                )
+                val formSubStyle = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    AdaptivePokemonNameText(
+                        nameJa = species.nameJa,
+                        isMega = species.isMega,
+                        primaryStyle = nameStyle,
+                        secondaryStyle = formSubStyle,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (hasMega) {
+                        val isCurrentlyMega = species.isMega
+                        val currentIdx = if (isCurrentlyMega) {
+                            megaForms.indexOfFirst { it.megaPokemonId == species.id }
+                        } else {
+                            -1
+                        }
+                        val nextForm = when {
+                            !isCurrentlyMega -> megaForms.firstOrNull()
+                            currentIdx >= 0 && currentIdx + 1 < megaForms.size -> megaForms[currentIdx + 1]
+                            else -> null
+                        }
+                        val nextTargetId = nextForm?.megaPokemonId
+                        val currentForm = megaForms.getOrNull(currentIdx)
+                        val megaStateDesc = if (isCurrentlyMega) {
+                            "メガシンカ中（${currentForm?.labelJa ?: species.nameJa}）"
+                        } else {
+                            "通常"
+                        }
+                        val megaClickLabel = when {
+                            nextForm != null -> "${nextForm.labelJa}に切り替え"
+                            isCurrentlyMega -> "通常の姿に戻す"
+                            else -> "メガシンカに切り替え"
+                        }
+                        val chipShape = if (isCurrentlyMega) RoundedCornerShape(12.dp) else CircleShape
+                        Surface(
+                            shape = chipShape,
+                            color = if (isCurrentlyMega) {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            },
+                            contentColor = if (isCurrentlyMega) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.tertiary
+                            },
+                            border = BorderStroke(
+                                width = 1.3.dp,
+                                color = MaterialTheme.colorScheme.tertiary.copy(
+                                    alpha = if (isCurrentlyMega) 0.85f else 0.7f
+                                )
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 38.dp)
+                                .widthIn(min = 54.dp)
+                                .clip(chipShape)
+                                .semantics { stateDescription = megaStateDesc }
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = megaClickLabel,
+                                    onClick = { onToggleMega(nextTargetId) }
+                                )
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "メガ",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 13.sp,
+                                        lineHeight = 16.sp
+                                    ),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "▸",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Text(
+                    text = "${bs.hp}-${bs.atk}-${bs.def}-${bs.spa}-${bs.spd}-${bs.spe}",
+                    style = ExpressiveTextStyles.microNumeric.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                color = fg
-            )
+
+            // Inside Right: Stacked Type Pills
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.End
+            ) {
+                TypePillBadge(type = species.primaryType.toVisualKey(), compact = true)
+                val secondary = species.secondaryType
+                if (secondary != null && secondary != species.primaryType) {
+                    TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EditorMoveSlotCard(
+    slotIndex: Int,
+    move: MoveData?,
+    isSwapSource: Boolean,
+    isSwapActive: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val typeColors = LocalTypeColorScheme.current
+    val borderColor = when {
+        isSwapSource -> MaterialTheme.colorScheme.primary
+        isSwapActive -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+        move != null -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    }
+    Surface(
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        shape = RoundedCornerShape(12.dp),
+        color = when {
+            isSwapSource -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            move != null -> MaterialTheme.colorScheme.surfaceContainerLow
+            else -> MaterialTheme.colorScheme.surfaceContainerLowest
+        },
+        border = BorderStroke(
+            width = if (isSwapSource) 1.8.dp else 0.8.dp,
+            color = borderColor
+        )
+    ) {
+        if (move == null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${slotIndex + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    text = "技 ${slotIndex + 1} を選択",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            val dotColor = typeColors[move.type.toVisualKey()].accent
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(dotColor)
+                        )
+                        Text(
+                            text = move.nameJa,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "${move.category.labelJa} / ${if (move.basePower > 0) "威力${move.basePower}" else "変化"}",
+                        style = ExpressiveTextStyles.microNumeric,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = "技 ${slotIndex + 1} を解除",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun EditorMetaFieldCard(
-    label: String,
+private fun EditorSingleLinePickerChip(
+    prefix: String,
     value: String,
     leadingIcon: (@Composable () -> Unit)?,
+    canClear: Boolean,
+    onClear: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = 42.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            modifier = Modifier.padding(
+                start = 8.dp,
+                end = if (canClear) 3.dp else 8.dp,
+                top = 7.dp,
+                bottom = 7.dp
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                if (leadingIcon != null) {
-                    leadingIcon()
-                }
+            if (leadingIcon != null) {
+                leadingIcon()
+            } else {
                 Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = prefix,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    softWrap = false
                 )
+            }
+            AutoShrinkSingleLineText(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                minFontSize = 10.sp,
+                modifier = Modifier.weight(1f)
+            )
+            if (canClear) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onClear()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = "${prefix}をなしにする",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
     }
@@ -1081,7 +1215,7 @@ private fun PartySixStatInputCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-            // Footer: Total SP Meter (0..66) + Reset button
+            // Footer: Total SP Meter (0..66) + Slim Reset pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1091,14 +1225,18 @@ private fun PartySixStatInputCard(
                     totalSp = spread.total,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedButton(
-                    onClick = onResetSpread,
+                SlimPillButton(
+                    label = "リセット",
                     enabled = spread.total > 0,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text("リセット", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
+                    visualHeight = 32.dp,
+                    touchHeight = 48.dp,
+                    horizontalPadding = 11.dp,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    onClickLabel = "SP振りをリセット",
+                    onClick = onResetSpread
+                )
             }
         }
     }

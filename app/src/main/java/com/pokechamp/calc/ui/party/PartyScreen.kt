@@ -1,11 +1,14 @@
 package com.pokechamp.calc.ui.party
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,8 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -29,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,14 +64,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.data.master.KanaSearchNormalizer
+import com.pokechamp.calc.domain.model.ItemCategory
+import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
@@ -72,13 +86,16 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 
 @Composable
 fun PartyScreen(
     state: PartyUiState,
     callbacks: PartyScreenCallbacks,
-    onBackToCalc: () -> Unit,
+    openedPartyId: Long? = null,
+    onOpenPartyDetail: (Long) -> Unit = { callbacks.onSelectParty(it) },
+    onClosePartyDetail: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showCreatePartyDialog by remember { mutableStateOf(false) }
@@ -89,147 +106,171 @@ fun PartyScreen(
     var swapSourceSlotIndex by remember { mutableStateOf<Int?>(null) }
     var boxSearchQuery by remember { mutableStateOf("") }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Header: ← 計算 + Title + Section Primary CTA (single non-duplicated CTA)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onBackToCalc)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AutoShrinkSingleLineText(
-                            text = "← 計算",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold
-                        )
+    val openedParty = remember(state.parties, openedPartyId) {
+        openedPartyId?.let { id -> state.parties.firstOrNull { it.id == id } }
+    }
+    LaunchedEffect(openedPartyId, state.isLoading, openedParty) {
+        if (openedPartyId != null && !state.isLoading && openedParty == null) {
+            swapSourceSlotIndex = null
+            onClosePartyDetail()
+        }
+    }
+
+    if (openedParty != null) {
+        PartyDetailScreenContent(
+            party = openedParty,
+            swapSourceSlotIndex = swapSourceSlotIndex,
+            onBack = {
+                swapSourceSlotIndex = null
+                onClosePartyDetail()
+            },
+            onEditPartyMeta = { editingPartyMeta = openedParty },
+            onDeleteParty = { pendingDeleteParty = openedParty },
+            onCancelSwap = { swapSourceSlotIndex = null },
+            onSwapSlots = callbacks::onSwapPartySlots,
+            onClearSlot = { slotIndex -> callbacks.onAssignPokemonToSlot(slotIndex, null) },
+            onSlotCardTap = { slot ->
+                val swapFrom = swapSourceSlotIndex
+                if (swapFrom != null) {
+                    if (swapFrom != slot.slotIndex) {
+                        callbacks.onSwapPartySlots(swapFrom, slot.slotIndex)
                     }
+                    swapSourceSlotIndex = null
+                } else if (slot.pokemon == null) {
+                    callbacks.onOpenSlotPicker(slot.slotIndex)
+                } else {
+                    actionSlotIndex = slot.slotIndex
                 }
+            },
+            onEditPokemon = callbacks::onOpenEditPokemon,
+            onLoadToCalc = callbacks::onLoadToCalc,
+            modifier = modifier
+        )
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            // Shared 48dp Top Header: Title + Import / New Party (or Register Pokemon)
+            AppTopHeaderBar {
                 AutoShrinkSingleLineText(
                     text = "パーティ管理",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-            }
 
-            FilledTonalButton(
-                onClick = {
-                    swapSourceSlotIndex = null
-                    if (state.activeSection == PartySectionTab.PARTIES) {
-                        showCreatePartyDialog = true
-                    } else {
-                        callbacks.onOpenNewPokemonEditor()
+                if (state.activeSection == PartySectionTab.PARTIES) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SlimPillButton(
+                            label = "インポート",
+                            iconRes = R.drawable.ic_description,
+                            iconSize = 14.dp,
+                            horizontalPadding = 9.dp,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            onClickLabel = "テキストからパーティをインポート",
+                            onClick = {
+                                swapSourceSlotIndex = null
+                                callbacks.onOpenPartyImport()
+                            }
+                        )
+                        SlimPillButton(
+                            label = "新規",
+                            iconRes = R.drawable.ic_add,
+                            iconSize = 15.dp,
+                            horizontalPadding = 9.dp,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClickLabel = "新規パーティを作成",
+                            onClick = {
+                                swapSourceSlotIndex = null
+                                showCreatePartyDialog = true
+                            }
+                        )
                     }
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.size(4.dp))
-                AutoShrinkSingleLineText(
-                    text = if (state.activeSection == PartySectionTab.PARTIES) "新規パーティ" else "個体登録",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-
-        ExpressiveConnectedButtonGroup(
-            items = PartySectionTab.entries,
-            selectedItem = state.activeSection,
-            onSelect = { tab ->
-                swapSourceSlotIndex = null
-                callbacks.onSelectSection(tab)
-            },
-            labelProvider = { tab ->
-                when (tab) {
-                    PartySectionTab.PARTIES -> "${tab.labelJa} (${state.parties.size})"
-                    PartySectionTab.BOX -> "${tab.labelJa} (${state.savedPokemon.size})"
+                } else {
+                    SlimPillButton(
+                        label = "個体登録",
+                        iconRes = R.drawable.ic_add,
+                        iconSize = 15.dp,
+                        horizontalPadding = 10.dp,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClickLabel = "新しいマイポケモンを登録",
+                        onClick = {
+                            swapSourceSlotIndex = null
+                            callbacks.onOpenNewPokemonEditor()
+                        }
+                    )
                 }
-            },
-            minHeight = 48.dp
-        )
+            }
 
-        if (state.isLoading) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            when (state.activeSection) {
-                PartySectionTab.PARTIES -> {
-                    PartyGridSection(
-                        parties = state.parties,
-                        selectedParty = state.selectedParty,
-                        swapSourceSlotIndex = swapSourceSlotIndex,
-                        onSelectParty = { partyId ->
-                            swapSourceSlotIndex = null
-                            callbacks.onSelectParty(partyId)
-                        },
-                        onCreatePartyClick = { showCreatePartyDialog = true },
-                        onEditPartyMeta = { editingPartyMeta = it },
-                        onDeleteParty = { pendingDeleteParty = it },
-                        onCancelSwap = { swapSourceSlotIndex = null },
-                        onSlotCardTap = { slot ->
-                            val swapFrom = swapSourceSlotIndex
-                            if (swapFrom != null) {
-                                if (swapFrom != slot.slotIndex) {
-                                    callbacks.onSwapPartySlots(swapFrom, slot.slotIndex)
-                                }
-                                swapSourceSlotIndex = null
-                            } else if (slot.pokemon == null) {
-                                callbacks.onOpenSlotPicker(slot.slotIndex)
-                            } else {
-                                actionSlotIndex = slot.slotIndex
-                            }
-                        },
-                        onLoadToCalc = callbacks::onLoadToCalc,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                ExpressiveConnectedButtonGroup(
+                    items = PartySectionTab.entries,
+                    selectedItem = state.activeSection,
+                    onSelect = { tab ->
+                        swapSourceSlotIndex = null
+                        callbacks.onSelectSection(tab)
+                    },
+                    labelProvider = { tab ->
+                        when (tab) {
+                            PartySectionTab.PARTIES -> "${tab.labelJa} (${state.parties.size})"
+                            PartySectionTab.BOX -> "${tab.labelJa} (${state.savedPokemon.size})"
+                        }
+                    },
+                    minHeight = 42.dp
+                )
 
-                PartySectionTab.BOX -> {
-                    SavedPokemonBoxSection(
-                        items = state.savedPokemon,
-                        searchQuery = boxSearchQuery,
-                        onSearchQueryChange = { boxSearchQuery = it },
-                        onNewPokemon = { callbacks.onOpenNewPokemonEditor() },
-                        onEdit = callbacks::onOpenEditPokemon,
-                        onDuplicate = { callbacks.onDuplicateSavedPokemon(it.id) },
-                        onDelete = { pendingDeletePokemon = it },
-                        onLoadToCalc = callbacks::onLoadToCalc,
-                        modifier = Modifier.weight(1f)
-                    )
+                if (state.isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    when (state.activeSection) {
+                        PartySectionTab.PARTIES -> {
+                            PartyDeckListSection(
+                                parties = state.parties,
+                                onOpenPartyDetail = { partyId ->
+                                    swapSourceSlotIndex = null
+                                    onOpenPartyDetail(partyId)
+                                },
+                                onCreatePartyClick = { showCreatePartyDialog = true },
+                                onImportClick = callbacks::onOpenPartyImport,
+                                onEditPartyMeta = { editingPartyMeta = it },
+                                onDeleteParty = { pendingDeleteParty = it },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        PartySectionTab.BOX -> {
+                            SavedPokemonBoxSection(
+                                items = state.savedPokemon,
+                                searchQuery = boxSearchQuery,
+                                onSearchQueryChange = { boxSearchQuery = it },
+                                onNewPokemon = { callbacks.onOpenNewPokemonEditor() },
+                                onEdit = callbacks::onOpenEditPokemon,
+                                onDuplicate = { callbacks.onDuplicateSavedPokemon(it.id) },
+                                onDelete = { pendingDeletePokemon = it },
+                                onLoadToCalc = callbacks::onLoadToCalc,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -248,17 +289,16 @@ fun PartyScreen(
                 Text("「${displayName}」を削除します。パーティに登録されている場合はスロットからも外れます。")
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         pendingDeletePokemon = null
                         callbacks.onDeleteSavedPokemon(deleteTarget.id)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("削除")
+                    Text("削除", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -272,25 +312,82 @@ fun PartyScreen(
     // Delete Party Confirmation Dialog
     val deletePartyTarget = pendingDeleteParty
     if (deletePartyTarget != null) {
+        val otherPartyPokemonIds = remember(state.parties, deletePartyTarget.id) {
+            state.parties
+                .filter { it.id != deletePartyTarget.id }
+                .flatMap { party -> party.slots.mapNotNull { it.pokemon?.id } }
+                .toSet()
+        }
+        val exclusivePokemonCount = remember(deletePartyTarget.slots, otherPartyPokemonIds) {
+            deletePartyTarget.slots
+                .mapNotNull { it.pokemon?.id }
+                .distinct()
+                .count { it !in otherPartyPokemonIds }
+        }
+        var deleteExclusivePokemon by remember(deletePartyTarget.id) { mutableStateOf(false) }
+
         AlertDialog(
             onDismissRequest = { pendingDeleteParty = null },
             title = { Text("パーティを削除しますか？") },
             text = {
-                Text("「${deletePartyTarget.name}」を削除します。登録済みのマイポケモン自体はマイポケモンBOXに残ります。")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (deleteExclusivePokemon && exclusivePokemonCount > 0) {
+                            "「${deletePartyTarget.name}」と、このパーティ専用のマイポケモン${exclusivePokemonCount}体を削除します。"
+                        } else {
+                            "「${deletePartyTarget.name}」を削除します。登録済みのマイポケモン自体はマイポケモンBOXに残ります。"
+                        }
+                    )
+                    if (exclusivePokemonCount > 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .toggleable(
+                                    value = deleteExclusivePokemon,
+                                    role = Role.Checkbox,
+                                    onValueChange = { deleteExclusivePokemon = it }
+                                )
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Checkbox(
+                                checked = deleteExclusivePokemon,
+                                onCheckedChange = null
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "このパーティ専用のマイポケモンも削除（${exclusivePokemonCount}体）",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "他のパーティで使われている個体は残ります。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         pendingDeleteParty = null
                         swapSourceSlotIndex = null
-                        callbacks.onDeleteParty(deletePartyTarget.id)
+                        if (openedPartyId == deletePartyTarget.id) {
+                            onClosePartyDetail()
+                        }
+                        callbacks.onDeleteParty(deletePartyTarget.id, deleteExclusivePokemon)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("削除")
+                    Text("削除", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -313,9 +410,15 @@ fun PartyScreen(
                 showCreatePartyDialog = false
                 callbacks.onCreateParty(name, format)
             },
-            onDismiss = { showCreatePartyDialog = false }
+            onDismiss = { showCreatePartyDialog = false },
+            onImport = {
+                showCreatePartyDialog = false
+                callbacks.onOpenPartyImport()
+            }
         )
     }
+
+    state.partyImport?.let { PartyImportDialog(it, callbacks) }
 
     // Edit Party Meta Dialog
     val editParty = editingPartyMeta
@@ -452,12 +555,12 @@ private fun PartyGridSection(
                     parties.forEach { party ->
                         val selected = party.id == selectedParty?.id
                         ExpressiveMorphToggleChip(
-                            label = "${party.name} (${party.formatTag} ${party.filledCount}/6)",
+                            label = "${party.name} ${party.filledCount}/6",
                             selected = selected,
                             onToggle = { onSelectParty(party.id) },
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.heightIn(min = 44.dp)
+                            modifier = Modifier.heightIn(min = 40.dp)
                         )
                     }
                 }
@@ -501,7 +604,7 @@ private fun PartyGridSection(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_delete),
+                                        painter = painterResource(R.drawable.ic_delete_outline),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(18.dp)
@@ -699,20 +802,23 @@ private fun PartySlotCard(
 
             else -> {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(10.dp),
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             PokemonSpriteIcon(
                                 species = species,
                                 isMegaEvolved = poke.isMegaDefault || species.isMega,
-                                size = 40.dp
+                                size = 38.dp
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -738,7 +844,7 @@ private fun PartySlotCard(
                             }
                         }
 
-                        // Item + Nature + Ability
+                        // Item + Nature
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -751,23 +857,22 @@ private fun PartySlotCard(
                                 )
                             }
                             Text(
-                                text = "${poke.itemNameJa ?: "道具なし"} / ${poke.nature.labelJa}",
+                                text = "${poke.itemNameJa ?: "道具なし"}・${poke.nature.labelJa}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
+                        // Ability + Compact SP spread
                         Text(
-                            text = "特性: ${poke.abilityNameJa ?: "特性なし"}",
+                            text = poke.abilityNameJa ?: "特性なし",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-
-                        // Compact SP spread tag
                         Text(
                             text = formatCompactSp(poke),
                             style = ExpressiveTextStyles.microNumeric,
@@ -776,67 +881,81 @@ private fun PartySlotCard(
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        // Saved 4-move preview
+                        // Full 4-move 2x2 mini grid with type dots
                         if (poke.moves.isNotEmpty()) {
-                            Text(
-                                text = poke.moves.joinToString("・") { it.nameJa },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            PartyMoveMiniGrid(moves = poke.moves)
                         }
                     }
 
-                    Spacer(Modifier.height(6.dp))
-
-                    // 2 spacious Attack / Defense load buttons using LocalSectionToneScheme
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Surface(
+                    // Bottom slim Attack / Defense row (transparent vertical padding absorbs card bottom spacing)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(enabled = !isSwapModeActive) { onLoadToCalc(poke, true) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = sectionTones.attack.headerContainer,
-                            contentColor = sectionTones.attack.headerOnContainer
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(CircleShape)
+                                    .clickable(enabled = !isSwapModeActive) { onLoadToCalc(poke, true) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                AutoShrinkSingleLineText(
-                                    text = "攻撃へ",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = sectionTones.attack.headerOnContainer
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = sectionTones.attack.headerContainer,
+                                    contentColor = sectionTones.attack.headerOnContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(30.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AutoShrinkSingleLineText(
+                                            text = "攻撃へ",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = sectionTones.attack.headerOnContainer
+                                        )
+                                    }
+                                }
                             }
-                        }
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(enabled = !isSwapModeActive) { onLoadToCalc(poke, false) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = sectionTones.defense.headerContainer,
-                            contentColor = sectionTones.defense.headerOnContainer
-                        ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(CircleShape)
+                                    .clickable(enabled = !isSwapModeActive) { onLoadToCalc(poke, false) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                AutoShrinkSingleLineText(
-                                    text = "防御へ",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = sectionTones.defense.headerOnContainer
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = sectionTones.defense.headerContainer,
+                                    contentColor = sectionTones.defense.headerOnContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(30.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AutoShrinkSingleLineText(
+                                            text = "防御へ",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = sectionTones.defense.headerOnContainer
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -846,6 +965,73 @@ private fun PartySlotCard(
     }
 }
 
+@Composable
+internal fun PartyMoveMiniGrid(
+    moves: List<MoveData>,
+    modifier: Modifier = Modifier
+) {
+    val visibleMoves = moves.take(4)
+    val rows = visibleMoves.chunked(2)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        rows.forEach { rowMoves ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                rowMoves.forEach { move ->
+                    PartyMoveChip(
+                        move = move,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (rowMoves.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PartyMoveChip(
+    move: MoveData,
+    modifier: Modifier = Modifier
+) {
+    val typeColors = LocalTypeColorScheme.current
+    val dotColor = typeColors[move.type.toVisualKey()].accent
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = move.nameJa,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SavedPokemonBoxSection(
     items: List<SavedPokemonUiItem>,
@@ -922,7 +1108,6 @@ private fun SavedPokemonBoxSection(
             ) {
                 itemsIndexed(filtered, key = { _, it -> it.id }) { _, item ->
                     val sp = item.species
-                    var menuExpanded by remember(item.id) { mutableStateOf(false) }
 
                     Surface(
                         modifier = Modifier
@@ -933,199 +1118,160 @@ private fun SavedPokemonBoxSection(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Top Row: Sprite + Name + Types + Overflow Actions (Edit / Duplicate / Delete)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                if (sp != null) {
-                                    PokemonSpriteIcon(
-                                        species = sp,
-                                        isMegaEvolved = item.isMegaDefault || sp.isMega,
-                                        size = 46.dp
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                // Top Row: Sprite + Name + Types + Item/Nature/Ability
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                    if (sp != null) {
+                                        PokemonSpriteWithItemBadge(
+                                            poke = item,
+                                            spriteSize = 46.dp,
+                                            badgeSize = 19.dp
                                         )
-                                        if (sp != null) {
-                                            TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
-                                            val sec = sp.secondaryType
-                                            if (sec != null && sec != sp.primaryType) {
-                                                TypePillBadge(type = sec.toVisualKey(), compact = true)
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (sp != null) {
+                                                TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                                                val sec = sp.secondaryType
+                                                if (sec != null && sec != sp.primaryType) {
+                                                    TypePillBadge(type = sec.toVisualKey(), compact = true)
+                                                }
                                             }
                                         }
-                                    }
 
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        if (!item.itemId.isNullOrBlank()) {
-                                            ItemSpriteIcon(
-                                                itemId = item.itemId,
-                                                category = item.itemCategory,
-                                                size = 14.dp
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if (!item.itemId.isNullOrBlank()) {
+                                                ItemSpriteIcon(
+                                                    itemId = item.itemId,
+                                                    category = item.itemCategory,
+                                                    size = 14.dp
+                                                )
+                                            }
+                                            Text(
+                                                text = "${item.itemNameJa ?: "道具なし"}・${item.nature.labelJa}・${item.abilityNameJa ?: "特性なし"}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        Text(
-                                            text = "${item.nature.labelJa}・${item.itemNameJa ?: "道具なし"}・${item.abilityNameJa ?: "特性なし"}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
 
-                                Box {
-                                    IconButton(
-                                        onClick = { menuExpanded = true },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_tune),
-                                            contentDescription = "${item.nickname.ifBlank { sp?.nameJa ?: item.speciesId }}の操作メニュー",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = menuExpanded,
-                                        onDismissRequest = { menuExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("編集") },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_edit),
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onEdit(item)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("複製") },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_content_copy),
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onDuplicate(item)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text("削除", color = MaterialTheme.colorScheme.error)
-                                            },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_delete),
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onDelete(item)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            // SP & Moves Summary
-                            Text(
-                                text = "H${item.spread.hp} A${item.spread.atk} B${item.spread.def} C${item.spread.spa} D${item.spread.spd} S${item.spread.spe}  (${item.spread.total}/66)",
-                                style = ExpressiveTextStyles.microNumeric,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            if (item.moves.isNotEmpty()) {
+                                // Unified Compact SP Summary
                                 Text(
-                                    text = item.moves.joinToString("・") { it.nameJa },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = "${formatCompactSp(item)}  (${item.spread.total}/66)",
+                                    style = ExpressiveTextStyles.statNumeric.copy(
+                                        fontSize = 13.sp,
+                                        lineHeight = 16.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
                                 )
+
+                                // 4 Moves with type dots
+                                if (item.moves.isNotEmpty()) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        item.moves.take(4).forEach { move ->
+                                            PartyMoveChip(move = move)
+                                        }
+                                    }
+                                }
                             }
 
-                            // Bottom Action Bar: Attack / Defense / Edit (>= 48dp touch height, never cramped)
+                            // Bottom Action Row unified with CalcHistoryCard: slim 32dp Attack/Defense pills + Edit/Duplicate/Delete icons
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            )
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FilledTonalButton(
-                                    onClick = { onLoadToCalc(item, true) },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    SlimPillButton(
+                                        label = "攻撃へ",
+                                        visualHeight = 32.dp,
+                                        touchHeight = 48.dp,
+                                        horizontalPadding = 12.dp,
                                         containerColor = sectionTones.attack.headerContainer,
-                                        contentColor = sectionTones.attack.headerOnContainer
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    AutoShrinkSingleLineText(
-                                        text = "攻撃へ",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold
+                                        contentColor = sectionTones.attack.headerOnContainer,
+                                        onClickLabel = "攻撃側として計算画面へ送る",
+                                        onClick = { onLoadToCalc(item, true) }
                                     )
-                                }
-                                FilledTonalButton(
-                                    onClick = { onLoadToCalc(item, false) },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                    SlimPillButton(
+                                        label = "防御へ",
+                                        visualHeight = 32.dp,
+                                        touchHeight = 48.dp,
+                                        horizontalPadding = 12.dp,
                                         containerColor = sectionTones.defense.headerContainer,
-                                        contentColor = sectionTones.defense.headerOnContainer
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    AutoShrinkSingleLineText(
-                                        text = "防御へ",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold
+                                        contentColor = sectionTones.defense.headerOnContainer,
+                                        onClickLabel = "防御側として計算画面へ送る",
+                                        onClick = { onLoadToCalc(item, false) }
                                     )
                                 }
-                                OutlinedButton(
-                                    onClick = { onEdit(item) },
-                                    modifier = Modifier
-                                        .weight(0.85f)
-                                        .heightIn(min = 48.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    AutoShrinkSingleLineText(
-                                        text = "編集",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(48.dp)) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_edit),
+                                            contentDescription = "編集",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { onDuplicate(item) }, modifier = Modifier.size(48.dp)) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_content_copy),
+                                            contentDescription = "複製",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { onDelete(item) }, modifier = Modifier.size(48.dp)) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_delete_outline),
+                                            contentDescription = "削除",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1144,7 +1290,8 @@ private fun PartyMetaDialog(
     initialFormatTag: String,
     placeholderName: String,
     onConfirm: (name: String, formatTag: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onImport: (() -> Unit)? = null
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
     var format by remember(initialFormatTag) { mutableStateOf(initialFormatTag) }
@@ -1169,6 +1316,14 @@ private fun PartyMetaDialog(
                     labelProvider = { it },
                     minHeight = 44.dp
                 )
+                if (onImport != null) {
+                    TextButton(
+                        onClick = onImport,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("テキストから取り込む")
+                    }
+                }
             }
         },
         confirmButton = {
@@ -1203,7 +1358,6 @@ private fun PartySlotActionSheet(
     onDismiss: () -> Unit
 ) {
     val sp = pokemon.species
-    val sectionTones = LocalSectionToneScheme.current
     val displayName = pokemon.nickname.ifBlank { sp?.nameJa ?: pokemon.speciesId }
 
     @Suppress("DEPRECATION")
@@ -1217,111 +1371,106 @@ private fun PartySlotActionSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Header: Sprite with item badge + Name + Full Type Pills + Spec summary
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (sp != null) {
-                    PokemonSpriteIcon(
-                        species = sp,
-                        isMegaEvolved = pokemon.isMegaDefault || sp.isMega,
-                        size = 48.dp
+                    PokemonSpriteWithItemBadge(
+                        poke = pokemon,
+                        spriteSize = 48.dp,
+                        badgeSize = 20.dp
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (sp != null) {
+                            TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                            val sec = sp.secondaryType
+                            if (sec != null && sec != sp.primaryType) {
+                                TypePillBadge(type = sec.toVisualKey(), compact = true)
+                            }
+                        }
+                    }
                     Text(
-                        text = "スロット ${slotIndex + 1}: $displayName",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${pokemon.nature.labelJa}・${pokemon.itemNameJa ?: "道具なし"}・${pokemon.abilityNameJa ?: "特性なし"}",
+                        text = "${pokemon.itemNameJa ?: "道具なし"}・${pokemon.nature.labelJa}・${pokemon.abilityNameJa ?: "特性なし"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = formatCompactSp(pokemon),
+                        style = ExpressiveTextStyles.statNumeric.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilledTonalButton(
-                    onClick = { onLoadToCalc(true) },
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = sectionTones.attack.headerContainer,
-                        contentColor = sectionTones.attack.headerOnContainer
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("攻撃側へロード", fontWeight = FontWeight.Bold)
-                }
-                FilledTonalButton(
-                    onClick = { onLoadToCalc(false) },
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = sectionTones.defense.headerContainer,
-                        contentColor = sectionTones.defense.headerOnContainer
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("防御側へロード", fontWeight = FontWeight.Bold)
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-
+            // Focused slot actions (Load & Reorder are handled directly on the card)
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SegmentedListItem(
                     onClick = onEdit,
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
-                        Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = null)
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     },
                     content = { Text("ステータス・技を編集", style = MaterialTheme.typography.titleSmall) }
                 )
                 SegmentedListItem(
                     onClick = onChangePokemon,
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    leadingContent = {
-                        Icon(painter = painterResource(R.drawable.ic_groups), contentDescription = null)
-                    },
-                    content = { Text("別のマイポケモンに変更", style = MaterialTheme.typography.titleSmall) }
-                )
-                SegmentedListItem(
-                    onClick = onStartSwap,
-                    shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    leadingContent = {
-                        Icon(painter = painterResource(R.drawable.ic_swap_vert), contentDescription = null)
-                    },
-                    content = { Text("別のスロットと入れ替え", style = MaterialTheme.typography.titleSmall) }
-                )
-                SegmentedListItem(
-                    onClick = onClearSlot,
-                    shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_remove),
+                            painter = painterResource(R.drawable.ic_groups),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    content = { Text("別のマイポケモンに差し替え", style = MaterialTheme.typography.titleSmall) }
+                )
+                SegmentedListItem(
+                    onClick = onClearSlot,
+                    shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete_outline),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
                     },
                     content = {
                         Text(
-                            text = "このスロットから外す",
+                            text = "スロット ${slotIndex + 1} から外す",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -1357,43 +1506,48 @@ private fun PartySlotAssignSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.78f)
+                .fillMaxHeight(0.80f)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Compact Header Row: Title + Slim "新規作成" pill (+ "空にする" if assigned)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "スロット ${slotIndex + 1} に割り当て",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
+                    text = "スロット ${slotIndex + 1} を選択",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f)
                 )
-                if (currentSlotPokemonId != null) {
-                    TextButton(
-                        onClick = { onAssign(null) },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("空にする", color = MaterialTheme.colorScheme.error)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (currentSlotPokemonId != null) {
+                        SlimPillButton(
+                            label = "外す",
+                            horizontalPadding = 9.dp,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.error,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            onClickLabel = "このスロットを空にする",
+                            onClick = { onAssign(null) }
+                        )
                     }
+                    SlimPillButton(
+                        label = "新規作成",
+                        iconRes = R.drawable.ic_add,
+                        iconSize = 15.dp,
+                        horizontalPadding = 10.dp,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClickLabel = "新規マイポケモンを作成してセット",
+                        onClick = onCreateNewForSlot
+                    )
                 }
-            }
-
-            Button(
-                onClick = onCreateNewForSlot,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("新規マイポケモンを作成してセット", fontWeight = FontWeight.Bold)
             }
 
             if (savedPokemon.isEmpty()) {
@@ -1402,12 +1556,16 @@ private fun PartySlotAssignSheet(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "マイポケモンがまだ登録されていません。上のボタンから新規作成するとそのままスロット ${slotIndex + 1} にセットされます。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "マイポケモンがまだ登録されていません。右上の「新規作成」から登録するとそのままスロット ${slotIndex + 1} にセットされます。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             } else {
                 PartyInlineSearchBar(
@@ -1447,21 +1605,30 @@ private fun PartySlotAssignSheet(
                                 ),
                                 leadingContent = {
                                     if (sp != null) {
-                                        PokemonSpriteIcon(
-                                            species = sp,
-                                            isMegaEvolved = item.isMegaDefault || sp.isMega,
-                                            size = 40.dp
+                                        PokemonSpriteWithItemBadge(
+                                            poke = item,
+                                            spriteSize = 44.dp,
+                                            badgeSize = 18.dp
                                         )
                                     }
                                 },
                                 supportingContent = {
-                                    Text(
-                                        text = "${item.nature.labelJa}・${item.itemNameJa ?: "道具なし"}・${formatCompactSp(item)}",
-                                        style = ExpressiveTextStyles.microNumeric,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "${item.itemNameJa ?: "道具なし"}・${item.nature.labelJa}・${item.abilityNameJa ?: "特性なし"}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = formatCompactSp(item),
+                                            style = ExpressiveTextStyles.microNumeric,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 },
                                 trailingContent = {
                                     when {
@@ -1495,12 +1662,26 @@ private fun PartySlotAssignSheet(
                                     }
                                 },
                                 content = {
-                                    Text(
-                                        text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (sp != null) {
+                                            TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
+                                            val sec = sp.secondaryType
+                                            if (sec != null && sec != sp.primaryType) {
+                                                TypePillBadge(type = sec.toVisualKey(), compact = true)
+                                            }
+                                        }
+                                    }
                                 }
                             )
                         }
@@ -1605,7 +1786,7 @@ internal fun filterSavedPokemon(
     }
 }
 
-private fun formatCompactSp(poke: SavedPokemonUiItem): String =
+internal fun formatCompactSp(poke: SavedPokemonUiItem): String =
     buildList {
         if (poke.spread.hp > 0) add("H${poke.spread.hp}")
         if (poke.spread.atk > 0) add("A${poke.spread.atk}")

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,9 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,26 +49,33 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.ui.calc.CalcShareFormatter
+import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
+import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.SectionCardTone
 import com.pokechamp.calc.ui.theme.TypeVisualKey
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalcHistoryScreen(
     state: CalcHistoryUiState,
-    onBackToCalc: () -> Unit,
     onSendToCalc: (CalcHistoryUiItem) -> Unit,
     onTogglePin: (Long, Boolean) -> Unit,
     onDeleteItem: (Long) -> Unit,
@@ -84,86 +90,47 @@ fun CalcHistoryScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
     var pendingDeleteItem by remember { mutableStateOf<CalcHistoryUiItem?>(null) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Top Header: ← 計算 + Title + Share All + Clear All
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onBackToCalc)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "← 計算",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-                Text(
-                    text = "計算履歴 (${state.items.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+    Column(modifier = modifier.fillMaxSize()) {
+        // Shared 48dp Top Header: 計算履歴 (N) | まとめて共有 | 全消去
+        AppTopHeaderBar {
+            AutoShrinkSingleLineText(
+                text = "計算履歴 (${state.items.size})",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             if (state.items.isNotEmpty()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FilledTonalButton(
+                    SlimPillButton(
+                        label = "まとめて共有",
+                        iconRes = R.drawable.ic_share,
+                        iconSize = 14.dp,
+                        horizontalPadding = 9.dp,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClickLabel = "計算履歴をまとめて共有",
                         onClick = {
                             val text = onBuildShareAllText()
                             if (text.isNotBlank()) {
                                 CalcShareFormatter.sharePlainText(context, text, "計算履歴をまとめて共有")
                             }
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_share),
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.size(4.dp))
-                        Text("まとめて共有", style = MaterialTheme.typography.labelMedium)
-                    }
-                    IconButton(
-                        onClick = { showClearConfirm = true },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = "履歴を全消去",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                        }
+                    )
+
+                    SlimPillButton(
+                        label = "全消去",
+                        horizontalPadding = 9.dp,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        onClickLabel = "履歴をすべて削除",
+                        onClick = { showClearConfirm = true }
+                    )
                 }
             }
         }
@@ -172,7 +139,9 @@ fun CalcHistoryScreen(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -195,9 +164,12 @@ fun CalcHistoryScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                contentPadding = PaddingValues(top = 10.dp, bottom = 16.dp)
             ) {
                 items(state.items, key = { it.entity.id }) { item ->
                     @Suppress("DEPRECATION")
@@ -280,17 +252,16 @@ fun CalcHistoryScreen(
             title = { Text("この履歴を削除しますか？") },
             text = { Text("${summary} の計算結果を削除します。") },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         pendingDeleteItem = null
                         onDeleteItem(e.id)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("削除")
+                    Text("削除", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -307,17 +278,16 @@ fun CalcHistoryScreen(
             title = { Text("履歴をすべて削除しますか？") },
             text = { Text("保存済みの計算結果（ピン留め含む）がすべて削除されます。") },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         showClearConfirm = false
                         onClearAll()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("全消去")
+                    Text("全消去", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -341,10 +311,22 @@ private fun CalcHistoryCard(
 ) {
     val e = item.entity
     val semantics = LocalBattleSemanticColors.current
+    val sectionTones = LocalSectionToneScheme.current
     val dateStr = remember(e.createdAtMillis) {
         SimpleDateFormat("MM/dd HH:mm", Locale.JAPAN).format(Date(e.createdAtMillis))
     }
     val moveTypeKey = remember(e.moveTypeName) { TypeVisualKey.fromName(e.moveTypeName) }
+    val conditionGroups = remember(e.conditionsSummaryJa, e.attackerIsMega, e.defenderIsMega, e.isTimeline) {
+        if (e.isTimeline) {
+            HistoryConditionGroups()
+        } else {
+            parseHistoryConditionGroups(
+                conditionsSummaryJa = e.conditionsSummaryJa,
+                attackerIsMega = e.attackerIsMega,
+                defenderIsMega = e.defenderIsMega
+            )
+        }
+    }
 
     // Always use opaque card surfaces so swipe backdrop never bleeds through.
     val cardContainerColor = if (e.isPinned) {
@@ -378,10 +360,13 @@ private fun CalcHistoryCard(
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
             // 1. Meta Row: Pin badge + Battle format / Timeline badge + Timestamp
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -450,7 +435,7 @@ private fun CalcHistoryCard(
                 )
             }
 
-            // 2. Matchup Row: Sprites + Pokemon names + Move & Spread summary
+            // 2. Matchup Row: Sprites + Pokemon names + Spread summary
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -484,7 +469,7 @@ private fun CalcHistoryCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = "${e.attackerNameJa} → ${e.defenderNameJa}",
@@ -493,118 +478,229 @@ private fun CalcHistoryCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (!e.isTimeline) {
-                            TypePillBadge(type = moveTypeKey, compact = true)
-                            Text(
-                                text = e.moveNameJa,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (e.spreadSummaryJa.isNotBlank()) {
-                            Text(
-                                text = e.spreadSummaryJa,
-                                style = ExpressiveTextStyles.microNumeric,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    if (e.spreadSummaryJa.isNotBlank()) {
+                        Text(
+                            text = e.spreadSummaryJa,
+                            style = ExpressiveTextStyles.microNumeric,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
 
-            // 3. Result Highlight Band: Semantic KO badge + Damage % & Range
+            // 3. Result Highlight Band: Prominent Move Header + Semantic KO badge & Damage Range
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = resultBandColor,
                 border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.28f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = koTone.container,
-                        contentColor = koTone.onContainer,
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
+                    if (!e.isTimeline) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TypePillBadge(type = moveTypeKey, compact = false)
+                            Text(
+                                text = e.moveNameJa,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else if (e.conditionsSummaryJa.isNotBlank()) {
                         Text(
-                            text = e.koSummaryJa,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            text = e.conditionsSummaryJa,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    HorizontalDivider(color = koTone.accent.copy(alpha = 0.16f))
+
+                    // Unified with CalcScreen Hero Result Card: Damage (left) + KO Verdict Pill (right) -> HP Bar -> % & Max HP
                     Column(
-                        horizontalAlignment = Alignment.End,
-                        modifier = Modifier.padding(start = 8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(
-                            text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${e.minDamage}〜${e.maxDamage}",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 20.sp,
+                                    lineHeight = 22.sp,
+                                    fontWeight = FontWeight.Black,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = koTone.container,
+                                contentColor = koTone.onContainer,
+                                border = BorderStroke(0.9.dp, koTone.accent.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = e.koSummaryJa,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.sp,
+                                        lineHeight = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        // Dual-tone remaining HP bar matching CalcScreen
+                        val maxHpF = e.defenderMaxHp.coerceAtLeast(1).toFloat()
+                        val startHp = ((e.defenderMaxHp * e.defenderStartHpPercent) / 100).coerceIn(0, e.defenderMaxHp)
+                        val remMaxFrac = ((startHp - e.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                        val remMinFrac = ((startHp - e.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            if (remMaxFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMaxFrac)
+                                        .height(7.dp)
+                                        .clip(CircleShape)
+                                        .background(koTone.accent.copy(alpha = 0.42f))
+                                )
+                            }
+                            if (remMinFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMinFrac)
+                                        .height(7.dp)
+                                        .clip(CircleShape)
+                                        .background(koTone.accent)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
+                                style = ExpressiveTextStyles.statNumeric.copy(
+                                    fontSize = 14.sp,
+                                    lineHeight = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "HP ${e.defenderMaxHp}" +
+                                    if (e.defenderStartHpPercent < 100) " (開始${e.defenderStartHpPercent}%)" else "",
+                                style = ExpressiveTextStyles.microNumeric,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Conditions Summary: Color-coded compact chips (Attack=Red, Defense=Blue, Field=Neutral)
+            if (!conditionGroups.isEmpty) {
+                val neutralFieldTone = SectionCardTone(
+                    cardContainer = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    headerContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    headerOnContainer = MaterialTheme.colorScheme.onSurfaceVariant,
+                    accent = MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = MaterialTheme.colorScheme.outlineVariant
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (conditionGroups.attacker.isNotEmpty()) {
+                        HistoryConditionGroupChip(
+                            roleLabel = "攻",
+                            items = conditionGroups.attacker,
+                            tone = sectionTones.attack
                         )
-                        Text(
-                            text = "${e.minDamage}〜${e.maxDamage} / ${e.defenderMaxHp}" +
-                                if (e.defenderStartHpPercent < 100) " (開始${e.defenderStartHpPercent}%)" else "",
-                            style = ExpressiveTextStyles.microNumeric,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    if (conditionGroups.defender.isNotEmpty()) {
+                        HistoryConditionGroupChip(
+                            roleLabel = "防",
+                            items = conditionGroups.defender,
+                            tone = sectionTones.defense
+                        )
+                    }
+                    if (conditionGroups.field.isNotEmpty()) {
+                        HistoryConditionGroupChip(
+                            roleLabel = "場",
+                            items = conditionGroups.field,
+                            tone = neutralFieldTone
                         )
                     }
                 }
             }
 
-            // 4. Conditions Summary
-            if (e.conditionsSummaryJa.isNotBlank()) {
-                Text(
-                    text = e.conditionsSummaryJa,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
 
-            // 5. Action Row: Primary "計算へ送る" button + Pin / Copy / Share / Delete (48dp touch targets)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+            // 5. Action Row: Slim 32dp pill inside 48dp touch height (transparent vertical padding absorbs card bottom spacing)
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(
-                    onClick = onSendToCalc,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_calculate),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.size(5.dp))
-                    Text(
-                        text = "計算へ送る",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                SlimPillButton(
+                    label = "計算へ送る",
+                    iconRes = R.drawable.ic_calculate,
+                    iconSize = 15.dp,
+                    visualHeight = 32.dp,
+                    touchHeight = 48.dp,
+                    horizontalPadding = 11.dp,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClickLabel = "この履歴を計算画面へ送る",
+                    onClick = onSendToCalc
+                )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
@@ -612,7 +708,7 @@ private fun CalcHistoryCard(
                             painter = painterResource(R.drawable.ic_push_pin),
                             contentDescription = if (e.isPinned) "ピン解除" else "ピン留め",
                             tint = if (e.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(onClick = onCopy, modifier = Modifier.size(48.dp)) {
@@ -620,7 +716,7 @@ private fun CalcHistoryCard(
                             painter = painterResource(R.drawable.ic_content_copy),
                             contentDescription = "コピー",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
@@ -628,19 +724,153 @@ private fun CalcHistoryCard(
                             painter = painterResource(R.drawable.ic_share),
                             contentDescription = "共有",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = "削除",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
+                            painter = painterResource(R.drawable.ic_delete_outline),
+                            contentDescription = "この履歴を削除",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+internal data class HistoryConditionGroups(
+    val attacker: List<String> = emptyList(),
+    val defender: List<String> = emptyList(),
+    val field: List<String> = emptyList()
+) {
+    val isEmpty: Boolean
+        get() = attacker.isEmpty() && defender.isEmpty() && this.field.isEmpty()
+}
+
+private val ATTACK_STAGE_REGEX = Regex("^攻撃([ABCDS][+-]\\d+)$")
+private val DEFENSE_STAGE_REGEX = Regex("^防御([ABCDS][+-]\\d+)$")
+
+internal fun parseHistoryConditionGroups(
+    conditionsSummaryJa: String,
+    attackerIsMega: Boolean,
+    defenderIsMega: Boolean
+): HistoryConditionGroups {
+    if (conditionsSummaryJa.isBlank()) return HistoryConditionGroups()
+    val attacker = mutableListOf<String>()
+    val defender = mutableListOf<String>()
+    val field = mutableListOf<String>()
+
+    conditionsSummaryJa
+        .split("・")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .forEach { token ->
+            val atkStageMatch = ATTACK_STAGE_REGEX.matchEntire(token)
+            val defStageMatch = DEFENSE_STAGE_REGEX.matchEntire(token)
+            when {
+                atkStageMatch != null -> attacker += atkStageMatch.groupValues[1]
+                defStageMatch != null -> defender += defStageMatch.groupValues[1]
+                token == "攻撃側接地" -> attacker += "接地"
+                token == "防御側接地" -> defender += "接地"
+                token == "攻撃側やけど" -> attacker += "やけど"
+                token == "相手まもる" -> defender += "まもる"
+                token.startsWith("攻撃特性:") -> {
+                    val ability = token.removePrefix("攻撃特性:").trim()
+                    if (ability.isNotEmpty()) attacker += ability
+                }
+                token.startsWith("防御特性:") -> {
+                    val ability = token.removePrefix("防御特性:").trim()
+                    if (ability.isNotEmpty()) defender += ability
+                }
+                token.startsWith("攻撃タイプ:") -> {
+                    val types = token.removePrefix("攻撃タイプ:").trim()
+                    if (types.isNotEmpty()) attacker += "タイプ:$types"
+                }
+                token.startsWith("防御タイプ:") -> {
+                    val types = token.removePrefix("防御タイプ:").trim()
+                    if (types.isNotEmpty()) defender += "タイプ:$types"
+                }
+                token.startsWith("攻撃:") -> {
+                    val item = token.removePrefix("攻撃:").trim()
+                    if (item.isNotEmpty() && !(attackerIsMega && isLikelyMegaStoneName(item))) {
+                        attacker += item
+                    }
+                }
+                token.startsWith("防御:") -> {
+                    val value = token.removePrefix("防御:").trim()
+                    if (value.isNotEmpty() && !(defenderIsMega && isLikelyMegaStoneName(value))) {
+                        defender += value
+                    }
+                }
+                token.endsWith("発動") -> attacker += token
+                else -> field += token
+            }
+        }
+
+    return HistoryConditionGroups(
+        attacker = deduplicateActivatedAbilities(attacker),
+        defender = deduplicateActivatedAbilities(defender),
+        field = field.distinct()
+    )
+}
+
+private fun isLikelyMegaStoneName(name: String): Boolean {
+    return name.endsWith("ナイト") ||
+        name.endsWith("ナイトX") ||
+        name.endsWith("ナイトY") ||
+        name.endsWith("ナイトZ") ||
+        name == "べにいろのたま" ||
+        name == "あいいろのたま"
+}
+
+private fun deduplicateActivatedAbilities(items: List<String>): List<String> {
+    val activatedBases = items
+        .filter { it.endsWith("発動") }
+        .map { it.removeSuffix("発動") }
+        .toSet()
+    return items
+        .distinct()
+        .filterNot { it in activatedBases }
+}
+
+@Composable
+private fun HistoryConditionGroupChip(
+    roleLabel: String,
+    items: List<String>,
+    tone: SectionCardTone
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = tone.cardContainer,
+        border = BorderStroke(0.8.dp, tone.border.copy(alpha = 0.75f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = tone.headerContainer,
+                contentColor = tone.headerOnContainer
+            ) {
+                Text(
+                    text = roleLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                )
+            }
+            Text(
+                text = items.joinToString("・"),
+                style = MaterialTheme.typography.labelMedium,
+                color = tone.headerOnContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

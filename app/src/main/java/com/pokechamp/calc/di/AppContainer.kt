@@ -35,6 +35,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val localPartyRepository: LocalPartyRepository by lazy {
         RoomLocalPartyRepository(
+            database = database,
             savedPokemonDao = database.savedPokemonDao(),
             partyDao = database.partyDao()
         )
