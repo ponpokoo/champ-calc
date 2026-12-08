@@ -99,7 +99,10 @@ data class BattlePowerConditionsSnapshot(
     val isChainedRound: Boolean = false,
     val hitsTakenSinceEntry: Int = 0,
     val alliedFaintCount: Int = 0,
-    val alliedFaintCountOnEntry: Int = 0
+    val alliedFaintCountOnEntry: Int = 0,
+    val attackerSpeedOverride: Int? = null,
+    val defenderSpeedOverride: Int? = null,
+    val storedPowerBasePower: Int? = null
 ) {
     fun toDomain() = BattlePowerConditions(
         targetHasStatusForMove = targetHasStatusForMove,
@@ -113,7 +116,10 @@ data class BattlePowerConditionsSnapshot(
         isChainedRound = isChainedRound,
         hitsTakenSinceEntry = hitsTakenSinceEntry.coerceAtLeast(0),
         alliedFaintCount = alliedFaintCount.coerceAtLeast(0),
-        alliedFaintCountOnEntry = alliedFaintCountOnEntry.coerceAtLeast(0)
+        alliedFaintCountOnEntry = alliedFaintCountOnEntry.coerceAtLeast(0),
+        attackerSpeedOverride = attackerSpeedOverride?.takeIf { it in 1..10000 },
+        defenderSpeedOverride = defenderSpeedOverride?.takeIf { it in 1..10000 },
+        storedPowerBasePower = storedPowerBasePower?.takeIf { it in 20..860 }
     )
 
     companion object {
@@ -129,7 +135,10 @@ data class BattlePowerConditionsSnapshot(
             isChainedRound = s.isChainedRound,
             hitsTakenSinceEntry = s.hitsTakenSinceEntry,
             alliedFaintCount = s.alliedFaintCount,
-            alliedFaintCountOnEntry = s.alliedFaintCountOnEntry
+            alliedFaintCountOnEntry = s.alliedFaintCountOnEntry,
+            attackerSpeedOverride = s.attackerSpeedOverride,
+            defenderSpeedOverride = s.defenderSpeedOverride,
+            storedPowerBasePower = s.storedPowerBasePower
         )
     }
 }

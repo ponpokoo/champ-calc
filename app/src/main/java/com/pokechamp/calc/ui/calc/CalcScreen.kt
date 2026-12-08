@@ -88,6 +88,7 @@ import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
@@ -175,10 +176,8 @@ interface CalcScreenCallbacks {
     fun onToggleMoveTargetStatus()
     fun onSetMoveConditionValue(value: Int)
     fun onSetSupremeOverlordCount(count: Int)
-    fun onToggleAttackerParalyzed()
-    fun onToggleDefenderParalyzed()
-    fun onToggleAttackerTailwind()
-    fun onToggleDefenderTailwind()
+    fun onSetAttackerSpeedOverride(speed: Int?)
+    fun onSetDefenderSpeedOverride(speed: Int?)
     fun onToggleCriticalHit()
     fun onToggleHelpingHand()
     fun onToggleSingleTargetOverride()
@@ -805,36 +804,42 @@ private fun AttackSectionCard(
                 // STRICT CONTEXTUAL SPEED UI: ONLY appears when Gyro Ball / Electro Ball is selected!
                 val defStats = StatCalculator.calculateAll(defender)
                 val speedDetail = damageResult?.speedDetail
+                val isGyroBall = move.specialRule == MoveSpecialRule.GYRO_BALL
+                val attackerPresetLabel = if (isGyroBall) "自分最遅" else "自分最速"
+                val attackerPresetSpeed = if (isGyroBall) {
+                    StatCalculator.calculateOtherStat(attacker.species.baseStats.spe, 0, NatureModifier.DOWN)
+                } else {
+                    StatCalculator.calculateOtherStat(
+                        attacker.species.baseStats.spe,
+                        StatSpread.MAX_PER_STAT,
+                        NatureModifier.UP
+                    )
+                }
+                val defenderPresetLabel = if (isGyroBall) "相手最速" else "相手無振"
+                val defenderPresetSpeed = if (isGyroBall) {
+                    StatCalculator.calculateOtherStat(
+                        defender.species.baseStats.spe,
+                        StatSpread.MAX_PER_STAT,
+                        NatureModifier.UP
+                    )
+                } else {
+                    StatCalculator.calculateOtherStat(defender.species.baseStats.spe, 0, NatureModifier.NEUTRAL)
+                }
                 ContextualSpeedPanel(
                     state = ContextualSpeedState(
                         visible = move.isSpeedDependent,
-                        moveName = move.nameJa,
-                        computedBasePower = speedDetail?.computedBasePower ?: move.basePower,
-                        attackerSpeedSp = attacker.spread.spe,
-                        attackerActualSpeed = stats.spe,
-                        attackerEffectiveSpeed = speedDetail?.attackerEffectiveSpeed ?: stats.spe,
-                        attackerNatureSign = attacker.nature.modifierFor(StatType.SPE).toSign(),
-                        attackerSpeedStage = attacker.stages.spe,
-                        attackerParalyzed = attacker.status == StatusCondition.PARALYSIS,
-                        attackerTailwind = field.attackerSide.tailwind,
-                        defenderSpeedSp = defender.spread.spe,
-                        defenderActualSpeed = defStats.spe,
-                        defenderEffectiveSpeed = speedDetail?.defenderEffectiveSpeed ?: defStats.spe,
-                        defenderNatureSign = defender.nature.modifierFor(StatType.SPE).toSign(),
-                        defenderSpeedStage = defender.stages.spe,
-                        defenderParalyzed = defender.status == StatusCondition.PARALYSIS,
-                        defenderTailwind = field.defenderSide.tailwind
+                        attackerSpeed = speedDetail?.attackerEffectiveSpeed ?: stats.spe,
+                        defenderSpeed = speedDetail?.defenderEffectiveSpeed ?: defStats.spe,
+                        attackerPresetLabel = attackerPresetLabel,
+                        attackerPresetSpeed = attackerPresetSpeed,
+                        isAttackerPresetActive = field.powerConditions.attackerSpeedOverride == attackerPresetSpeed,
+                        defenderPresetLabel = defenderPresetLabel,
+                        defenderPresetSpeed = defenderPresetSpeed,
+                        isDefenderPresetActive = field.powerConditions.defenderSpeedOverride == defenderPresetSpeed,
+                        resetKey = Triple(attacker.species.id, defender.species.id, move.id)
                     ),
-                    onAttackerSpChange = { callbacks.onAttackerSpChange(StatType.SPE, it) },
-                    onAttackerNatureChange = { callbacks.onAttackerNatureSignChange(StatType.SPE, it) },
-                    onAttackerStageChange = { callbacks.onAttackerStageChange(StatType.SPE, it) },
-                    onAttackerParalyzedToggle = callbacks::onToggleAttackerParalyzed,
-                    onAttackerTailwindToggle = callbacks::onToggleAttackerTailwind,
-                    onDefenderSpChange = { callbacks.onDefenderSpChange(StatType.SPE, it) },
-                    onDefenderNatureChange = { callbacks.onDefenderNatureSignChange(StatType.SPE, it) },
-                    onDefenderStageChange = { callbacks.onDefenderStageChange(StatType.SPE, it) },
-                    onDefenderParalyzedToggle = callbacks::onToggleDefenderParalyzed,
-                    onDefenderTailwindToggle = callbacks::onToggleDefenderTailwind
+                    onAttackerSpeedChange = callbacks::onSetAttackerSpeedOverride,
+                    onDefenderSpeedChange = callbacks::onSetDefenderSpeedOverride
                 )
 
                 // Attack Checkboxes / Toggle Chips

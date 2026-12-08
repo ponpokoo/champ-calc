@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -54,6 +57,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +84,9 @@ import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.components.numericTextFieldValue
+import com.pokechamp.calc.ui.components.resolveNumericTextFieldChange
+import com.pokechamp.calc.ui.components.withAllSelected
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveSegmentedShapes
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
@@ -198,6 +206,20 @@ internal fun AttackMoveRow(
                             customLabel = "6回以上",
                             customTitle = "味方ひんし回数",
                             onSelect = callbacks::onSetMoveConditionValue
+                        )
+                    }
+                }
+
+                move.specialRule == MoveSpecialRule.STORED_POWER -> {
+                    key(move.id) {
+                        val currentPower = (field.powerConditions.storedPowerBasePower
+                            ?: move.basePower.coerceAtLeast(20)).coerceIn(20, 860)
+                        InlinePowerInputPill(
+                            power = currentPower,
+                            range = 20..860,
+                            accentColor = tone.accent,
+                            accessibilityLabel = "${move.nameJa}の威力を直接入力",
+                            onCommit = callbacks::onSetMoveConditionValue
                         )
                     }
                 }
@@ -669,6 +691,124 @@ internal fun SupremeOverlordPanel(
                         softWrap = false
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlinePowerInputPill(
+    power: Int,
+    range: IntRange,
+    accentColor: Color,
+    accessibilityLabel: String,
+    onCommit: (Int) -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    val interactionSource = remember { MutableInteractionSource() }
+    val maxDigits = range.last.toString().length
+    var draft by remember { mutableStateOf(numericTextFieldValue(power.toString())) }
+    var focused by remember { mutableStateOf(false) }
+    var absorbInitialSelectionChange by remember { mutableStateOf(false) }
+
+    LaunchedEffect(power, focused) {
+        if (!focused && draft.text != power.toString()) {
+            draft = numericTextFieldValue(power.toString())
+        }
+    }
+
+    fun commitDraft() {
+        val parsed = draft.text.toIntOrNull()
+        if (parsed != null) {
+            val clamped = parsed.coerceIn(range)
+            onCommit(clamped)
+            draft = numericTextFieldValue(clamped.toString())
+        } else {
+            draft = numericTextFieldValue(power.toString())
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(
+            width = if (focused) 1.5.dp else 1.dp,
+            color = if (focused) accentColor else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .heightIn(min = 42.dp)
+            .semantics { contentDescription = "$accessibilityLabel $power" }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { focusRequester.requestFocus() }
+            )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "威力",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
+            Box(
+                modifier = Modifier.width(38.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { incoming ->
+                        val (next, nextAbsorb) = resolveNumericTextFieldChange(
+                            current = draft,
+                            incoming = incoming,
+                            maxDigits = maxDigits,
+                            absorbInitialSelectionChange = absorbInitialSelectionChange
+                        )
+                        draft = next
+                        absorbInitialSelectionChange = nextAbsorb
+                        next.text.toIntOrNull()
+                            ?.takeIf { it in range }
+                            ?.let(onCommit)
+                    },
+                    singleLine = true,
+                    textStyle = ExpressiveTextStyles.statNumeric.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Black,
+                        textAlign = TextAlign.Center
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            commitDraft()
+                            focusManager.clearFocus()
+                        }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { state ->
+                            val wasFocused = focused
+                            focused = state.isFocused
+                            if (!wasFocused && state.isFocused) {
+                                draft = draft.withAllSelected()
+                                absorbInitialSelectionChange = true
+                            } else if (wasFocused && !state.isFocused) {
+                                absorbInitialSelectionChange = false
+                                commitDraft()
+                            }
+                        }
+                )
             }
         }
     }

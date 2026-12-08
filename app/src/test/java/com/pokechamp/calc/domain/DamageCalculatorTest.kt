@@ -6,6 +6,7 @@ import com.pokechamp.calc.domain.engine.Math4096
 import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
@@ -282,7 +283,7 @@ class DamageCalculatorTest {
         )
         assertEquals(120, DamageCalculator.calculate(BattleSide(megaHeatran), BattleSide(porygon2), heavySlam).finalMovePower)
 
-        // 5. Gyro Ball & Electro Ball populate speedDetail
+        // 5. Gyro Ball & Electro Ball populate speedDetail and respect direct Speed overrides
         val gyroBall = MoveData(
             id = "gyro_ball", nameJa = "ジャイロボール", nameEn = "Gyro Ball",
             type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 0,
@@ -295,6 +296,41 @@ class DamageCalculatorTest {
         )
         assertNotNull(gyroRes.speedDetail)
         assertTrue(gyroRes.finalMovePower >= 60)
+
+        val gyroOverrideRes = DamageCalculator.calculate(
+            BattleSide(porygon2),
+            BattleSide(megaLucarioZ),
+            gyroBall,
+            FieldState(
+                powerConditions = BattlePowerConditions(
+                    attackerSpeedOverride = 50,
+                    defenderSpeedOverride = 200
+                )
+            )
+        )
+        assertEquals(101, gyroOverrideRes.finalMovePower)
+        assertEquals(50, gyroOverrideRes.speedDetail?.attackerEffectiveSpeed)
+        assertEquals(200, gyroOverrideRes.speedDetail?.defenderEffectiveSpeed)
+
+        val electroBall = MoveData(
+            id = "electro_ball", nameJa = "エレキボール", nameEn = "Electro Ball",
+            type = PokemonType.ELECTRIC, category = MoveCategory.SPECIAL, basePower = 0,
+            specialRule = MoveSpecialRule.ELECTRO_BALL
+        )
+        val electroOverrideRes = DamageCalculator.calculate(
+            BattleSide(megaLucarioZ),
+            BattleSide(porygon2),
+            electroBall,
+            FieldState(
+                powerConditions = BattlePowerConditions(
+                    attackerSpeedOverride = 200,
+                    defenderSpeedOverride = 60
+                )
+            )
+        )
+        assertEquals(120, electroOverrideRes.finalMovePower)
+        assertEquals(200, electroOverrideRes.speedDetail?.attackerEffectiveSpeed)
+        assertEquals(60, electroOverrideRes.speedDetail?.defenderEffectiveSpeed)
 
         // 6. Knock Off: 1.5x vs Life Orb, NO 1.5x vs Mega Stone (heatranite)
         val knockOff = MoveData(
@@ -322,6 +358,26 @@ class DamageCalculatorTest {
         )
         assertEquals(99, ruinRes.minDamage)
         assertEquals(99, ruinRes.maxDamage)
+
+        // 8. Stored Power / Power Trip use direct power input and ignore attacker stat stages
+        val storedPower = MoveData(
+            id = "stored_power", nameJa = "アシストパワー", nameEn = "Stored Power",
+            type = PokemonType.PSYCHIC, category = MoveCategory.SPECIAL, basePower = 20,
+            specialRule = MoveSpecialRule.STORED_POWER
+        )
+        val boostedAttacker = BattleSide(
+            garchomp,
+            stages = StatStages(atk = 2, def = 2, spa = 2, spd = 2, spe = 2)
+        )
+        val storedDefault = DamageCalculator.calculate(boostedAttacker, BattleSide(porygon2), storedPower)
+        assertEquals(20, storedDefault.finalMovePower)
+        val storedManual = DamageCalculator.calculate(
+            boostedAttacker,
+            BattleSide(porygon2),
+            storedPower,
+            FieldState(powerConditions = BattlePowerConditions(storedPowerBasePower = 140))
+        )
+        assertEquals(140, storedManual.finalMovePower)
     }
 
     @Test

@@ -1125,14 +1125,18 @@ object DamageCalculator {
                 weightRatioPower(wAtk, wDef) to null
             }
             MoveSpecialRule.GYRO_BALL -> {
-                val sAtk = SpeedCalculator.calculateEffectiveSpeed(attacker, field, field.attackerSide)
-                val sDef = SpeedCalculator.calculateEffectiveSpeed(defender, field, field.defenderSide)
+                val sAtk = conditions.attackerSpeedOverride
+                    ?: SpeedCalculator.calculateEffectiveSpeed(attacker, field, field.attackerSide)
+                val sDef = conditions.defenderSpeedOverride
+                    ?: SpeedCalculator.calculateEffectiveSpeed(defender, field, field.defenderSide)
                 val bp = SpeedCalculator.calculateGyroBallPower(sAtk, sDef)
                 bp to SpeedCalculationDetail(sAtk, sDef, bp)
             }
             MoveSpecialRule.ELECTRO_BALL -> {
-                val sAtk = SpeedCalculator.calculateEffectiveSpeed(attacker, field, field.attackerSide)
-                val sDef = SpeedCalculator.calculateEffectiveSpeed(defender, field, field.defenderSide)
+                val sAtk = conditions.attackerSpeedOverride
+                    ?: SpeedCalculator.calculateEffectiveSpeed(attacker, field, field.attackerSide)
+                val sDef = conditions.defenderSpeedOverride
+                    ?: SpeedCalculator.calculateEffectiveSpeed(defender, field, field.defenderSide)
                 val bp = SpeedCalculator.calculateElectroBallPower(sAtk, sDef)
                 bp to SpeedCalculationDetail(sAtk, sDef, bp)
             }
@@ -1174,7 +1178,7 @@ object DamageCalculator {
                 maxOf(1, (base * referenceDefenderCurrentHp) / maxOf(1, defenderMaxHp)) to null
             }
             MoveSpecialRule.STORED_POWER -> {
-                (20 + 20 * attacker.stages.positiveSum) to null
+                (conditions.storedPowerBasePower ?: move.basePower.coerceAtLeast(20)) to null
             }
             MoveSpecialRule.WEATHER_BALL -> {
                 val umbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA

@@ -958,6 +958,7 @@ class CalcViewModel(
                 }
                 MoveSpecialRule.RAGE_FIST -> conditions.copy(hitsTakenSinceEntry = value.coerceIn(0, 6))
                 MoveSpecialRule.LAST_RESPECTS -> conditions.copy(alliedFaintCount = value.coerceIn(0, 100))
+                MoveSpecialRule.STORED_POWER -> conditions.copy(storedPowerBasePower = value.coerceIn(20, 860))
                 else -> return@updateAndRecalc cur
             }
             cur.copy(field = cur.field.copy(powerConditions = updated))
@@ -972,39 +973,19 @@ class CalcViewModel(
         }
     }
 
-    override fun onToggleAttackerParalyzed() {
+    override fun onSetAttackerSpeedOverride(speed: Int?) {
         updateAndRecalc { cur ->
-            val atk = cur.attacker ?: return@updateAndRecalc cur
-            val next = if (atk.status == StatusCondition.PARALYSIS) StatusCondition.NONE else StatusCondition.PARALYSIS
-            cur.copy(attacker = atk.copy(status = next))
+            val clamped = speed?.coerceIn(1, 10000)
+            val conditions = cur.field.powerConditions.copy(attackerSpeedOverride = clamped)
+            cur.copy(field = cur.field.copy(powerConditions = conditions))
         }
     }
 
-    override fun onToggleDefenderParalyzed() {
+    override fun onSetDefenderSpeedOverride(speed: Int?) {
         updateAndRecalc { cur ->
-            val def = cur.defender ?: return@updateAndRecalc cur
-            val next = if (def.status == StatusCondition.PARALYSIS) StatusCondition.NONE else StatusCondition.PARALYSIS
-            cur.copy(defender = def.copy(status = next))
-        }
-    }
-
-    override fun onToggleAttackerTailwind() {
-        updateAndRecalc { cur ->
-            cur.copy(
-                field = cur.field.copy(
-                    attackerSide = cur.field.attackerSide.copy(tailwind = !cur.field.attackerSide.tailwind)
-                )
-            )
-        }
-    }
-
-    override fun onToggleDefenderTailwind() {
-        updateAndRecalc { cur ->
-            cur.copy(
-                field = cur.field.copy(
-                    defenderSide = cur.field.defenderSide.copy(tailwind = !cur.field.defenderSide.tailwind)
-                )
-            )
+            val clamped = speed?.coerceIn(1, 10000)
+            val conditions = cur.field.powerConditions.copy(defenderSpeedOverride = clamped)
+            cur.copy(field = cur.field.copy(powerConditions = conditions))
         }
     }
 
@@ -1426,6 +1407,7 @@ class CalcViewModel(
             if (restoreConditions) return@update recalculate(next)
             val moveChanged = next.selectedMove?.id != cur.selectedMove?.id
             val attackerChanged = next.attacker?.species?.id != cur.attacker?.species?.id
+            val defenderChanged = next.defender?.species?.id != cur.defender?.species?.id
             val abilityChanged = next.attacker?.abilityId != cur.attacker?.abilityId
             val leftFacade = cur.selectedMove?.specialRule == MoveSpecialRule.FACADE &&
                 next.selectedMove?.specialRule != MoveSpecialRule.FACADE
@@ -1446,7 +1428,10 @@ class CalcViewModel(
             val updated = if (attackerChanged || moveChanged) {
                 BattlePowerConditions(alliedFaintCountOnEntry = entryFaints)
             } else {
-                conditions.copy(alliedFaintCountOnEntry = entryFaints)
+                conditions.copy(
+                    alliedFaintCountOnEntry = entryFaints,
+                    defenderSpeedOverride = if (defenderChanged) null else conditions.defenderSpeedOverride
+                )
             }
             val field = next.field.copy(
                 manualHitCount = if (moveChanged) null else next.field.manualHitCount,

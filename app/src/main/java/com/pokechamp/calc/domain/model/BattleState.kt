@@ -71,11 +71,17 @@ data class BattlePowerConditions(
     val isChainedRound: Boolean = false,
     val hitsTakenSinceEntry: Int = 0,
     val alliedFaintCount: Int = 0,
-    val alliedFaintCountOnEntry: Int = 0
+    val alliedFaintCountOnEntry: Int = 0,
+    val attackerSpeedOverride: Int? = null,
+    val defenderSpeedOverride: Int? = null,
+    val storedPowerBasePower: Int? = null
 ) {
     init {
         require(attackerCurrentHp == null || attackerCurrentHp > 0)
         require(hitsTakenSinceEntry >= 0 && alliedFaintCount >= 0 && alliedFaintCountOnEntry >= 0)
+        require(attackerSpeedOverride == null || attackerSpeedOverride in 1..10000)
+        require(defenderSpeedOverride == null || defenderSpeedOverride in 1..10000)
+        require(storedPowerBasePower == null || storedPowerBasePower in 20..860)
     }
 }
 
