@@ -259,28 +259,35 @@ class PartyViewModel(
         }
     }
 
-    override fun onOpenNewPokemonEditor(assignToPartyId: Long?, assignToSlotIndex: Int?) {
-        val state = _uiState.value
-        val defaultSpecies = state.allSpecies.firstOrNull() ?: return
-        val initialItem = MegaItemSync.resolveDefaultItemForSpecies(
-            species = defaultSpecies,
-            presetItemId = null,
-            allSpecies = state.allSpecies
-        )
-        val draft = PokemonEditorState(
-            editingId = null,
-            assignToPartyId = assignToPartyId,
-            assignToSlotIndex = assignToSlotIndex,
-            openSpeciesPickerOnStart = true,
-            species = defaultSpecies,
-            isMegaDefault = defaultSpecies.isMega,
-            abilityId = defaultSpecies.abilityIds.firstOrNull(),
-            itemId = initialItem,
-            moveIds = listOf(null, null, null, null)
-        )
-        _uiState.update {
-            it.copy(editor = draft.copy(initialSnapshot = draft.currentSnapshot()))
+    override fun onOpenPokemonRegistration(assignToPartyId: Long?, assignToSlotIndex: Int?) {
+        _uiState.update { cur ->
+            if (cur.allSpecies.isEmpty()) return@update cur
+            cur.copy(
+                pokemonRegistration = PokemonRegistrationRequest(assignToPartyId, assignToSlotIndex),
+                editor = null
+            )
         }
+    }
+
+    override fun onSelectPokemonForRegistration(species: PokemonSpecies) {
+        _uiState.update { cur ->
+            val registration = cur.pokemonRegistration ?: return@update cur
+            val draft = PokemonEditorState(
+                assignToPartyId = registration.assignToPartyId,
+                assignToSlotIndex = registration.assignToSlotIndex,
+                species = species,
+                isMegaDefault = species.isMega,
+                itemId = MegaItemSync.requiredMegaStoneIdFor(species, cur.allSpecies)
+            )
+            cur.copy(
+                pokemonRegistration = null,
+                editor = draft.copy(initialSnapshot = draft.currentSnapshot())
+            )
+        }
+    }
+
+    override fun onDismissPokemonRegistration() {
+        _uiState.update { it.copy(pokemonRegistration = null) }
     }
 
     override fun onOpenEditPokemon(item: SavedPokemonUiItem) {
@@ -288,7 +295,6 @@ class PartyViewModel(
         val slots = List(4) { idx -> item.moveSlotIds.getOrNull(idx) }
         val draft = PokemonEditorState(
             editingId = item.id,
-            openSpeciesPickerOnStart = false,
             nickname = item.nickname,
             species = species,
             isMegaDefault = item.isMegaDefault || species.isMega,
@@ -299,7 +305,10 @@ class PartyViewModel(
             moveIds = slots
         )
         _uiState.update {
-            it.copy(editor = draft.copy(initialSnapshot = draft.currentSnapshot()))
+            it.copy(
+                pokemonRegistration = null,
+                editor = draft.copy(initialSnapshot = draft.currentSnapshot())
+            )
         }
     }
 
@@ -317,11 +326,11 @@ class PartyViewModel(
     override fun onChangeEditorSpecies(species: PokemonSpecies) {
         _uiState.update { cur ->
             val ed = cur.editor ?: return@update cur
-            val sameLineage = ed.species.baseSpeciesId == species.baseSpeciesId && !ed.openSpeciesPickerOnStart
+            val sameLineage = ed.species.baseSpeciesId == species.baseSpeciesId
             val nextItemId = MegaItemSync.resolveItemForSpeciesChange(
                 previousSpecies = ed.species,
                 nextSpecies = species,
-                currentItemId = if (ed.openSpeciesPickerOnStart) null else ed.itemId,
+                currentItemId = ed.itemId,
                 allSpecies = cur.allSpecies
             )
             val nextMoveIds = if (sameLineage) {
@@ -331,18 +340,12 @@ class PartyViewModel(
             }
             val updated = ed.copy(
                 species = species,
-                openSpeciesPickerOnStart = false,
                 isMegaDefault = species.isMega,
                 abilityId = species.abilityIds.firstOrNull(),
                 itemId = nextItemId,
                 moveIds = nextMoveIds
             )
-            val snapshot = if (ed.openSpeciesPickerOnStart && ed.editingId == null) {
-                updated.currentSnapshot()
-            } else {
-                ed.initialSnapshot
-            }
-            cur.copy(editor = updated.copy(initialSnapshot = snapshot))
+            cur.copy(editor = updated)
         }
     }
 
@@ -582,8 +585,7 @@ class PartyViewModel(
                         itemId = resolvedItemId,
                         moveIds = slotMoves,
                         assignToPartyId = null,
-                        assignToSlotIndex = null,
-                        openSpeciesPickerOnStart = false
+                        assignToSlotIndex = null
                     )
                     cur.copy(editor = persisted.copy(initialSnapshot = persisted.currentSnapshot()))
                 }

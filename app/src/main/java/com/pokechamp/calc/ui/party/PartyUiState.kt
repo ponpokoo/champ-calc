@@ -68,11 +68,16 @@ data class PokemonEditorSnapshot(
 )
 
 @Immutable
+data class PokemonRegistrationRequest(
+    val assignToPartyId: Long?,
+    val assignToSlotIndex: Int?
+)
+
+@Immutable
 data class PokemonEditorState(
     val editingId: Long? = null,
     val assignToPartyId: Long? = null,
     val assignToSlotIndex: Int? = null,
-    val openSpeciesPickerOnStart: Boolean = false,
     val nickname: String = "",
     val species: PokemonSpecies,
     val isMegaDefault: Boolean = false,
@@ -116,6 +121,7 @@ data class PartyUiState(
     val parties: List<PartyUiItem> = emptyList(),
     val selectedPartyId: Long? = null,
     val savedPokemon: List<SavedPokemonUiItem> = emptyList(),
+    val pokemonRegistration: PokemonRegistrationRequest? = null,
     val editor: PokemonEditorState? = null,
     val partyImport: PartyImportState? = null,
     val slotPickerSlotIndex: Int? = null,
@@ -143,7 +149,9 @@ interface PartyScreenCallbacks {
     fun onUpdatePartyMeta(partyId: Long, name: String, formatTag: String)
     fun onDeleteParty(partyId: Long, deleteExclusivePokemon: Boolean = false)
     fun onSwapPartySlots(indexA: Int, indexB: Int)
-    fun onOpenNewPokemonEditor(assignToPartyId: Long? = null, assignToSlotIndex: Int? = null)
+    fun onOpenPokemonRegistration(assignToPartyId: Long? = null, assignToSlotIndex: Int? = null)
+    fun onSelectPokemonForRegistration(species: PokemonSpecies)
+    fun onDismissPokemonRegistration()
     fun onOpenEditPokemon(item: SavedPokemonUiItem)
     fun onDismissEditor()
     fun onUpdateEditor(transform: (PokemonEditorState) -> PokemonEditorState)

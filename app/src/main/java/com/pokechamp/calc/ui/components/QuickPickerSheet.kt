@@ -228,10 +228,7 @@ fun PokemonQuickPickerSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(shape)
-                                .clickable {
-                                    onSelect(sp)
-                                    onDismiss()
-                                },
+                                .clickable { onSelect(sp) },
                             shape = shape,
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {

@@ -82,6 +82,7 @@ import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
+import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
@@ -202,7 +203,7 @@ fun PartyScreen(
                         onClickLabel = "新しいマイポケモンを登録",
                         onClick = {
                             swapSourceSlotIndex = null
-                            callbacks.onOpenNewPokemonEditor()
+                            callbacks.onOpenPokemonRegistration()
                         }
                     )
                 }
@@ -262,7 +263,7 @@ fun PartyScreen(
                                 items = state.savedPokemon,
                                 searchQuery = boxSearchQuery,
                                 onSearchQueryChange = { boxSearchQuery = it },
-                                onNewPokemon = { callbacks.onOpenNewPokemonEditor() },
+                                onNewPokemon = { callbacks.onOpenPokemonRegistration() },
                                 onEdit = callbacks::onOpenEditPokemon,
                                 onDuplicate = { callbacks.onDuplicateSavedPokemon(it.id) },
                                 onDelete = { pendingDeletePokemon = it },
@@ -494,12 +495,22 @@ fun PartyScreen(
             },
             onCreateNewForSlot = {
                 callbacks.onDismissSlotPicker()
-                callbacks.onOpenNewPokemonEditor(
+                callbacks.onOpenPokemonRegistration(
                     assignToPartyId = selectedParty.id,
                     assignToSlotIndex = slotIdx
                 )
             },
             onDismiss = callbacks::onDismissSlotPicker
+        )
+    }
+
+    if (state.pokemonRegistration != null) {
+        PokemonQuickPickerSheet(
+            title = "登録するポケモンを選択",
+            speciesList = state.allSpecies,
+            format = state.selectedPartyFormat,
+            onSelect = callbacks::onSelectPokemonForRegistration,
+            onDismiss = callbacks::onDismissPokemonRegistration
         )
     }
 

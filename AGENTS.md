@@ -24,7 +24,7 @@ ChampCalc は Pokémon Champions の Android 向けオフラインダメージ�
 
 - 計算や対戦ルールを変更するときは、既存の計算エンジン（`domain/engine`）の実装と関連テストを確認する。変更に応じて 4096 スケールの丸め順、SP・HP% の境界、乱数分布や累計撃破率を検証する。
 - 音声入力を変更するときは、[音声入力仕様](docs/voice-input-spec.md) と関連テスト（`VoiceCommandParserTest`）を確認する。
-- マスターを変更するときは、`app/src/main/assets/data/` の JSON 間の ID 参照、レギュレーションの上書き、関連スプライトとの整合性を確認する。データと必要な画像をアプリに同梱し、オフラインで使えるようにする。
+- マスターを変更するときは、`app/src/main/assets/data/` の JSON 間の ID 参照、レギュレーションの上書き、関連スプライトとの整合性を確認する。データと必要な画像をアプリに同梱し、オフラインで使えるようにする。外部データやスプライトを追加・更新した場合は、取得元・参照 URL・更新手順を [データ・スプライト取得元リファレンス](docs/data-and-sprite-sources.md) に記録する。
 - 汎用アイテム `mega_stone_compatible`（「メガストーン（対応）」）はそのまま表示・保存せず、`MegaItemSync.resolveConcreteMegaStoneId` で種族対応の指定メガストーン（例：フシギバナイト）へ解決する。
 - Room のスキーマ変更では、既存のパーティと計算履歴を保持するマイグレーションを追加し、`app/schemas/` のエクスポート済みスキーマを更新する。
 

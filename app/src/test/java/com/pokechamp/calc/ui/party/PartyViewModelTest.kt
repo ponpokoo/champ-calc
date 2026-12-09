@@ -150,15 +150,18 @@ class PartyViewModelTest {
         val garchomp = state.allSpecies.first { it.id == "garchomp" }
         val flamethrower = state.allMoves.first { it.id == "flamethrower" }
 
-        vm.onOpenNewPokemonEditor()
-        val opened = vm.uiState.value.editor!!
-        assertTrue(opened.openSpeciesPickerOnStart)
-        assertTrue(opened.moveIds.all { it == null })
+        vm.onOpenPokemonRegistration()
+        assertEquals(PokemonRegistrationRequest(null, null), vm.uiState.value.pokemonRegistration)
+        assertNull(vm.uiState.value.editor)
 
         // Pick Charizard, Mega X, add Flamethrower
-        vm.onChangeEditorSpecies(charizard)
-        assertFalse(vm.uiState.value.editor!!.openSpeciesPickerOnStart)
-        assertFalse(vm.uiState.value.editor!!.isDirty)
+        vm.onSelectPokemonForRegistration(charizard)
+        vm.onDismissPokemonRegistration()
+        val draft = vm.uiState.value.editor!!
+        assertNull(vm.uiState.value.pokemonRegistration)
+        assertEquals(charizard, draft.species)
+        assertTrue(draft.moveIds.all { it == null })
+        assertFalse(draft.isDirty)
 
         vm.onToggleEditorMega("charizard_mega_x")
         vm.onSelectEditorMove(0, flamethrower.id)
@@ -185,6 +188,22 @@ class PartyViewModelTest {
     }
 
     @Test
+    fun cancelRegistration_leavesNoDraftOrSavedPokemon() = runTest(testDispatcher) {
+        val vm = createInitializedViewModel()
+        val species = vm.uiState.value.allSpecies.first()
+
+        vm.onOpenPokemonRegistration()
+        vm.onDismissPokemonRegistration()
+        vm.onSelectPokemonForRegistration(species)
+        vm.onSaveEditor()
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.pokemonRegistration)
+        assertNull(vm.uiState.value.editor)
+        assertTrue(vm.uiState.value.savedPokemon.isEmpty())
+    }
+
+    @Test
     fun editorStatTable_bidirectionalNatureSmartCapAndMoveSlotPreservation() = runTest(testDispatcher) {
         val vm = createInitializedViewModel()
 
@@ -194,8 +213,8 @@ class PartyViewModelTest {
         val dragonClaw = state.allMoves.first { it.id == "dragon_claw" }
         val compatibleMegaStone = state.allItems.first { it.id == BattleIds.MEGA_STONE_COMPATIBLE }
 
-        vm.onOpenNewPokemonEditor()
-        vm.onChangeEditorSpecies(garchomp)
+        vm.onOpenPokemonRegistration()
+        vm.onSelectPokemonForRegistration(garchomp)
 
         // Bidirectional nature toggle: DEF+ then SPE- -> RELAXED (one of the 10 previously missing natures!)
         vm.onToggleEditorNatureBoost(StatType.DEF)
@@ -251,8 +270,9 @@ class PartyViewModelTest {
         val garchomp = vm.uiState.value.allSpecies.first { it.id == "garchomp" }
         val partyId = vm.uiState.value.selectedParty!!.id
 
-        vm.onOpenNewPokemonEditor(assignToPartyId = partyId, assignToSlotIndex = 0)
-        vm.onChangeEditorSpecies(garchomp)
+        vm.onOpenPokemonRegistration(assignToPartyId = partyId, assignToSlotIndex = 0)
+        assertNull(vm.uiState.value.editor)
+        vm.onSelectPokemonForRegistration(garchomp)
         vm.onUpdateEditor { it.copy(nickname = "先発ガブ") }
         vm.onSaveEditor(LoadCalcTarget.NONE)
         advanceUntilIdle()
@@ -287,15 +307,15 @@ class PartyViewModelTest {
         val party1Id = vm.uiState.value.selectedParty!!.id
 
         // Create two Pokemon in party 1: exclusiveMon (party 1 only) and sharedMon (party 1 + party 2)
-        vm.onOpenNewPokemonEditor(assignToPartyId = party1Id, assignToSlotIndex = 0)
-        vm.onChangeEditorSpecies(garchomp)
+        vm.onOpenPokemonRegistration(assignToPartyId = party1Id, assignToSlotIndex = 0)
+        vm.onSelectPokemonForRegistration(garchomp)
         vm.onUpdateEditor { it.copy(nickname = "専用個体") }
         vm.onSaveEditor(LoadCalcTarget.NONE)
         advanceUntilIdle()
         vm.onDismissEditor()
 
-        vm.onOpenNewPokemonEditor(assignToPartyId = party1Id, assignToSlotIndex = 1)
-        vm.onChangeEditorSpecies(garchomp)
+        vm.onOpenPokemonRegistration(assignToPartyId = party1Id, assignToSlotIndex = 1)
+        vm.onSelectPokemonForRegistration(garchomp)
         vm.onUpdateEditor { it.copy(nickname = "共有個体") }
         vm.onSaveEditor(LoadCalcTarget.NONE)
         advanceUntilIdle()

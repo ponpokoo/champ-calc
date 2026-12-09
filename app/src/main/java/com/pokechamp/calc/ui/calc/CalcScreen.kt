@@ -431,7 +431,10 @@ fun CalcScreen(
             speciesList = state.allSpecies,
             recentIds = state.recentPokemonIds,
             format = state.field.format,
-            onSelect = callbacks::onSelectAttackerSpecies,
+            onSelect = { species ->
+                callbacks.onSelectAttackerSpecies(species)
+                callbacks.onDismissPicker()
+            },
             onDismiss = callbacks::onDismissPicker
         )
 
@@ -440,7 +443,10 @@ fun CalcScreen(
             speciesList = state.allSpecies,
             recentIds = state.recentPokemonIds,
             format = state.field.format,
-            onSelect = callbacks::onSelectDefenderSpecies,
+            onSelect = { species ->
+                callbacks.onSelectDefenderSpecies(species)
+                callbacks.onDismissPicker()
+            },
             onDismiss = callbacks::onDismissPicker
         )
 

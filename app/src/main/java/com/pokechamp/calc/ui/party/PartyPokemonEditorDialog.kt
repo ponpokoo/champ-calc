@@ -143,9 +143,7 @@ fun MyPokemonEditorDialog(
     allItems: List<ItemData>,
     callbacks: PartyScreenCallbacks
 ) {
-    var showSpeciesPicker by remember(editor.editingId, editor.openSpeciesPickerOnStart) {
-        mutableStateOf(editor.openSpeciesPickerOnStart)
-    }
+    var showSpeciesPicker by remember { mutableStateOf(false) }
     var showAbilityPicker by remember { mutableStateOf(false) }
     var showItemPicker by remember { mutableStateOf(false) }
     var editingMoveSlot by remember { mutableStateOf<Int?>(null) }
@@ -720,19 +718,14 @@ fun MyPokemonEditorDialog(
 
     if (showSpeciesPicker) {
         PokemonQuickPickerSheet(
-            title = if (editor.openSpeciesPickerOnStart) "登録するポケモンを選択" else "ポケモンを変更",
+            title = "ポケモンを変更",
             speciesList = allSpecies,
             format = battleFormat,
             onSelect = { sp ->
                 showSpeciesPicker = false
                 callbacks.onChangeEditorSpecies(sp)
             },
-            onDismiss = {
-                showSpeciesPicker = false
-                if (editor.openSpeciesPickerOnStart) {
-                    callbacks.onDismissEditor()
-                }
-            }
+            onDismiss = { showSpeciesPicker = false }
         )
     }
 
