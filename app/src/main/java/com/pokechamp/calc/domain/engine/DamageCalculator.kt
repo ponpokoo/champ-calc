@@ -401,7 +401,8 @@ object DamageCalculator {
         referenceDefenderCurrentHp: Int,
         overrideBasePower: Int? = null,
         collectTrace: Boolean = false,
-        defenderAtFullHpForTrace: Boolean = true
+        defenderAtFullHpForTrace: Boolean = true,
+        referenceDefenderMaxHp: Int? = null
     ): RollComputation {
         val trace = if (collectTrace) mutableListOf<CalculationTraceLine>() else null
         val moldBreaker = (attacker.abilityActive && BattleIds.isMoldBreakerAbility(attacker.abilityId)) ||
@@ -572,7 +573,7 @@ object DamageCalculator {
             move = move,
             field = field,
             attackerMaxHp = attackerStats.hp,
-            defenderMaxHp = defenderStats.hp,
+            defenderMaxHp = referenceDefenderMaxHp ?: defenderStats.hp,
             referenceDefenderCurrentHp = referenceDefenderCurrentHp,
             attackerGrounded = attackerGrounded,
             defenderGrounded = defenderGrounded,

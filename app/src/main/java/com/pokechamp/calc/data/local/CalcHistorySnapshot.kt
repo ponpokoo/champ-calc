@@ -20,6 +20,7 @@ import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.Weather
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -182,7 +183,8 @@ data class TimelineStepSnapshot(
     val useDefenderItemSnapshot: Boolean = false,
     val eventTypeName: String? = null,
     val customValue: Int = 0,
-    val isRecoveryOverride: Boolean? = null
+    val isRecoveryOverride: Boolean? = null,
+    val defender: BattleSideSnapshot? = null
 ) {
     companion object {
         const val KIND_ATTACK = "ATTACK"
@@ -201,7 +203,9 @@ data class CalcHistorySnapshot(
     val defenderHpBoundaryModeName: String = HpBoundaryMode.CONSERVATIVE_MAX.name,
     val singleFixedEventNames: List<String> = emptyList(),
     val timelineSteps: List<TimelineStepSnapshot> = emptyList(),
-    val isTimeline: Boolean = false
+    val isTimeline: Boolean = false,
+    val queueMaxHp: Int? = null,
+    val queueExactHp: Int? = null
 )
 
 data class RestoredCalcSnapshot(
@@ -212,7 +216,9 @@ data class RestoredCalcSnapshot(
     val defenderHpInput: DefenderHpInput,
     val singleFixedEvents: Set<FixedEventType>,
     val timelineSteps: List<TimelineStep>,
-    val isTimeline: Boolean
+    val isTimeline: Boolean,
+    val queueMaxHp: Int? = null,
+    val queueExactHp: Int? = null
 )
 
 object CalcHistorySnapshotCodec {
@@ -256,7 +262,8 @@ object CalcHistorySnapshotCodec {
         move: MoveData,
         field: FieldState,
         defenderHpInput: DefenderHpInput,
-        steps: List<TimelineStep>
+        steps: List<TimelineStep>,
+        start: TimelineStart? = null
     ): CalcHistorySnapshot = CalcHistorySnapshot(
         attacker = toSideSnapshot(attacker),
         defender = toSideSnapshot(defender),
@@ -266,7 +273,9 @@ object CalcHistorySnapshotCodec {
         defenderHpBoundaryModeName = defenderHpInput.boundaryMode.name,
         singleFixedEventNames = emptyList(),
         timelineSteps = steps.map(::toTimelineStepSnapshot),
-        isTimeline = true
+        isTimeline = true,
+        queueMaxHp = start?.maxHp,
+        queueExactHp = start?.exactHp
     )
 
     fun restore(
@@ -299,7 +308,9 @@ object CalcHistorySnapshotCodec {
             defenderHpInput = defenderHpInput,
             singleFixedEvents = singleFixedEvents,
             timelineSteps = restoredSteps,
-            isTimeline = snapshot.isTimeline && restoredSteps.isNotEmpty()
+            isTimeline = snapshot.isTimeline && restoredSteps.isNotEmpty(),
+            queueMaxHp = snapshot.queueMaxHp,
+            queueExactHp = snapshot.queueExactHp
         )
     }
 
@@ -512,7 +523,8 @@ object CalcHistorySnapshotCodec {
             hitCountOverride = step.hitCountOverride,
             defenderItemId = step.defenderItemId,
             defenderItemActive = step.defenderItemActive,
-            useDefenderItemSnapshot = step.useDefenderItemSnapshot
+            useDefenderItemSnapshot = step.useDefenderItemSnapshot,
+            defender = step.defender?.let(::toSideSnapshot)
         )
         is TimelineStep.FixedEvent -> TimelineStepSnapshot(
             kind = TimelineStepSnapshot.KIND_FIXED,
@@ -544,7 +556,8 @@ object CalcHistorySnapshotCodec {
                 hitCountOverride = snapshot.hitCountOverride,
                 defenderItemId = snapshot.defenderItemId,
                 defenderItemActive = snapshot.defenderItemActive,
-                useDefenderItemSnapshot = snapshot.useDefenderItemSnapshot
+                useDefenderItemSnapshot = snapshot.useDefenderItemSnapshot,
+                defender = snapshot.defender?.let { toBattleSide(it, speciesById) }
             )
         }
         TimelineStepSnapshot.KIND_FIXED -> {

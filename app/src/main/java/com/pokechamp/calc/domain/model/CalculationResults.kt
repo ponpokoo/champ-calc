@@ -169,8 +169,14 @@ sealed interface TimelineStep {
         val hitCountOverride: Int? = null,
         val defenderItemId: String? = null,
         val defenderItemActive: Boolean = false,
-        val useDefenderItemSnapshot: Boolean = false
-    ) : TimelineStep
+        val useDefenderItemSnapshot: Boolean = false,
+        val defender: BattleSide? = null
+    ) : TimelineStep {
+        fun defenderFor(fallback: BattleSide): BattleSide =
+            defender ?: if (useDefenderItemSnapshot) {
+                fallback.copy(itemId = defenderItemId, itemActive = defenderItemActive)
+            } else fallback
+    }
 
     data class FixedEvent(
         override val id: String,
@@ -188,6 +194,14 @@ sealed interface TimelineStep {
     }
 }
 
+data class TimelineStart(
+    val defender: BattleSide,
+    val field: FieldState,
+    val maxHp: Int,
+    val hpInput: DefenderHpInput,
+    val exactHp: Int? = null
+)
+
 data class TimelineStepOutcome(
     val stepId: String,
     val labelJa: String,
@@ -200,7 +214,10 @@ data class TimelineStepOutcome(
     val remainingPctMax: Int,
     val sitrusTriggerProbability: Double,
     val sashTriggerProbability: Double,
-    val disguiseBrokenProbability: Double
+    val disguiseBrokenProbability: Double,
+    val recoveryBerryItemId: String? = null,
+    val recoveryBerryTriggerProbability: Double = 0.0,
+    val oranTriggerProbability: Double = 0.0
 )
 
 data class TimelineResult(

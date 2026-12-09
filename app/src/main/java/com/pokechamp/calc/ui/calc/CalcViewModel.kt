@@ -42,6 +42,7 @@ import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.party.PartySlotUiItem
@@ -291,33 +292,33 @@ class CalcViewModel(
             val defQuick = resolveQuickMoves(restored.defender.species, current.allMoves)
             val defMove = defQuick.firstOrNull { it.category != MoveCategory.STATUS }
                 ?: defQuick.firstOrNull()
-            val restoredSteps = when {
-                restored.timelineSteps.isNotEmpty() -> restored.timelineSteps
-                restored.singleFixedEvents.isNotEmpty() -> {
-                    val ordered = FixedEventType.entries.filter { it in restored.singleFixedEvents }
-                    val pre = ordered.filter(SingleFixedEventCalculator::isPreAttackEvent).map { type ->
-                        TimelineStep.FixedEvent(
-                            id = UUID.randomUUID().toString(),
-                            enabled = true,
-                            labelJa = type.labelJa,
-                            eventType = type
-                        )
-                    }
-                    val post = ordered.filterNot(SingleFixedEventCalculator::isPreAttackEvent).map { type ->
-                        TimelineStep.FixedEvent(
-                            id = UUID.randomUUID().toString(),
-                            enabled = true,
-                            labelJa = type.labelJa,
-                            eventType = type
-                        )
-                    }
-                    val live = buildLiveStep(restored.attacker, restored.defender, restored.move, restored.field, enabled = true)
-                    pre + live + post
+            val restoredQueueSteps = if (restored.isTimeline) {
+                restored.timelineSteps.map { step ->
+                    if (step is TimelineStep.AttackSnapshot && step.id == LIVE_CURRENT_STEP_ID) {
+                        step.copy(id = UUID.randomUUID().toString())
+                    } else step
                 }
-                else -> emptyList()
+            } else emptyList()
+            val restoredQueueStart = if (restoredQueueSteps.isNotEmpty()) {
+                val maxHp = restored.queueMaxHp?.takeIf { it in 1..MAX_EDITABLE_QUEUE_HP }
+                    ?: StatCalculator.calculateAll(restored.defender).hp
+                TimelineStart(
+                    defender = restored.defender,
+                    field = restored.field,
+                    maxHp = maxHp,
+                    hpInput = restored.defenderHpInput,
+                    exactHp = restored.queueExactHp?.coerceIn(0, maxHp)
+                )
+            } else null
+            val restoredFixedSteps = when {
+                restored.isTimeline -> emptyList()
+                restored.timelineSteps.isNotEmpty() -> restored.timelineSteps
+                else -> FixedEventType.entries.filter { it in restored.singleFixedEvents }.map { type ->
+                    TimelineStep.FixedEvent(id = UUID.randomUUID().toString(), eventType = type)
+                }
             }
             updateAndRecalc(restoreConditions = true) {
-                it.copy(
+                recalculateQueue(it.copy(
                     attacker = restored.attacker,
                     defender = restored.defender,
                     selectedMove = restored.move,
@@ -326,14 +327,17 @@ class CalcViewModel(
                     defenderMove = defMove ?: it.defenderMove,
                     field = restored.field,
                     defenderHpInput = restored.defenderHpInput,
-                    timelineSteps = restoredSteps,
+                    singleFixedSteps = restoredFixedSteps,
+                    timelineStart = restoredQueueStart,
+                    timelineSteps = restoredQueueSteps,
+                    isQueueOverwriteDialogOpen = false,
                     isDetailDialogOpen = false,
                     isTimelineSheetOpen = restored.isTimeline,
                     isVoiceInputSheetOpen = false,
                     activePicker = CalcPickerTarget.NONE,
                     partyPickerTargetSide = PartyLoadTargetSide.NONE,
                     typeEditorTarget = TypeEditorTarget.NONE
-                )
+                ))
             }
             return true
         }
@@ -380,7 +384,11 @@ class CalcViewModel(
                 defenderMove = defMove ?: it.defenderMove,
                 field = FieldState(format = format),
                 defenderHpInput = DefenderHpInput(percent = entity.defenderStartHpPercent.coerceIn(1, 100)),
+                singleFixedSteps = emptyList(),
+                timelineStart = null,
                 timelineSteps = emptyList(),
+                timelineResult = null,
+                isQueueOverwriteDialogOpen = false,
                 isDetailDialogOpen = false,
                 isTimelineSheetOpen = false,
                 isVoiceInputSheetOpen = false,
@@ -630,21 +638,7 @@ class CalcViewModel(
         viewModelScope.launch {
             runCatching { userPreferencesRepository.recordRecentMove(move.id) }
         }
-        updateAndRecalc { cur ->
-            val attacker = cur.attacker
-            val defender = cur.defender
-            val steps = cur.timelineSteps.toMutableList()
-            val lastAttackIndex = steps.indexOfLast { it is TimelineStep.AttackSnapshot }
-            if (attacker != null && defender != null && move.id != cur.selectedMove?.id &&
-                lastAttackIndex >= 0 && steps.none { it.id == LIVE_CURRENT_STEP_ID }
-            ) {
-                steps.add(lastAttackIndex + 1, buildLiveStep(attacker, defender, move, cur.field, enabled = true))
-            }
-            cur.copy(
-                selectedMove = move,
-                timelineSteps = steps
-            )
-        }
+        updateAndRecalc { it.copy(selectedMove = move) }
     }
 
     override fun onSelectAttackerAbility(ability: AbilityData?) {
@@ -1203,107 +1197,91 @@ class CalcViewModel(
         }
     }
 
-    override fun onAddCurrentToQueue(): Boolean {
-        val previous = _uiState.getAndUpdate { cur ->
-            val atk = cur.attacker ?: return@getAndUpdate cur
-            val def = cur.defender
-            val mv = cur.selectedMove ?: return@getAndUpdate cur
-            if (cur.timelineSteps.hasReachedManualAttackLimit()) return@getAndUpdate cur
+    override fun onAddCurrentToQueue(): Boolean = addCurrentAttack(overwrite = false)
 
-            val snapshot = TimelineStep.AttackSnapshot(
-                id = UUID.randomUUID().toString(),
-                enabled = true,
-                labelJa = "${atk.species.nameJa} の ${mv.nameJa}",
-                attacker = atk,
-                move = mv,
-                field = cur.field,
-                hitCountOverride = cur.field.manualHitCount,
-                defenderItemId = def?.itemId,
-                defenderItemActive = def?.itemActive ?: false,
-                useDefenderItemSnapshot = def != null
-            )
-            val list = cur.timelineSteps.toMutableList()
-            val liveIndex = list.indexOfFirst { it.id == LIVE_CURRENT_STEP_ID }
-            if (liveIndex >= 0) {
-                list[liveIndex] = snapshot
-            } else {
-                val lastAttackIndex = list.indexOfLast { it is TimelineStep.AttackSnapshot }
-                val insertionIndex = if (lastAttackIndex >= 0) lastAttackIndex + 1 else list.size
-                list.add(insertionIndex, snapshot)
-            }
-            recalculate(cur.copy(timelineSteps = list))
-        }
-        return previous.attacker != null && previous.selectedMove != null &&
-            !previous.timelineSteps.hasReachedManualAttackLimit()
+    override fun onConfirmQueueOverwrite(): Boolean = addCurrentAttack(overwrite = true)
+
+    override fun onDismissQueueOverwrite() {
+        _uiState.update { it.copy(isQueueOverwriteDialogOpen = false) }
     }
 
-    override fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean) {
-        updateAndRecalc { cur ->
-            val nextSteps = if (singleToggleOnly || type.isSingleInstanceEvent()) {
-                val hasEnabled = cur.timelineSteps.any {
-                    it is TimelineStep.FixedEvent && it.eventType == type && it.enabled
-                }
-                val hasDisabled = cur.timelineSteps.any {
-                    it is TimelineStep.FixedEvent && it.eventType == type && !it.enabled
-                }
-                when {
-                    hasEnabled -> {
-                        cur.timelineSteps.filterNot { it is TimelineStep.FixedEvent && it.eventType == type }
-                    }
-                    hasDisabled -> {
-                        cur.timelineSteps.map { step ->
-                            if (step is TimelineStep.FixedEvent && step.eventType == type) {
-                                step.copy(enabled = true)
-                            } else {
-                                step
-                            }
-                        }
-                    }
-                    else -> {
-                        val event = TimelineStep.FixedEvent(
-                            id = UUID.randomUUID().toString(),
-                            enabled = true,
-                            labelJa = type.labelJa,
-                            eventType = type
-                        )
-                        if (SingleFixedEventCalculator.isPreAttackEvent(type)) {
-                            listOf(event) + cur.timelineSteps
-                        } else {
-                            cur.timelineSteps + event
-                        }
-                    }
-                }
-            } else {
-                val count = cur.timelineSteps.count { step ->
-                    step is TimelineStep.FixedEvent && step.eventType == type
-                }
-                if (count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE) return@updateAndRecalc cur
+    private fun addCurrentAttack(overwrite: Boolean): Boolean {
+        val previous = _uiState.getAndUpdate { cur ->
+            if (overwrite && !cur.isQueueOverwriteDialogOpen) return@getAndUpdate cur
+            val atk = cur.attacker ?: return@getAndUpdate cur
+            val def = cur.defender ?: return@getAndUpdate cur
+            val move = cur.selectedMove ?: return@getAndUpdate cur
+            val replacesQueue = cur.hasDifferentQueueTarget
+            if (replacesQueue && !overwrite) {
+                return@getAndUpdate cur.copy(isQueueOverwriteDialogOpen = true)
+            }
+            if (!replacesQueue && cur.timelineSteps.hasReachedManualAttackLimit()) {
+                return@getAndUpdate cur.copy(isQueueOverwriteDialogOpen = false)
+            }
+            val attack = TimelineStep.AttackSnapshot(
+                id = UUID.randomUUID().toString(),
+                labelJa = "${atk.species.nameJa} の ${move.nameJa}",
+                attacker = atk,
+                move = move,
+                field = cur.field,
+                hitCountOverride = cur.field.manualHitCount,
+                defender = def.copy(currentHpPercent = 100)
+            )
+            val start = if (replacesQueue) null else cur.timelineStart
+            val steps = if (replacesQueue) listOf(attack) else cur.timelineSteps + attack
+            recalculateQueue(cur.copy(
+                timelineStart = start ?: captureQueueStart(cur, def),
+                timelineSteps = steps,
+                isQueueOverwriteDialogOpen = false
+            ))
+        }
+        if (previous.attacker == null || previous.defender == null || previous.selectedMove == null) return false
+        if (overwrite && !previous.isQueueOverwriteDialogOpen) return false
+        return if (previous.hasDifferentQueueTarget) overwrite else !previous.timelineSteps.hasReachedManualAttackLimit()
+    }
 
-                // Repeatable per-turn / multi-trigger event: append 1 instance per tap
-                val event = TimelineStep.FixedEvent(
-                    id = UUID.randomUUID().toString(),
-                    enabled = true,
-                    labelJa = type.labelJa,
-                    eventType = type
-                )
-                if (SingleFixedEventCalculator.isPreAttackEvent(type)) {
-                    listOf(event) + cur.timelineSteps
-                } else {
-                    cur.timelineSteps + event
-                }
-            }
-            val attacker = cur.attacker
-            val defender = cur.defender
-            val move = cur.selectedMove
-            val stepsWithCurrentAttack = if (cur.timelineSteps.isEmpty() && nextSteps.isNotEmpty() &&
-                attacker != null && defender != null && move != null
-            ) {
-                val live = buildLiveStep(attacker, defender, move, cur.field, enabled = true)
-                if (SingleFixedEventCalculator.isPreAttackEvent(type)) nextSteps + live else listOf(live) + nextSteps
+    private fun captureQueueStart(state: CalcUiState, defender: BattleSide): TimelineStart =
+        TimelineStart(defender, state.field, StatCalculator.calculateAll(defender).hp, state.defenderHpInput)
+
+    override fun onToggleSingleFixedEvent(type: FixedEventType) {
+        updateAndRecalc { cur ->
+            cur.copy(singleFixedSteps = editFixedEvent(cur.singleFixedSteps, type, toggle = true))
+        }
+    }
+
+    override fun onToggleFixedEventInQueue(type: FixedEventType) {
+        _uiState.update { cur ->
+            val defender = cur.defender ?: return@update cur
+            recalculateQueue(cur.copy(
+                timelineStart = cur.timelineStart ?: captureQueueStart(cur, defender),
+                timelineSteps = editFixedEvent(cur.timelineSteps, type, toggle = type.isSingleInstanceEvent())
+            ))
+        }
+    }
+
+    private fun editFixedEvent(steps: List<TimelineStep>, type: FixedEventType, toggle: Boolean): List<TimelineStep> {
+        val matching = steps.filterIsInstance<TimelineStep.FixedEvent>().filter { it.eventType == type }
+        if (toggle && matching.isNotEmpty()) {
+            return if (matching.any { it.enabled }) {
+                steps.filterNot { it in matching }
             } else {
-                nextSteps
+                steps.map { if (it is TimelineStep.FixedEvent && it.eventType == type) it.copy(enabled = true) else it }
             }
-            cur.copy(timelineSteps = stepsWithCurrentAttack)
+        }
+        if (matching.size >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE) return steps
+        val event = TimelineStep.FixedEvent(
+            id = UUID.randomUUID().toString(),
+            labelJa = if (type == FixedEventType.SITRUS_BERRY) "オボン（1/4回復）" else type.labelJa,
+            eventType = type
+        )
+        return if (SingleFixedEventCalculator.isPreAttackEvent(type)) listOf(event) + steps else steps + event
+    }
+
+    override fun onEditQueueHp(maxHp: Int, startHp: Int) {
+        if (maxHp !in 1..MAX_EDITABLE_QUEUE_HP || startHp !in 0..maxHp) return
+        _uiState.update { cur ->
+            val start = cur.timelineStart ?: return@update cur
+            recalculateQueue(cur.copy(timelineStart = start.copy(maxHp = maxHp, exactHp = startHp)))
         }
     }
 
@@ -1316,17 +1294,17 @@ class CalcViewModel(
     }
 
     override fun onMoveTimelineStep(fromIndex: Int, toIndex: Int) {
-        updateAndRecalc { cur ->
+        _uiState.update { cur ->
             val list = cur.timelineSteps.toMutableList()
-            if (fromIndex !in list.indices || toIndex !in list.indices) return@updateAndRecalc cur
+            if (fromIndex !in list.indices || toIndex !in list.indices) return@update cur
             val moved = list.removeAt(fromIndex)
             list.add(toIndex, moved)
-            cur.copy(timelineSteps = list)
+            recalculateQueue(cur.copy(timelineSteps = list))
         }
     }
 
     override fun onToggleTimelineStep(stepId: String, enabled: Boolean) {
-        updateAndRecalc { cur ->
+        _uiState.update { cur ->
             val updated = cur.timelineSteps.map { step ->
                 if (step.id != stepId) step
                 else when (step) {
@@ -1334,20 +1312,26 @@ class CalcViewModel(
                     is TimelineStep.FixedEvent -> step.copy(enabled = enabled)
                 }
             }
-            cur.copy(timelineSteps = updated)
+            recalculateQueue(cur.copy(timelineSteps = updated))
         }
     }
 
     override fun onRemoveTimelineStep(stepId: String) {
-        updateAndRecalc { cur ->
-            cur.copy(timelineSteps = cur.timelineSteps.filterNot { it.id == stepId })
+        _uiState.update { cur ->
+            recalculateQueue(cur.copy(timelineSteps = cur.timelineSteps.filterNot { it.id == stepId }))
         }
     }
 
     override fun onClearTimeline() {
-        updateAndRecalc { cur ->
-            cur.copy(timelineSteps = emptyList(), timelineResult = null)
+        _uiState.update { it.copy(timelineStart = null, timelineSteps = emptyList(), timelineResult = null) }
+    }
+
+    private fun recalculateQueue(state: CalcUiState): CalcUiState {
+        val start = state.timelineStart
+        if (start == null || state.timelineSteps.isEmpty()) {
+            return state.copy(timelineStart = null, timelineResult = null)
         }
+        return state.copy(timelineResult = TimelineSimulator.simulateQueue(start, state.timelineSteps))
     }
 
     override fun onSaveCurrentResult() {
@@ -1356,7 +1340,7 @@ class CalcViewModel(
         val def = cur.defender ?: return
         val mv = cur.selectedMove ?: return
         val res = cur.damageResult ?: return
-        val enabledFixedSteps = cur.timelineSteps.filter { step ->
+        val enabledFixedSteps = cur.singleFixedSteps.filter { step ->
             step.id == LIVE_CURRENT_STEP_ID ||
                 (step is TimelineStep.FixedEvent && step.enabled && !SingleFixedEventCalculator.isRecoveryForDefender(step, def))
         }
@@ -1389,18 +1373,19 @@ class CalcViewModel(
     override fun onSaveTimelineResult() {
         val cur = _uiState.value
         val atk = cur.attacker ?: return
-        val def = cur.defender ?: return
+        val start = cur.timelineStart ?: return
         val mv = cur.selectedMove ?: return
         val tlResult = cur.timelineResult ?: return
         if (cur.timelineSteps.isEmpty()) return
         val entity = CalcShareFormatter.buildTimelineSavedEntity(
             fallbackAttacker = atk,
-            defender = def,
+            defender = start.defender,
             fallbackMove = mv,
-            field = cur.field,
-            defenderHpInput = cur.defenderHpInput,
+            field = start.field,
+            defenderHpInput = start.hpInput,
             steps = cur.timelineSteps,
-            result = tlResult
+            result = tlResult,
+            start = start
         )
         viewModelScope.launch {
             calcHistoryRepository.saveResult(entity)
@@ -1428,13 +1413,13 @@ class CalcViewModel(
 
     override fun buildTimelineShareText(): String? {
         val cur = _uiState.value
-        val def = cur.defender ?: return null
+        val start = cur.timelineStart ?: return null
         val tlResult = cur.timelineResult ?: return null
         if (cur.timelineSteps.isEmpty()) return null
         return CalcShareFormatter.buildTimelineShareText(
-            defender = def,
+            defender = start.defender,
             steps = cur.timelineSteps,
-            defenderHpPercent = cur.defenderHpInput.percent,
+            defenderHpPercent = tlResult.startHpRange.percent,
             result = tlResult
         )
     }
@@ -1482,25 +1467,6 @@ class CalcViewModel(
         }
     }
 
-    private fun buildLiveStep(
-        attacker: BattleSide,
-        defender: BattleSide,
-        move: MoveData,
-        field: FieldState,
-        enabled: Boolean
-    ): TimelineStep.AttackSnapshot = TimelineStep.AttackSnapshot(
-        id = LIVE_CURRENT_STEP_ID,
-        enabled = enabled,
-        labelJa = "${attacker.species.nameJa} の ${move.nameJa}",
-        attacker = attacker,
-        move = move,
-        field = field,
-        hitCountOverride = field.manualHitCount,
-        defenderItemId = defender.itemId,
-        defenderItemActive = defender.itemActive,
-        useDefenderItemSnapshot = true
-    )
-
     private fun recalculate(state: CalcUiState): CalcUiState {
         val atk = state.attacker ?: return state
         val def = state.defender ?: return state
@@ -1521,16 +1487,6 @@ class CalcViewModel(
             field = field,
             defenderHpInput = state.defenderHpInput
         )
-        val syncedSteps = state.timelineSteps
-            .takeUnless { it.singleOrNull()?.id == LIVE_CURRENT_STEP_ID }
-            .orEmpty()
-            .map { step ->
-                if (step.id == LIVE_CURRENT_STEP_ID) {
-                    buildLiveStep(atk, def, mv, field, enabled = step.enabled)
-                } else {
-                    step
-                }
-            }
         val singleFixedSummary = SingleFixedEventCalculator.calculateFromTimeline(
             attacker = atk,
             defender = def,
@@ -1538,22 +1494,14 @@ class CalcViewModel(
             field = field,
             defenderHpInput = state.defenderHpInput,
             baseResult = normalResult,
-            timelineSteps = syncedSteps,
+            timelineSteps = state.singleFixedSteps,
             liveStepId = LIVE_CURRENT_STEP_ID
-        )
-        val timelineResult = if (syncedSteps.isEmpty()) null else TimelineSimulator.simulate(
-            defender = def,
-            steps = syncedSteps,
-            defenderHpInput = state.defenderHpInput,
-            fixedEventField = field
         )
         return state.copy(
             field = field,
-            timelineSteps = syncedSteps,
             damageResult = normalResult,
             critDamageResult = critResult,
-            singleFixedSummary = singleFixedSummary,
-            timelineResult = timelineResult
+            singleFixedSummary = singleFixedSummary
         )
     }
 

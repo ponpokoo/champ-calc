@@ -12,24 +12,29 @@ import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.TimelineResult
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.ui.party.PartyUiItem
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 
-/** Step ID for the live auto-synced current calculation step in the additive queue. */
-const val LIVE_CURRENT_STEP_ID = "__live_current_attack__"
+/** Marker for pre/post-attack fixed events in older calculation history. */
+internal const val LIVE_CURRENT_STEP_ID = "__live_current_attack__"
 internal const val MAX_REPEATED_FIXED_EVENTS_PER_TYPE = 10
+internal const val MAX_EDITABLE_QUEUE_HP = 999
 private const val MAX_MANUAL_ATTACK_STEPS = 10
 
 internal fun List<TimelineStep>.manualAttackCount(): Int =
-    count { it is TimelineStep.AttackSnapshot && it.id != LIVE_CURRENT_STEP_ID }
+    count { it is TimelineStep.AttackSnapshot }
 
 internal fun List<TimelineStep>.hasReachedManualAttackLimit(): Boolean =
     manualAttackCount() >= MAX_MANUAL_ATTACK_STEPS
 
+internal val CalcUiState.hasDifferentQueueTarget: Boolean
+    get() = timelineStart?.defender?.species?.id?.let { it != defender?.species?.id } == true
+
 /** Single-trigger fixed events (ON/OFF toggle, never duplicated); all others can be added repeatedly. */
 fun FixedEventType.isSingleInstanceEvent(): Boolean =
-    this == FixedEventType.STEALTH_ROCK || this == FixedEventType.SITRUS_BERRY
+    this == FixedEventType.STEALTH_ROCK
 
 enum class TypeEditorTarget {
     NONE,
@@ -89,8 +94,11 @@ data class CalcUiState(
     val damageResult: DamageResult? = null,
     val critDamageResult: DamageResult? = null,
     val singleFixedSummary: SingleFixedEventSummary? = null,
+    val singleFixedSteps: List<TimelineStep> = emptyList(),
+    val timelineStart: TimelineStart? = null,
     val timelineSteps: List<TimelineStep> = emptyList(),
     val timelineResult: TimelineResult? = null,
+    val isQueueOverwriteDialogOpen: Boolean = false,
     val activePicker: CalcPickerTarget = CalcPickerTarget.NONE,
     val partyPickerTargetSide: PartyLoadTargetSide = PartyLoadTargetSide.NONE,
     val typeEditorTarget: TypeEditorTarget = TypeEditorTarget.NONE,

@@ -23,6 +23,7 @@ import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import org.junit.Assert.assertEquals
@@ -153,6 +154,30 @@ class CalcHistorySnapshotCodecTest {
         assertEquals(hpInput, restored.defenderHpInput)
         assertEquals(fixedEvents, restored.singleFixedEvents)
         assertTrue(restored.timelineSteps.isEmpty())
+    }
+
+    @Test
+    fun editedQueueHpAndAttackDefenderRoundTrip() {
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(megaHeatran, itemId = "sitrus_berry")
+        val field = FieldState()
+        val start = TimelineStart(defender, field, 210, DefenderHpInput(50), exactHp = 113)
+        val rowDefender = defender.copy(stages = StatStages(def = -1), itemId = null)
+        val step = TimelineStep.AttackSnapshot(
+            "attack", labelJa = earthquake.nameJa, attacker = attacker, move = earthquake,
+            field = field, defender = rowDefender
+        )
+
+        val saved = CalcHistorySnapshotCodec.fromTimeline(
+            attacker, defender, earthquake, field, start.hpInput, listOf(step), start
+        )
+        val decoded = CalcHistorySnapshotCodec.decodeOrNull(CalcHistorySnapshotCodec.encode(saved))!!
+        val restored = CalcHistorySnapshotCodec.restore(decoded, speciesMap, movesMap)!!
+
+        assertEquals(defender, restored.defender)
+        assertEquals(210, restored.queueMaxHp)
+        assertEquals(113, restored.queueExactHp)
+        assertEquals(rowDefender, (restored.timelineSteps.single() as TimelineStep.AttackSnapshot).defender)
     }
 
     @Test

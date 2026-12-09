@@ -5,22 +5,26 @@ import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.HpBoundaryMode
+import com.pokechamp.calc.domain.model.HpRange
 import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MoveHitRule
+import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.TimelineResult
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.TimelineStepOutcome
 
 /**
- * Exact DP convolution timeline simulator over (hp in 0..maxHp, 4-bit flags) using
+ * Exact DP convolution timeline simulator over (hp in 0..maxHp, survival flags) using
  * DoubleArray ping-pong buffers with zero Monte Carlo approximation.
  *
- * State bitmask (4 bits = 16 flag combinations):
+ * State bitmask:
  *   bit 0 (1): Recovery berry consumed (Sitrus / Oran)
  *   bit 1 (2): Focus Sash / Sturdy consumed
  *   bit 2 (4): Disguise broken
  *   bit 3 (8): Auto Sitrus Berry triggered during this simulation
+ *   bit 4 (16): Auto Oran Berry triggered during this simulation
  */
 object TimelineSimulator {
 
@@ -28,15 +32,17 @@ object TimelineSimulator {
     private const val FLAG_SASH_CONSUMED = 1 shl 1
     private const val FLAG_DISGUISE_BROKEN = 1 shl 2
     private const val FLAG_AUTO_SITRUS_TRIGGERED = 1 shl 3
-    private const val FLAG_COUNT = 16
+    private const val FLAG_AUTO_ORAN_TRIGGERED = 1 shl 4
+    private const val FLAG_BITS = 5
+    private const val FLAG_COUNT = 1 shl FLAG_BITS
 
     private val VAR_2_TO_5_WEIGHTS = doubleArrayOf(0.0, 0.0, 0.35, 0.35, 0.15, 0.15)
     private val LOADED_DICE_WEIGHTS = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.50, 0.50)
 
-    private enum class AutoRecoveryBerry {
-        NONE,
-        SITRUS,
-        ORAN
+    private enum class AutoRecoveryBerry(val itemId: String?, val triggerFlag: Int) {
+        NONE(null, 0),
+        SITRUS(BattleIds.SITRUS_BERRY, FLAG_AUTO_SITRUS_TRIGGERED),
+        ORAN(BattleIds.ORAN_BERRY, FLAG_AUTO_ORAN_TRIGGERED)
     }
 
     private data class DefenderSurvivalConfig(
@@ -58,6 +64,16 @@ object TimelineSimulator {
         val sashTriggerProbability: Double
     )
 
+    fun simulateQueue(start: TimelineStart, steps: List<TimelineStep>): TimelineResult =
+        simulate(
+            defender = start.defender,
+            steps = steps,
+            defenderHpInput = start.hpInput,
+            sitrusAlreadyConsumed = false,
+            fixedEventField = start.field,
+            queueStart = start
+        )
+
     /** [fixedEventField] is shared by fixed events; attacks retain their snapshot fields. */
     fun simulate(
         defender: BattleSide,
@@ -67,20 +83,16 @@ object TimelineSimulator {
         defenderHasFocusSash: Boolean? = null,
         defenderHasDisguise: Boolean? = null,
         sitrusAlreadyConsumed: Boolean? = null,
-        fixedEventField: FieldState = FieldState()
+        fixedEventField: FieldState = FieldState(),
+        queueStart: TimelineStart? = null
     ): TimelineResult {
-        val maxHp = StatCalculator.calculateAll(defender).hp
-        val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, maxHp)
-        val hasEnabledManualSitrus = steps.any {
+        val maxHp = queueStart?.maxHp ?: StatCalculator.calculateAll(defender).hp
+        val hpRange = queueStart?.exactHp?.coerceIn(0, maxHp)?.let { hp ->
+            HpRange(HpPercentRangeCalculator.displayPercent(hp, maxHp), hp, hp, maxHp)
+        } ?: HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, maxHp)
+        val hasEnabledManualSitrus = queueStart == null && steps.any {
             it is TimelineStep.FixedEvent && it.enabled && it.eventType == FixedEventType.SITRUS_BERRY
         }
-
-        fun resolveStepDefender(step: TimelineStep): BattleSide =
-            if (step is TimelineStep.AttackSnapshot && step.useDefenderItemSnapshot) {
-                defender.copy(itemId = step.defenderItemId, itemActive = step.defenderItemActive)
-            } else {
-                defender
-            }
 
         fun resolveAutoBerry(stepDefender: BattleSide): AutoRecoveryBerry {
             defenderHasSitrusBerry?.let { forced ->
@@ -95,7 +107,7 @@ object TimelineSimulator {
         }
 
         fun resolveSurvival(stepDefender: BattleSide): DefenderSurvivalConfig = DefenderSurvivalConfig(
-            autoBerry = resolveAutoBerry(stepDefender),
+            autoBerry = resolveAutoBerry(if (queueStart != null) defender else stepDefender),
             hasFocusSash = defenderHasFocusSash
                 ?: (stepDefender.itemActive && stepDefender.itemId == BattleIds.FOCUS_SASH),
             hasSturdy = stepDefender.abilityActive && stepDefender.abilityId == BattleIds.STURDY,
@@ -103,23 +115,44 @@ object TimelineSimulator {
                 ?: (stepDefender.abilityActive && stepDefender.abilityId == BattleIds.DISGUISE)
         )
 
-        // The starting HP distribution changes between runs, but each attack's rolls use max HP.
+        val hpScalingRolls = mutableMapOf<Int, (Int) -> DamageCalculator.RollComputation>()
         val attackRolls = steps.map { step ->
             if (step is TimelineStep.AttackSnapshot && step.enabled) {
+                val stepDefender = step.defenderFor(defender)
                 DamageCalculator.computeRolls(
-                    attacker = step.attacker,
-                    defender = resolveStepDefender(step),
-                    move = step.move,
-                    field = step.field,
-                    referenceDefenderCurrentHp = maxHp
+                    attacker = step.attacker, defender = stepDefender, move = step.move,
+                    field = step.field, referenceDefenderCurrentHp = maxHp,
+                    referenceDefenderMaxHp = queueStart?.maxHp
                 )
             } else {
                 null
             }
         }
+        if (queueStart != null) {
+            steps.forEachIndexed { index, step ->
+                if (step is TimelineStep.AttackSnapshot && step.enabled &&
+                    step.move.specialRule == MoveSpecialRule.HP_SCALING_TARGET
+                ) {
+                    val stepDefender = step.defenderFor(defender)
+                    val byHp = mutableMapOf<Int, DamageCalculator.RollComputation>()
+                    hpScalingRolls[index] = { hp ->
+                        byHp.getOrPut(hp) {
+                            DamageCalculator.computeRolls(
+                                attacker = step.attacker, defender = stepDefender, move = step.move,
+                                field = step.field, referenceDefenderCurrentHp = hp,
+                                referenceDefenderMaxHp = maxHp
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
-        val stepSurvivals = steps.map { step -> resolveSurvival(resolveStepDefender(step)) }
         val defaultSurvival = resolveSurvival(defender)
+        val stepSurvivals = steps.map { step ->
+            if (step is TimelineStep.AttackSnapshot) resolveSurvival(step.defenderFor(defender))
+            else defaultSurvival
+        }
         val hasAnyAutoBerry = defaultSurvival.autoBerry != AutoRecoveryBerry.NONE ||
             stepSurvivals.any { it.autoBerry != AutoRecoveryBerry.NONE }
 
@@ -128,6 +161,8 @@ object TimelineSimulator {
             maxHp = maxHp,
             steps = steps,
             attackRolls = attackRolls,
+            hpScalingRolls = hpScalingRolls,
+            manualSitrusConsumesBerry = queueStart == null,
             stepSurvivals = stepSurvivals,
             defaultSurvival = defaultSurvival,
             hasAnyAutoBerry = hasAnyAutoBerry,
@@ -143,6 +178,8 @@ object TimelineSimulator {
                 maxHp = maxHp,
                 steps = steps,
                 attackRolls = attackRolls,
+                hpScalingRolls = hpScalingRolls,
+                manualSitrusConsumesBerry = queueStart == null,
                 stepSurvivals = stepSurvivals,
                 defaultSurvival = defaultSurvival,
                 hasAnyAutoBerry = hasAnyAutoBerry,
@@ -164,6 +201,8 @@ object TimelineSimulator {
                     maxHp = maxHp,
                     steps = steps,
                     attackRolls = attackRolls,
+                    hpScalingRolls = hpScalingRolls,
+                    manualSitrusConsumesBerry = queueStart == null,
                     stepSurvivals = stepSurvivals,
                     defaultSurvival = defaultSurvival,
                     hasAnyAutoBerry = hasAnyAutoBerry,
@@ -296,6 +335,8 @@ object TimelineSimulator {
         maxHp: Int,
         steps: List<TimelineStep>,
         attackRolls: List<DamageCalculator.RollComputation?>,
+        hpScalingRolls: Map<Int, (Int) -> DamageCalculator.RollComputation>,
+        manualSitrusConsumesBerry: Boolean,
         stepSurvivals: List<DefenderSurvivalConfig>,
         defaultSurvival: DefenderSurvivalConfig,
         hasAnyAutoBerry: Boolean,
@@ -324,14 +365,12 @@ object TimelineSimulator {
             if (step.enabled) {
                 when (step) {
                     is TimelineStep.AttackSnapshot -> {
-                        val swapped = applyAttackStep(
-                            curr = curr,
-                            next = next,
-                            maxHp = maxHp,
-                            step = step,
-                            survival = survival,
-                            comp = checkNotNull(attackRolls[index])
-                        )
+                        val rollsByHp = hpScalingRolls[index]
+                        val swapped = if (rollsByHp != null) {
+                            applyHpScaledAttack(curr, next, maxHp, step, survival, rollsByHp)
+                        } else {
+                            applyAttackStep(curr, next, maxHp, step, survival, checkNotNull(attackRolls[index]))
+                        }
                         curr = swapped.first
                         next = swapped.second
                     }
@@ -348,7 +387,8 @@ object TimelineSimulator {
                                 next = next,
                                 maxHp = maxHp,
                                 amount = amount,
-                                markBerryConsumed = step.eventType == FixedEventType.SITRUS_BERRY
+                                markBerryConsumed = manualSitrusConsumesBerry &&
+                                    step.eventType == FixedEventType.SITRUS_BERRY
                             )
                         } else {
                             applyFixedDamage(
@@ -366,18 +406,26 @@ object TimelineSimulator {
                 }
             }
 
-            outcomes.add(
-                summarizeDistribution(
-                    dist = curr,
-                    maxHp = maxHp,
-                    stepId = step.id,
-                    labelJa = when (step) {
-                        is TimelineStep.FixedEvent -> step.effectiveLabelJa
-                        else -> step.labelJa
-                    },
-                    enabled = step.enabled
-                )
+            val previous = outcomes.lastOrNull()
+            val outcome = summarizeDistribution(
+                dist = curr,
+                maxHp = maxHp,
+                stepId = step.id,
+                labelJa = when (step) {
+                    is TimelineStep.FixedEvent -> step.effectiveLabelJa
+                    else -> step.labelJa
+                },
+                enabled = step.enabled
             )
+            val triggerProbability = when (survival.autoBerry) {
+                AutoRecoveryBerry.SITRUS -> outcome.sitrusTriggerProbability - (previous?.sitrusTriggerProbability ?: 0.0)
+                AutoRecoveryBerry.ORAN -> outcome.oranTriggerProbability - (previous?.oranTriggerProbability ?: 0.0)
+                AutoRecoveryBerry.NONE -> 0.0
+            }.coerceIn(0.0, 1.0)
+            outcomes.add(outcome.copy(
+                recoveryBerryItemId = survival.autoBerry.itemId,
+                recoveryBerryTriggerProbability = triggerProbability
+            ))
         }
 
         val finalSnap = outcomes.lastOrNull() ?: summarizeDistribution(curr, maxHp, "final", "最終", true)
@@ -392,6 +440,30 @@ object TimelineSimulator {
             sitrusTriggerProbability = finalSnap.sitrusTriggerProbability,
             sashTriggerProbability = finalSnap.sashTriggerProbability
         )
+    }
+
+    private fun applyHpScaledAttack(
+        curr: DoubleArray,
+        next: DoubleArray,
+        maxHp: Int,
+        step: TimelineStep.AttackSnapshot,
+        survival: DefenderSurvivalConfig,
+        rollsByHp: (Int) -> DamageCalculator.RollComputation
+    ): Pair<DoubleArray, DoubleArray> {
+        next.fill(0.0)
+        curr.copyInto(next, endIndex = FLAG_COUNT)
+        val input = DoubleArray(curr.size)
+        val scratch = DoubleArray(curr.size)
+        for (hp in 1..maxHp) {
+            val first = stateIndex(hp, 0)
+            val end = first + FLAG_COUNT
+            if ((first until end).none { curr[it] > 0.0 }) continue
+            input.fill(0.0)
+            curr.copyInto(input, destinationOffset = first, startIndex = first, endIndex = end)
+            val outcome = applyAttackStep(input, scratch, maxHp, step, survival, rollsByHp(hp)).first
+            for (i in outcome.indices) next[i] += outcome[i]
+        }
+        return next to curr
     }
 
     private fun applyAttackStep(
@@ -649,10 +721,7 @@ object TimelineSimulator {
                         AutoRecoveryBerry.NONE -> 0
                     }
                     nextHp = minOf(maxHp, nextHp + heal)
-                    nextFlags = nextFlags or FLAG_BERRY_CONSUMED
-                    if (autoBerry == AutoRecoveryBerry.SITRUS) {
-                        nextFlags = nextFlags or FLAG_AUTO_SITRUS_TRIGGERED
-                    }
+                    nextFlags = nextFlags or FLAG_BERRY_CONSUMED or autoBerry.triggerFlag
                 }
                 nextDisguiseOrZero[stateIndex(nextHp, nextFlags)] += prob
                 continue
@@ -721,10 +790,7 @@ object TimelineSimulator {
                 AutoRecoveryBerry.NONE -> 0
             }
             nextHp = minOf(maxHp, nextHp + heal)
-            nextFlags = nextFlags or FLAG_BERRY_CONSUMED
-            if (autoBerry == AutoRecoveryBerry.SITRUS) {
-                nextFlags = nextFlags or FLAG_AUTO_SITRUS_TRIGGERED
-            }
+            nextFlags = nextFlags or FLAG_BERRY_CONSUMED or autoBerry.triggerFlag
         }
 
         next[stateIndex(nextHp, nextFlags)] += branchProb
@@ -764,10 +830,7 @@ object TimelineSimulator {
                     AutoRecoveryBerry.NONE -> 0
                 }
                 nextHp = minOf(maxHp, nextHp + heal)
-                nextFlags = nextFlags or FLAG_BERRY_CONSUMED
-                if (autoBerry == AutoRecoveryBerry.SITRUS) {
-                    nextFlags = nextFlags or FLAG_AUTO_SITRUS_TRIGGERED
-                }
+                nextFlags = nextFlags or FLAG_BERRY_CONSUMED or autoBerry.triggerFlag
             }
 
             next[stateIndex(nextHp, nextFlags)] += prob
@@ -809,6 +872,7 @@ object TimelineSimulator {
     ): TimelineStepOutcome {
         var koProb = 0.0
         var sitrusProb = 0.0
+        var oranProb = 0.0
         var sashProb = 0.0
         var disguiseProb = 0.0
         var minHp = maxHp
@@ -821,6 +885,7 @@ object TimelineSimulator {
             val flags = stateFlags(idx)
             if (hp == 0) koProb += p
             if ((flags and FLAG_AUTO_SITRUS_TRIGGERED) != 0) sitrusProb += p
+            if ((flags and FLAG_AUTO_ORAN_TRIGGERED) != 0) oranProb += p
             if ((flags and FLAG_SASH_CONSUMED) != 0) sashProb += p
             if ((flags and FLAG_DISGUISE_BROKEN) != 0) disguiseProb += p
             if (hp < minHp) minHp = hp
@@ -842,11 +907,12 @@ object TimelineSimulator {
             remainingPctMax = HpPercentRangeCalculator.displayPercent(maxHpFound, maxHp),
             sitrusTriggerProbability = sitrusProb.coerceIn(0.0, 1.0),
             sashTriggerProbability = sashProb.coerceIn(0.0, 1.0),
-            disguiseBrokenProbability = disguiseProb.coerceIn(0.0, 1.0)
+            disguiseBrokenProbability = disguiseProb.coerceIn(0.0, 1.0),
+            oranTriggerProbability = oranProb.coerceIn(0.0, 1.0)
         )
     }
 
-    private fun stateIndex(hp: Int, flags: Int): Int = (hp shl 4) or flags
-    private fun stateHp(idx: Int): Int = idx ushr 4
-    private fun stateFlags(idx: Int): Int = idx and 15
+    private fun stateIndex(hp: Int, flags: Int): Int = (hp shl FLAG_BITS) or flags
+    private fun stateHp(idx: Int): Int = idx ushr FLAG_BITS
+    private fun stateFlags(idx: Int): Int = idx and (FLAG_COUNT - 1)
 }

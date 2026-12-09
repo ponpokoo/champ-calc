@@ -25,6 +25,7 @@ import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.Weather
 import java.util.Locale
 
@@ -278,7 +279,8 @@ object CalcShareFormatter {
         field: FieldState,
         defenderHpInput: DefenderHpInput,
         steps: List<TimelineStep>,
-        result: TimelineResult
+        result: TimelineResult,
+        start: TimelineStart? = null
     ): SavedCalcResultEntity {
         val firstAttack = steps.filterIsInstance<TimelineStep.AttackSnapshot>().firstOrNull { it.enabled }
             ?: steps.filterIsInstance<TimelineStep.AttackSnapshot>().firstOrNull()
@@ -300,7 +302,8 @@ object CalcShareFormatter {
             KoVerdict.RANDOM_KO -> String.format(Locale.JAPAN, "撃破 %.1f%%", result.finalKoProbability * 100.0)
             KoVerdict.GUARANTEED_SURVIVE -> "残${result.remainingPctMin}〜${result.remainingPctMax}%"
         }
-        val shareText = buildTimelineShareText(defender, steps, defenderHpInput.percent, result)
+        val startPercent = result.startHpRange.percent
+        val shareText = buildTimelineShareText(defender, steps, startPercent, result)
         val defSpreadSummary = "防御 H${defender.spread.hp}/B${defender.spread.def}${natureArrow(defender.nature.modifierFor(StatType.DEF))}/D${defender.spread.spd}${natureArrow(defender.nature.modifierFor(StatType.SPD))}"
         val snapshotJson = CalcHistorySnapshotCodec.encode(
             CalcHistorySnapshotCodec.fromTimeline(
@@ -309,7 +312,8 @@ object CalcShareFormatter {
                 move = mv,
                 field = field,
                 defenderHpInput = defenderHpInput,
-                steps = steps
+                steps = steps,
+                start = start
             )
         )
         return SavedCalcResultEntity(
@@ -324,7 +328,7 @@ object CalcShareFormatter {
             moveNameJa = "加算 (${enabledSteps.size}手順)",
             moveTypeName = mv.type.name,
             battleFormat = field.format.name,
-            defenderStartHpPercent = defenderHpInput.percent,
+            defenderStartHpPercent = startPercent,
             minDamage = minDmg,
             maxDamage = maxDmg,
             defenderMaxHp = result.defenderMaxHp,

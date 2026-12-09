@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -60,16 +62,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.GimmickState
+import com.pokechamp.calc.domain.model.HpBoundaryMode
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
@@ -79,10 +85,12 @@ import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineResult
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.fixedEventItemId
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
@@ -134,7 +142,7 @@ private fun remainingHpParts(
 /**
  * Additive Timeline ModalBottomSheet:
  * - Drag handle (`ic_drag_handle`) vertical drag-to-reorder with lift elevation & haptics
- * - Right-to-left `SwipeToDismissBox` delete with red trash backdrop
+ * - Right-to-left `SwipeToDismissBox` delete
  * - Save & Share buttons for timeline results
  * - Non-destructive per-step ON/OFF switch
  * - Fixed-event chips toggle ON/OFF cleanly (no duplicate single-trigger events)
@@ -142,6 +150,7 @@ private fun remainingHpParts(
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AdditiveTimelineSheet(
+    start: TimelineStart?,
     steps: List<TimelineStep>,
     result: TimelineResult?,
     allAbilities: List<AbilityData> = emptyList(),
@@ -150,6 +159,7 @@ fun AdditiveTimelineSheet(
     onToggleStep: (stepId: String, enabled: Boolean) -> Unit,
     onRemoveStep: (stepId: String) -> Unit,
     onToggleFixedEvent: (FixedEventType) -> Unit,
+    onEditHp: (maxHp: Int, startHp: Int) -> Unit,
     onSaveTimeline: () -> Unit,
     onShareTimeline: () -> Unit,
     onClearAll: () -> Unit,
@@ -159,6 +169,7 @@ fun AdditiveTimelineSheet(
     val haptics = LocalHapticFeedback.current
     var savedFlash by remember { mutableStateOf(false) }
     var inspectedAttackStep by remember { mutableStateOf<TimelineStep.AttackSnapshot?>(null) }
+    var editingHp by remember { mutableStateOf(false) }
 
     var draggingStepId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
@@ -210,7 +221,7 @@ fun AdditiveTimelineSheet(
                                     savedFlash = true
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     painter = painterResource(
@@ -223,7 +234,7 @@ fun AdditiveTimelineSheet(
                             }
                             IconButton(
                                 onClick = onShareTimeline,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_share),
@@ -240,6 +251,25 @@ fun AdditiveTimelineSheet(
                             Text("全消去", color = MaterialTheme.colorScheme.error)
                         }
                     }
+                }
+            }
+
+            if (start != null && result != null) {
+                val range = result.startHpRange
+                val hpText = if (range.hasMultipleCandidates) "${range.minHp}〜${range.maxHp}" else "${range.maxHp}"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(start.defender.species.nameJa, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "開始HP $hpText / ${start.maxHp}（${range.percent}%）",
+                            style = ExpressiveTextStyles.microNumeric
+                        )
+                    }
+                    SlimPillButton(onClick = { editingHp = true }, label = "HPを編集")
                 }
             }
 
@@ -392,8 +422,6 @@ fun AdditiveTimelineSheet(
                 itemsIndexed(steps, key = { _, step -> step.id }) { index, step ->
                     val outcome = outcomeById[step.id]
                     val isDragging = draggingStepId == step.id
-                    val isLiveStep = step.id == LIVE_CURRENT_STEP_ID
-                    val canSwipeDelete = !(steps.size == 1 && isLiveStep)
                     val title = when (step) {
                         is TimelineStep.AttackSnapshot -> step.move.nameJa
                         is TimelineStep.FixedEvent -> step.effectiveLabelJa
@@ -409,8 +437,18 @@ fun AdditiveTimelineSheet(
                     } else null
                     val extraOutcomeLabels = buildList {
                         if (outcome != null && result != null && step.enabled) {
-                            if (outcome.sitrusTriggerProbability > 0.0) {
-                                add("オボン ${String.format(Locale.JAPAN, "%.0f%%", outcome.sitrusTriggerProbability * 100.0)}")
+                            val berry = when (outcome.recoveryBerryItemId) {
+                                BattleIds.SITRUS_BERRY -> "オボン"
+                                BattleIds.ORAN_BERRY -> "オレン"
+                                else -> null
+                            }
+                            val probability = outcome.recoveryBerryTriggerProbability
+                            if (berry != null && probability > 1e-12) {
+                                if (probability >= 1.0 - 1e-12) {
+                                    add("${berry}発動")
+                                } else {
+                                    add("${berry}一部発動 ${String.format(Locale.JAPAN, "%.1f%%", probability * 100.0)}")
+                                }
                             }
                             if (outcome.sashTriggerProbability > 0.0) {
                                 add("タスキ")
@@ -449,20 +487,20 @@ fun AdditiveTimelineSheet(
                         SwipeToDismissBox(
                             state = dismissState,
                             enableDismissFromStartToEnd = false,
-                            enableDismissFromEndToStart = draggingStepId == null && canSwipeDelete,
+                            enableDismissFromEndToStart = draggingStepId == null,
                             backgroundContent = {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .clip(itemShape.shape)
-                                        .background(MaterialTheme.colorScheme.errorContainer)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                         .padding(horizontal = 20.dp),
                                     contentAlignment = Alignment.CenterEnd
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_delete),
+                                        painter = painterResource(R.drawable.ic_delete_outline),
                                         contentDescription = "削除",
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -568,7 +606,7 @@ fun AdditiveTimelineSheet(
                                         Text(
                                             text = title,
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = if (isLiveStep) FontWeight.ExtraBold else FontWeight.Bold,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -586,20 +624,6 @@ fun AdditiveTimelineSheet(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
-                                                if (isLiveStep) {
-                                                    Surface(
-                                                        shape = CircleShape,
-                                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                                    ) {
-                                                        Text(
-                                                            text = "現在",
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                            fontWeight = FontWeight.Black,
-                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                                        )
-                                                    }
-                                                }
                                             }
                                         }
                                         if (hpParts != null) {
@@ -740,7 +764,7 @@ fun AdditiveTimelineSheet(
                 }
 
                 Text(
-                    text = "回復（オボンは切替）",
+                    text = "回復",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -811,16 +835,83 @@ fun AdditiveTimelineSheet(
     inspectedAttackStep?.let { targetStep ->
         AttackSnapshotDetailDialog(
             step = targetStep,
+            fallbackDefender = start?.defender,
             allAbilities = allAbilities,
             allItems = allItems,
             onDismiss = { inspectedAttackStep = null }
         )
     }
+    if (editingHp && start != null && result != null) {
+        QueueHpEditDialog(
+            start = start,
+            result = result,
+            onSave = { maxHp, hp ->
+                onEditHp(maxHp, hp)
+                editingHp = false
+            },
+            onDismiss = { editingHp = false }
+        )
+    }
+}
+
+@Composable
+private fun QueueHpEditDialog(
+    start: TimelineStart,
+    result: TimelineResult,
+    onSave: (Int, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val initialHp = if (result.boundaryMode == HpBoundaryMode.OPTIMISTIC_MIN) {
+        result.startHpRange.minHp
+    } else result.startHpRange.maxHp
+    var maxText by remember(start) { mutableStateOf(start.maxHp.toString()) }
+    var hpText by remember(start) { mutableStateOf(initialHp.toString()) }
+    val maxHp = maxText.toIntOrNull()?.takeIf { it in 1..MAX_EDITABLE_QUEUE_HP }
+    val hp = hpText.toIntOrNull()?.takeIf { maxHp != null && it in 0..maxHp }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("キューのHPを編集") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = maxText,
+                    onValueChange = { maxText = it.filter { char -> char in '0'..'9' }.take(3) },
+                    label = { Text("最大HP") },
+                    singleLine = true,
+                    isError = maxText.isNotEmpty() && maxHp == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+                OutlinedTextField(
+                    value = hpText,
+                    onValueChange = { hpText = it.filter { char -> char in '0'..'9' }.take(3) },
+                    label = { Text("開始HP") },
+                    singleLine = true,
+                    isError = hpText.isNotEmpty() && hp == null,
+                    supportingText = { Text("開始HPは最大HP以下に設定") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = maxHp != null && hp != null,
+                onClick = {
+                    if (maxHp != null && hp != null) {
+                        if (maxHp == start.maxHp && hp == initialHp) {
+                            onDismiss()
+                        } else onSave(maxHp, hp)
+                    }
+                }
+            ) { Text("適用") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("キャンセル") } }
+    )
 }
 
 @Composable
 private fun AttackSnapshotDetailDialog(
     step: TimelineStep.AttackSnapshot,
+    fallbackDefender: BattleSide?,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
     onDismiss: () -> Unit
@@ -849,15 +940,7 @@ private fun AttackSnapshotDetailDialog(
     } else {
         allItems.firstOrNull { it.id == atk.itemId }?.nameJa ?: atk.itemId
     }
-    val defItemName = if (step.useDefenderItemSnapshot) {
-        if (!step.defenderItemActive || step.defenderItemId.isNullOrBlank()) {
-            "道具なし"
-        } else {
-            allItems.firstOrNull { it.id == step.defenderItemId }?.nameJa ?: step.defenderItemId
-        }
-    } else {
-        "現在の防御側に追従"
-    }
+    val defender = step.defender ?: fallbackDefender?.let(step::defenderFor)
     val stageEntries = StatType.entries.mapNotNull { st ->
         val v = atk.stages[st]
         if (v != 0 || st == atkStatType) {
@@ -906,13 +989,6 @@ private fun AttackSnapshotDetailDialog(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold
                 )
-                if (step.id == LIVE_CURRENT_STEP_ID) {
-                    Text(
-                        text = "現在の入力",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
         },
         text = {
@@ -942,7 +1018,34 @@ private fun AttackSnapshotDetailDialog(
                     "技",
                     "${move.nameJa}（${move.type.labelJa} / ${move.category.labelJa} / $powerLabel$hitLabel）"
                 )
-                SnapshotDetailRow("防御側持ち物（攻撃時点）", defItemName)
+                if (defender != null) {
+                    val defenderStats = StatCalculator.calculateAll(defender)
+                    SnapshotDetailRow("防御側", defender.species.nameJa)
+                    SnapshotDetailRow(
+                        "防御側の能力値・ランク",
+                        listOf(StatType.DEF, StatType.SPD).joinToString(" / ") { stat ->
+                            val rank = defender.stages[stat]
+                            val rankText = if (rank > 0) "+$rank" else rank.toString()
+                            "${stat.labelJa} ${defenderStats[stat]}（ランク $rankText）"
+                        }
+                    )
+                    val ability = defender.abilityId?.let { id ->
+                        val name = allAbilities.firstOrNull { it.id == id }?.nameJa ?: id
+                        when {
+                            !defender.abilityActive -> "$name（無効）"
+                            defender.isAbilityBoosted -> "$name（発動）"
+                            else -> name
+                        }
+                    } ?: "特性なし"
+                    SnapshotDetailRow("防御側特性", ability)
+                    val item = defender.itemId?.takeIf { defender.itemActive }?.let { id ->
+                        allItems.firstOrNull { it.id == id }?.nameJa ?: id
+                    } ?: "道具なし"
+                    SnapshotDetailRow("防御側持ち物", item)
+                    if (defender.status != StatusCondition.NONE) {
+                        SnapshotDetailRow("防御側の状態異常", defender.status.labelJa)
+                    }
+                }
                 SnapshotDetailRow("場・条件", conditionTags.joinToString("・"))
             }
         },

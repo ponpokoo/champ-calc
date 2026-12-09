@@ -22,7 +22,9 @@ import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatType
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -436,6 +438,66 @@ class TimelineAndBenchmarkTest {
         val healAboveHalf = TimelineSimulator.simulate(noItemDef, listOf(d50, manualSitrus))
         assertEquals(200, healAboveHalf.remainingHpMin)
         assertEquals(200, healAboveHalf.remainingHpMax)
+    }
+
+    @Test
+    fun queueStartsWithAnUnconsumedBerryAndKeepsManualRecoveryIndependent() {
+        val defender = BattleSide(porygon2, itemId = BattleIds.SITRUS_BERRY)
+        val start = TimelineStart(defender, FieldState(), maxHp = 100, hpInput = DefenderHpInput(50))
+        val damage = TimelineStep.FixedEvent("damage", eventType = FixedEventType.CUSTOM_FLAT, customValue = 10)
+        val manual = TimelineStep.FixedEvent("manual", eventType = FixedEventType.SITRUS_BERRY)
+
+        val result = TimelineSimulator.simulateQueue(start, listOf(damage, manual, damage.copy(id = "second", customValue = 45)))
+        assertEquals(listOf(65, 90, 45), result.stepOutcomes.map { it.remainingHpMin })
+        assertEquals(listOf(1.0, 0.0, 0.0), result.stepOutcomes.map { it.recoveryBerryTriggerProbability })
+
+        val manualFirst = TimelineSimulator.simulateQueue(start, listOf(manual, damage.copy(customValue = 30)))
+        assertEquals(listOf(75, 70), manualFirst.stepOutcomes.map { it.remainingHpMin })
+        assertEquals(BattleIds.SITRUS_BERRY, manualFirst.stepOutcomes.last().recoveryBerryItemId)
+        assertEquals(1.0, manualFirst.stepOutcomes.last().recoveryBerryTriggerProbability, 1e-12)
+    }
+
+    @Test
+    fun queueUsesStoredDefenderForEachAttackAndBranchesOnRemainingHp() {
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(porygon2)
+        val loweredDefender = defender.copy(stages = StatStages(spd = -1))
+        val field = FieldState()
+        val scaling = iceBeam.copy(specialRule = MoveSpecialRule.HP_SCALING_TARGET)
+        val hp = 170
+        val maxHp = 240
+        val start = TimelineStart(defender, field, maxHp, DefenderHpInput(), exactHp = hp)
+        val first = TimelineStep.AttackSnapshot("first", labelJa = quickAttack.nameJa,
+            attacker = attacker, move = quickAttack, field = field, defender = defender)
+        val second = first.copy(id = "second", move = scaling, defender = loweredDefender)
+        val firstRolls = DamageCalculator.computeRolls(attacker, defender, quickAttack, field, hp).rollsBelowFullHp
+        val expected = firstRolls.flatMap { damage ->
+            val remaining = hp - damage
+            DamageCalculator.computeRolls(
+                attacker, loweredDefender, scaling, field, remaining,
+                referenceDefenderMaxHp = maxHp
+            ).rollsBelowFullHp.map { maxOf(0, remaining - it) }
+        }
+
+        val result = TimelineSimulator.simulateQueue(start, listOf(first, second))
+        assertEquals(maxHp, result.defenderMaxHp)
+        assertEquals(hp, result.startHpRange.maxHp)
+        assertEquals(expected.min(), result.remainingHpMin)
+        assertEquals(expected.max(), result.remainingHpMax)
+        assertEquals(expected.count { it == 0 } / 256.0, result.finalKoProbability, 1e-12)
+    }
+
+    @Test
+    fun queueReportsOranOnlyOnTheRowWhereItTriggers() {
+        val defender = BattleSide(porygon2, itemId = BattleIds.ORAN_BERRY)
+        val start = TimelineStart(defender, FieldState(), 100, DefenderHpInput(50))
+        val hit = TimelineStep.FixedEvent("damage", eventType = FixedEventType.CUSTOM_FLAT, customValue = 5)
+        val result = TimelineSimulator.simulateQueue(start, listOf(hit, hit.copy(id = "second", customValue = 10)))
+
+        assertEquals(listOf(55, 45), result.stepOutcomes.map { it.remainingHpMin })
+        assertEquals(BattleIds.ORAN_BERRY, result.stepOutcomes.first().recoveryBerryItemId)
+        assertEquals(listOf(1.0, 0.0), result.stepOutcomes.map { it.recoveryBerryTriggerProbability })
+        assertEquals(0.0, result.sitrusTriggerProbability, 1e-12)
     }
 
     @Test

@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +47,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -205,7 +207,11 @@ interface CalcScreenCallbacks {
     fun onSwapSides()
     fun onResetBattleInputs()
     fun onAddCurrentToQueue(): Boolean
-    fun onToggleFixedEventInQueue(type: FixedEventType, singleToggleOnly: Boolean = false)
+    fun onConfirmQueueOverwrite(): Boolean
+    fun onDismissQueueOverwrite()
+    fun onEditQueueHp(maxHp: Int, startHp: Int)
+    fun onToggleSingleFixedEvent(type: FixedEventType)
+    fun onToggleFixedEventInQueue(type: FixedEventType)
     fun onOpenTimelineSheet()
     fun onDismissTimelineSheet()
     fun onMoveTimelineStep(fromIndex: Int, toIndex: Int)
@@ -324,7 +330,7 @@ fun CalcScreen(
                 field = state.field,
                 defenderHpPercent = state.defenderHpInput.percent,
                 damageResult = state.damageResult,
-                timelineSteps = state.timelineSteps,
+                fixedSteps = state.singleFixedSteps,
                 showBothDefenseStats = state.showBothDefenseStats,
                 allSpecies = state.allSpecies,
                 allAbilities = state.allAbilities,
@@ -353,6 +359,7 @@ fun CalcScreen(
             singleFixedSummary = state.singleFixedSummary,
             timelineSteps = state.timelineSteps,
             timelineResult = state.timelineResult,
+            canAddAttack = state.hasDifferentQueueTarget || !state.timelineSteps.hasReachedManualAttackLimit(),
             onOpenDetailDialog = callbacks::onOpenDetailDialog,
             onOpenTimelineSheet = callbacks::onOpenTimelineSheet,
             onAddCurrentToQueue = {
@@ -371,6 +378,27 @@ fun CalcScreen(
     // ============================================================
     // DIALOGS & MODAL BOTTOM SHEETS
     // ============================================================
+    if (state.isQueueOverwriteDialogOpen) {
+        AlertDialog(
+            onDismissRequest = callbacks::onDismissQueueOverwrite,
+            title = { Text("対象のポケモンが異なります。キューを上書きしますか？") },
+            text = { Text("上書きすると、現在のキューの行がすべて削除されます。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (callbacks.onConfirmQueueOverwrite()) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        Toast.makeText(context, "現在の技を追加しました", Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text("上書きして追加", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = callbacks::onDismissQueueOverwrite) { Text("キャンセル") }
+            }
+        )
+    }
+
     if (state.isDetailDialogOpen && state.damageResult != null) {
         CalcDetailDialog(
             attacker = attacker,
@@ -509,6 +537,7 @@ fun CalcScreen(
 
     if (state.isTimelineSheetOpen) {
         AdditiveTimelineSheet(
+            start = state.timelineStart,
             steps = state.timelineSteps,
             result = state.timelineResult,
             allAbilities = state.allAbilities,
@@ -516,7 +545,8 @@ fun CalcScreen(
             onMoveStep = callbacks::onMoveTimelineStep,
             onToggleStep = callbacks::onToggleTimelineStep,
             onRemoveStep = callbacks::onRemoveTimelineStep,
-            onToggleFixedEvent = { callbacks.onToggleFixedEventInQueue(it, singleToggleOnly = false) },
+            onToggleFixedEvent = callbacks::onToggleFixedEventInQueue,
+            onEditHp = callbacks::onEditQueueHp,
             onSaveTimeline = {
                 callbacks.onSaveTimelineResult()
                 Toast.makeText(context, "タイムライン結果を履歴に保存しました", Toast.LENGTH_SHORT).show()
@@ -943,7 +973,7 @@ private fun DefenseSectionCard(
     field: FieldState,
     defenderHpPercent: Int,
     damageResult: DamageResult?,
-    timelineSteps: List<TimelineStep>,
+    fixedSteps: List<TimelineStep>,
     showBothDefenseStats: Boolean,
     allSpecies: List<PokemonSpecies>,
     allAbilities: List<AbilityData>,
@@ -963,8 +993,8 @@ private fun DefenseSectionCard(
     val item = allItems.firstOrNull { it.id == defender.itemId }
     val itemName = item?.nameJa ?: "なし"
     val wallLabel = if (field.format == BattleFormat.DOUBLES) "2/3" else "1/2"
-    val fixedCounts = remember(timelineSteps) {
-        timelineSteps.filterIsInstance<TimelineStep.FixedEvent>()
+    val fixedCounts = remember(fixedSteps) {
+        fixedSteps.filterIsInstance<TimelineStep.FixedEvent>()
             .filter { it.enabled }
             .groupingBy { it.eventType }
             .eachCount()
@@ -1253,7 +1283,7 @@ private fun DefenseSectionCard(
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
+                                        callbacks.onToggleSingleFixedEvent(chip.type)
                                     }
                             ) {
                                 Row(
@@ -1528,6 +1558,7 @@ private fun BottomFloatingResultBar(
     singleFixedSummary: SingleFixedEventSummary?,
     timelineSteps: List<TimelineStep>,
     timelineResult: TimelineResult?,
+    canAddAttack: Boolean,
     onOpenDetailDialog: () -> Unit,
     onOpenTimelineSheet: () -> Unit,
     onAddCurrentToQueue: () -> Unit,
@@ -1842,7 +1873,7 @@ private fun BottomFloatingResultBar(
             val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }
             val queueCount = timelineSteps.manualAttackCount()
             val hasMultiAttack = enabledAttackCount >= 2 && timelineResult != null
-            val queueText = if (hasMultiAttack && timelineResult != null) {
+            val queueText = if (hasMultiAttack) {
                 val summary = when (timelineResult.finalKoVerdict) {
                     KoVerdict.GUARANTEED_KO -> "確定"
                     KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
@@ -1905,7 +1936,6 @@ private fun BottomFloatingResultBar(
                     }
                 }
 
-                val canAddAttack = !timelineSteps.hasReachedManualAttackLimit()
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (canAddAttack) {
