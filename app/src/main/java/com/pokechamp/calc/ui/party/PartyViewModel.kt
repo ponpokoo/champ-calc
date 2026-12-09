@@ -353,6 +353,7 @@ class PartyViewModel(
         _uiState.update { cur ->
             val ed = cur.editor ?: return@update cur
             if (megaFormId == null) {
+                if (!ed.species.isMega) return@update cur
                 val baseSpecies = cur.allSpecies.firstOrNull { it.id == ed.species.baseSpeciesId }
                     ?: return@update cur
                 cur.copy(
@@ -360,20 +361,15 @@ class PartyViewModel(
                         species = baseSpecies,
                         isMegaDefault = false,
                         abilityId = baseSpecies.defaultAbilityId(),
-                        itemId = null
+                        itemId = MegaItemSync.resolveConcreteMegaStoneId(ed.species, ed.itemId, cur.allSpecies)
                     )
                 )
             } else {
-                val baseSpecies = if (ed.species.isMega) {
-                    cur.allSpecies.firstOrNull { it.id == ed.species.baseSpeciesId } ?: ed.species
-                } else {
-                    ed.species
-                }
-                val link = baseSpecies.megaForms.firstOrNull { it.megaPokemonId == megaFormId }
+                val link = MegaItemSync.megaFormsFor(ed.species, cur.allSpecies)
+                    .firstOrNull { it.megaPokemonId == megaFormId } ?: return@update cur
                 val megaSpecies = cur.allSpecies.firstOrNull { it.id == megaFormId }
                     ?: return@update cur
-                val stoneId = link?.requiredItemId?.takeIf { it.isNotBlank() }
-                    ?: MegaItemSync.requiredMegaStoneIdFor(megaSpecies, cur.allSpecies)
+                val stoneId = link.requiredItemId.takeIf { it.isNotBlank() } ?: ed.itemId
                 cur.copy(
                     editor = ed.copy(
                         species = megaSpecies,

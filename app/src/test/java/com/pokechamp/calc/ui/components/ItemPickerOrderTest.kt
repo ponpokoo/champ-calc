@@ -30,9 +30,9 @@ class ItemPickerOrderTest {
     }
 
     @Test
-    fun `default item order puts damage items, mega stones, survival items, then unimplemented items alphabetically`() {
-        val sorted = filterAndSortPickerItems(snapshot.itemsList, prioritizeMegaStone = false)
-        val expectedTop20 = listOf(
+    fun `default item order puts damage items, incompatible mega stone, survival items, then unimplemented items alphabetically`() {
+        val sorted = filterAndSortPickerItems(snapshot.itemsList)
+        val expectedTopItems = listOf(
             BattleIds.CHOICE_BAND,
             BattleIds.CHOICE_SPECS,
             BattleIds.LIFE_ORB,
@@ -45,7 +45,6 @@ class ItemPickerOrderTest {
             BattleIds.NORMAL_GEM,
             BattleIds.LIGHT_BALL,
             BattleIds.UTILITY_UMBRELLA,
-            BattleIds.MEGA_STONE_COMPATIBLE,
             BattleIds.MEGA_STONE_INCOMPATIBLE,
             BattleIds.FOCUS_SASH,
             BattleIds.SITRUS_BERRY,
@@ -55,9 +54,9 @@ class ItemPickerOrderTest {
             BattleIds.IRON_BALL
         )
 
-        assertEquals(expectedTop20, sorted.take(expectedTop20.size).map { it.id })
+        assertEquals(expectedTopItems, sorted.take(expectedTopItems.size).map { it.id })
 
-        val tail = sorted.drop(expectedTop20.size)
+        val tail = sorted.drop(expectedTopItems.size)
         val tailIds = tail.map { it.id }.toSet()
         assertTrue(BattleIds.EVIOLITE in tailIds, "eviolite should be in the unimplemented/unreleased section")
         assertTrue(BattleIds.LOADED_DICE in tailIds, "loaded_dice should be in the unimplemented/unreleased section")
@@ -69,15 +68,17 @@ class ItemPickerOrderTest {
     }
 
     @Test
-    fun `mega evolution species promotes only compatible mega stone to the top and keeps incompatible in mega slot`() {
-        val sorted = filterAndSortPickerItems(snapshot.itemsList, prioritizeMegaStone = true)
+    fun `mega evolution species promotes its concrete stones and keeps incompatible in mega slot`() {
+        val compatibleIds = setOf("charizardite_x", "charizardite_y")
+        val sorted = filterAndSortPickerItems(snapshot.itemsList, compatibleMegaStoneIds = compatibleIds)
         assertEquals(
             listOf(
-                BattleIds.MEGA_STONE_COMPATIBLE,
+                "charizardite_x",
+                "charizardite_y",
                 BattleIds.CHOICE_BAND,
                 BattleIds.CHOICE_SPECS
             ),
-            sorted.take(3).map { it.id }
+            sorted.take(4).map { it.id }
         )
         assertEquals(
             listOf(
@@ -85,7 +86,12 @@ class ItemPickerOrderTest {
                 BattleIds.MEGA_STONE_INCOMPATIBLE,
                 BattleIds.FOCUS_SASH
             ),
-            sorted.subList(12, 15).map { it.id }
+            sorted.subList(13, 16).map { it.id }
+        )
+        assertFalse(sorted.any { it.id == BattleIds.MEGA_STONE_COMPATIBLE || it.id == "venusaurite" })
+        assertEquals(
+            listOf("charizardite_y"),
+            filterAndSortPickerItems(snapshot.itemsList, "リザードナイトY", compatibleIds).map { it.id }
         )
 
         val venusaur = snapshot.pokemonById["venusaur"]!!

@@ -109,6 +109,7 @@ import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
+import com.pokechamp.calc.ui.components.MegaFormPicker
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -181,14 +182,9 @@ fun MyPokemonEditorDialog(
     val canSave = editor.spread.isValid
     val isSlotAssignment = editor.assignToPartyId != null && editor.assignToSlotIndex != null
 
-    val baseSpecies = remember(editor.species, allSpecies) {
-        if (editor.species.isMega) {
-            allSpecies.firstOrNull { it.id == editor.species.baseSpeciesId } ?: editor.species
-        } else {
-            editor.species
-        }
+    val megaForms = remember(editor.species, allSpecies) {
+        MegaItemSync.megaFormsFor(editor.species, allSpecies)
     }
-    val megaForms = remember(baseSpecies) { orderedMegaFormsForEditor(baseSpecies.megaForms) }
 
     Dialog(
         onDismissRequest = ::requestClose,
@@ -336,6 +332,7 @@ fun MyPokemonEditorDialog(
                         species = editor.species,
                         isMegaEvolved = editor.isMegaDefault || editor.species.isMega,
                         megaForms = megaForms,
+                        itemId = editor.itemId,
                         onOpenSpeciesPicker = {
                             focusManager.clearFocus()
                             showSpeciesPicker = true
@@ -496,6 +493,7 @@ fun MyPokemonEditorDialog(
                             EditorSingleLinePickerChip(
                                 prefix = "道具",
                                 value = itemName,
+                                overflow = TextOverflow.MiddleEllipsis,
                                 leadingIcon = if (selectedItemObj != null) {
                                     {
                                         ItemSpriteIcon(
@@ -741,7 +739,7 @@ fun MyPokemonEditorDialog(
     if (showItemPicker) {
         ItemQuickPickerSheet(
             items = allItems,
-            prioritizeMegaStone = editor.species.supportsMegaEvolution,
+            compatibleMegaStoneIds = megaForms.map { it.requiredItemId }.toSet(),
             onSelect = { item -> callbacks.onSelectEditorItem(item) },
             onDismiss = { showItemPicker = false }
         )
@@ -769,6 +767,7 @@ private fun EditorPokemonHeaderCard(
     species: PokemonSpecies,
     isMegaEvolved: Boolean,
     megaForms: List<MegaFormLink>,
+    itemId: String?,
     onOpenSpeciesPicker: () -> Unit,
     onToggleMega: (String?) -> Unit
 ) {
@@ -822,73 +821,53 @@ private fun EditorPokemonHeaderCard(
                         modifier = Modifier.weight(1f)
                     )
                     if (hasMega) {
-                        val isCurrentlyMega = species.isMega
-                        val currentIdx = if (isCurrentlyMega) {
-                            megaForms.indexOfFirst { it.megaPokemonId == species.id }
-                        } else {
-                            -1
-                        }
-                        val nextForm = when {
-                            !isCurrentlyMega -> megaForms.firstOrNull()
-                            currentIdx >= 0 && currentIdx + 1 < megaForms.size -> megaForms[currentIdx + 1]
-                            else -> null
-                        }
-                        val nextTargetId = nextForm?.megaPokemonId
-                        val currentForm = megaForms.getOrNull(currentIdx)
-                        val megaStateDesc = if (isCurrentlyMega) {
-                            "メガシンカ中（${currentForm?.labelJa ?: species.nameJa}）"
-                        } else {
-                            "通常"
-                        }
-                        val megaClickLabel = when {
-                            nextForm != null -> "${nextForm.labelJa}に切り替え"
-                            isCurrentlyMega -> "通常の姿に戻す"
-                            else -> "メガシンカに切り替え"
-                        }
-                        val chipShape = if (isCurrentlyMega) RoundedCornerShape(12.dp) else CircleShape
-                        Surface(
-                            shape = chipShape,
-                            color = if (isCurrentlyMega) {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLowest
-                            },
-                            contentColor = if (isCurrentlyMega) {
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.tertiary
-                            },
-                            border = BorderStroke(
-                                width = 1.3.dp,
-                                color = MaterialTheme.colorScheme.tertiary.copy(
-                                    alpha = if (isCurrentlyMega) 0.85f else 0.7f
-                                )
-                            ),
-                            modifier = Modifier
-                                .heightIn(min = 38.dp)
-                                .widthIn(min = 54.dp)
-                                .clip(chipShape)
-                                .semantics { stateDescription = megaStateDesc }
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = megaClickLabel,
-                                    onClick = { onToggleMega(nextTargetId) }
-                                )
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center
+                        MegaFormPicker(species, itemId, megaForms, onToggleMega) { megaStateDesc, megaClickLabel, onClick ->
+                            val isCurrentlyMega = species.isMega
+                            val chipShape = if (isCurrentlyMega) RoundedCornerShape(12.dp) else CircleShape
+                            Surface(
+                                shape = chipShape,
+                                color = if (isCurrentlyMega) {
+                                    MaterialTheme.colorScheme.tertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLowest
+                                },
+                                contentColor = if (isCurrentlyMega) {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.tertiary
+                                },
+                                border = BorderStroke(
+                                    width = 1.3.dp,
+                                    color = MaterialTheme.colorScheme.tertiary.copy(
+                                        alpha = if (isCurrentlyMega) 0.85f else 0.7f
+                                    )
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .widthIn(min = 54.dp)
+                                    .clip(chipShape)
+                                    .semantics { stateDescription = megaStateDesc }
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = megaClickLabel,
+                                        onClick = onClick
+                                    )
                             ) {
-                                Text(
-                                    text = "メガ",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 13.sp,
-                                        lineHeight = 16.sp
-                                    ),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "メガ",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 13.sp,
+                                            lineHeight = 16.sp
+                                        ),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -1059,7 +1038,8 @@ private fun EditorSingleLinePickerChip(
     canClear: Boolean,
     onClear: () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
     val haptics = LocalHapticFeedback.current
     Surface(
@@ -1097,6 +1077,7 @@ private fun EditorSingleLinePickerChip(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 minFontSize = 10.sp,
+                overflow = overflow,
                 modifier = Modifier.weight(1f)
             )
             if (canClear) {
@@ -1736,15 +1717,6 @@ private fun StatStepperSquareButton(
             )
         }
     }
-}
-
-private fun orderedMegaFormsForEditor(forms: List<MegaFormLink>): List<MegaFormLink> {
-    if (forms.size <= 1) return forms
-    val zForms = forms.filter {
-        it.labelJa.endsWith("Z", ignoreCase = true) || it.megaPokemonId.endsWith("_z", ignoreCase = true)
-    }
-    if (zForms.isEmpty()) return forms
-    return zForms + forms.filterNot { it in zForms }
 }
 
 private fun compactMegaChipLabel(rawLabel: String, hasMultiple: Boolean): String {

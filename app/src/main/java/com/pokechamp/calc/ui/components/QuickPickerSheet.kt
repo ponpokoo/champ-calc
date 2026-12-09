@@ -683,15 +683,14 @@ private val ITEM_PICKER_PRIORITY_MEGA: Map<String, Int> =
 internal fun filterAndSortPickerItems(
     items: List<ItemData>,
     query: String = "",
-    prioritizeMegaStone: Boolean = false
+    compatibleMegaStoneIds: Set<String> = emptySet()
 ): List<ItemData> {
     val norm = normalizeJaSearch(query)
-    val priorityMap = if (prioritizeMegaStone) ITEM_PICKER_PRIORITY_MEGA else ITEM_PICKER_PRIORITY_DEFAULT
+    val priorityMap = if (compatibleMegaStoneIds.isNotEmpty()) ITEM_PICKER_PRIORITY_MEGA else ITEM_PICKER_PRIORITY_DEFAULT
     val consolidated = items.filter { item ->
         if (item.id == "none") return@filter false
-        // Hide individual Mega Stones in picker; show only メガストーン（対応）/（非対応）
         if (item.category == ItemCategory.MEGA_STONE &&
-            item.id != BattleIds.MEGA_STONE_COMPATIBLE &&
+            item.id !in compatibleMegaStoneIds &&
             item.id != BattleIds.MEGA_STONE_INCOMPATIBLE
         ) return@filter false
         // Hide individual 18 type-resist berries; show unified 半減きのみ
@@ -706,14 +705,16 @@ internal fun filterAndSortPickerItems(
         ) return@filter false
         true
     }
+    val matchesMegaStone = normalizeJaSearch("メガストーン").contains(norm)
     return consolidated.filter { item ->
         norm.isBlank() ||
+            (matchesMegaStone && item.id in compatibleMegaStoneIds) ||
             normalizeJaSearch(item.nameJa).contains(norm) ||
             item.nameEn.lowercase().contains(norm) ||
             item.searchKeys.any { normalizeJaSearch(it).contains(norm) }
     }.sortedWith(
         compareBy<ItemData>(
-            { item -> priorityMap[item.id] ?: Int.MAX_VALUE },
+            { item -> if (item.id in compatibleMegaStoneIds) 0 else priorityMap[item.id] ?: Int.MAX_VALUE },
             { item -> normalizeJaSearch(item.nameJa) },
             { item -> item.nameJa }
         )
@@ -725,7 +726,7 @@ internal fun filterAndSortPickerItems(
 fun ItemQuickPickerSheet(
     title: String = "持ち物を選択",
     items: List<ItemData>,
-    prioritizeMegaStone: Boolean = false,
+    compatibleMegaStoneIds: Set<String>,
     onSelect: (ItemData?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -736,11 +737,11 @@ fun ItemQuickPickerSheet(
             normalizeJaSearch("道具なし").contains(norm) ||
             "none".contains(norm)
     }
-    val filtered = remember(items, query, prioritizeMegaStone) {
+    val filtered = remember(items, query, compatibleMegaStoneIds) {
         filterAndSortPickerItems(
             items = items,
             query = query,
-            prioritizeMegaStone = prioritizeMegaStone
+            compatibleMegaStoneIds = compatibleMegaStoneIds
         )
     }
     val listEntries: List<ItemData?> = remember(filtered, matchesNone) {

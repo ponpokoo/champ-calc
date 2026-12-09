@@ -1564,27 +1564,25 @@ class CalcViewModel(
         format: BattleFormat = BattleFormat.SINGLES
     ): BattleSide {
         if (megaFormId == null) {
+            if (!side.species.isMega) return side
             val baseSpecies = allSpecies.firstOrNull { it.id == side.species.baseSpeciesId } ?: return side
             val nextAbility = baseSpecies.defaultAbilityId(format)
+            val heldItemId = MegaItemSync.resolveConcreteMegaStoneId(side.species, side.itemId, allSpecies)
             return side.copy(
                 species = baseSpecies,
                 abilityId = nextAbility,
                 abilityActive = nextAbility != null,
-                itemId = null,
-                itemActive = false,
+                itemId = heldItemId,
+                itemActive = side.itemActive && heldItemId != null,
                 gimmick = GimmickState.None,
                 customTypes = null
             )
         }
-        val baseSpecies = if (side.species.isMega) {
-            allSpecies.firstOrNull { it.id == side.species.baseSpeciesId } ?: side.species
-        } else {
-            side.species
-        }
-        val link = baseSpecies.megaForms.firstOrNull { it.megaPokemonId == megaFormId }
+        val link = MegaItemSync.megaFormsFor(side.species, allSpecies)
+            .firstOrNull { it.megaPokemonId == megaFormId } ?: return side
         val megaSpecies = allSpecies.firstOrNull { it.id == megaFormId } ?: return side
         val nextAbility = megaSpecies.defaultAbilityId(format)
-        val nextItem = link?.requiredItemId ?: side.itemId
+        val nextItem = link.requiredItemId.takeIf { it.isNotBlank() } ?: side.itemId
         return side.copy(
             species = megaSpecies,
             abilityId = nextAbility,
@@ -1593,7 +1591,7 @@ class CalcViewModel(
             itemActive = nextItem != null,
             gimmick = GimmickState.MegaEvolved(
                 megaPokemonId = megaSpecies.id,
-                megaStoneItemId = link?.requiredItemId.orEmpty()
+                megaStoneItemId = nextItem.orEmpty()
             ),
             customTypes = null
         )

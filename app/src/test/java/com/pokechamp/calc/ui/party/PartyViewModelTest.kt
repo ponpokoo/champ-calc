@@ -142,11 +142,12 @@ class PartyViewModelTest {
     }
 
     @Test
-    fun editorSpeciesChange_clearsOldMovesAndOldMegaStone() = runTest(testDispatcher) {
+    fun editorSwitchesMegaManuallyKeepsStoneOnBaseAndClearsItForUnrelatedSpecies() = runTest(testDispatcher) {
         val vm = createInitializedViewModel()
 
         val state = vm.uiState.value
         val charizard = state.allSpecies.first { it.id == "charizard" }
+        val charizarditeY = state.allItems.first { it.id == "charizardite_y" }
         val garchomp = state.allSpecies.first { it.id == "garchomp" }
         val flamethrower = state.allMoves.first { it.id == "flamethrower" }
 
@@ -171,14 +172,25 @@ class PartyViewModelTest {
         assertEquals(flamethrower.id, megaXEditor.moveIds[0])
         assertTrue(megaXEditor.isDirty)
 
-        // Switch directly from Mega X -> Mega Y (same lineage preserves move)
+        vm.onToggleEditorMega(null)
+        val revertedEditor = vm.uiState.value.editor!!
+        assertEquals("charizard", revertedEditor.species.id)
+        assertEquals("charizardite_x", revertedEditor.itemId)
+        assertFalse(revertedEditor.isMegaDefault)
+
+        vm.onSelectEditorItem(charizarditeY)
+        assertEquals("charizard", vm.uiState.value.editor!!.species.id)
+        assertEquals("charizardite_y", vm.uiState.value.editor!!.itemId)
         vm.onToggleEditorMega("charizard_mega_y")
         val megaYEditor = vm.uiState.value.editor!!
         assertEquals("charizard_mega_y", megaYEditor.species.id)
         assertEquals("charizardite_y", megaYEditor.itemId)
         assertEquals(flamethrower.id, megaYEditor.moveIds[0])
 
-        // Switch species to unrelated Garchomp -> clears Mega Stone and old moves!
+        vm.onChangeEditorSpecies(charizard)
+        assertEquals("charizardite_y", vm.uiState.value.editor!!.itemId)
+
+        // An unrelated species clears the Mega Stone and moves.
         vm.onChangeEditorSpecies(garchomp)
         val garchompEditor = vm.uiState.value.editor!!
         assertEquals("garchomp", garchompEditor.species.id)
@@ -237,9 +249,9 @@ class PartyViewModelTest {
         vm.onSetEditorActualStat(StatType.HP, 200)
         assertEquals(17, vm.uiState.value.editor!!.spread.hp)
 
-        // Generic compatible Mega Stone auto-evolves Garchomp
         vm.onSelectEditorItem(compatibleMegaStone)
-        assertTrue(vm.uiState.value.editor!!.species.isMega)
+        assertEquals("garchomp", vm.uiState.value.editor!!.species.id)
+        assertEquals("garchompite_z", vm.uiState.value.editor!!.itemId)
 
         // Move slot preservation & deduplication
         vm.onSelectEditorMove(0, eq.id)
@@ -256,8 +268,12 @@ class PartyViewModelTest {
         assertNull(vm.uiState.value.editor)
         assertNotNull(lastLoadedToCalc)
         assertTrue(lastLoadedToCalc!!.second)
+        assertEquals("garchomp", lastLoadedToCalc!!.first.speciesId)
+        assertEquals("garchompite_z", lastLoadedToCalc!!.first.itemId)
 
         val saved = vm.uiState.value.savedPokemon.single()
+        assertEquals("garchomp", saved.speciesId)
+        assertEquals("garchompite_z", saved.itemId)
         assertEquals(listOf(null, null, eq.id, null), saved.moveSlotIds)
         vm.onOpenEditPokemon(saved)
         assertEquals(listOf(null, null, eq.id, null), vm.uiState.value.editor!!.moveIds)

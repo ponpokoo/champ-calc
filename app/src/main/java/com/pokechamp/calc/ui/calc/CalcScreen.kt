@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.StatCalculator
@@ -83,7 +84,6 @@ import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
-import com.pokechamp.calc.domain.model.MegaFormLink
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveSpecialRule
@@ -112,6 +112,7 @@ import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
+import com.pokechamp.calc.ui.components.MegaFormPicker
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.NatureAndStageRow
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
@@ -488,7 +489,8 @@ fun CalcScreen(
         CalcPickerTarget.ATTACKER_ITEM -> ItemQuickPickerSheet(
             title = "攻撃側の道具を選択",
             items = state.allItems,
-            prioritizeMegaStone = attacker.species.supportsMegaEvolution,
+            compatibleMegaStoneIds = MegaItemSync.megaFormsFor(attacker.species, state.allSpecies)
+                .map { it.requiredItemId }.toSet(),
             onSelect = callbacks::onSelectAttackerItem,
             onDismiss = callbacks::onDismissPicker
         )
@@ -496,7 +498,8 @@ fun CalcScreen(
         CalcPickerTarget.DEFENDER_ITEM -> ItemQuickPickerSheet(
             title = "防御側の道具を選択",
             items = state.allItems,
-            prioritizeMegaStone = defender.species.supportsMegaEvolution,
+            compatibleMegaStoneIds = MegaItemSync.megaFormsFor(defender.species, state.allSpecies)
+                .map { it.requiredItemId }.toSet(),
             onSelect = callbacks::onSelectDefenderItem,
             onDismiss = callbacks::onDismissPicker
         )
@@ -1980,17 +1983,10 @@ private fun PokemonHeaderBlock(
 ) {
     val bs = side.species.baseStats
     val battleForm = BattleForm.fromSpecies(side.species)
-    val baseSpecies = remember(side.species.id, allSpecies) {
-        if (side.species.isMega) {
-            allSpecies.firstOrNull { it.id == side.species.baseSpeciesId }
-        } else {
-            side.species
-        }
+    val megaForms = remember(side.species, allSpecies) {
+        MegaItemSync.megaFormsFor(side.species, allSpecies)
     }
-    val orderedForms = remember(baseSpecies?.id, baseSpecies?.megaForms) {
-        orderedMegaForms(baseSpecies?.megaForms.orEmpty())
-    }
-    val hasMega = orderedForms.isNotEmpty() || side.species.isMega
+    val hasMega = megaForms.isNotEmpty() || side.species.isMega
 
     // Compact 2-row Plan 2: Left Large Sprite (56dp) + Center 2 rows (Name + Mega / Form / Base Stats) + Right Stacked Types
     Row(
@@ -2052,35 +2048,14 @@ private fun PokemonHeaderBlock(
                                 onClick = onToggleBattleForm
                             )
                         } else if (hasMega) {
-                            val isCurrentlyMega = side.species.isMega
-                            val currentIdx = if (isCurrentlyMega) {
-                                orderedForms.indexOfFirst { it.megaPokemonId == side.species.id }
-                            } else {
-                                -1
+                            MegaFormPicker(side.species, side.itemId, megaForms, onToggleMega) { stateDesc, clickLabel, onClick ->
+                                InlineMegaChip(
+                                    active = side.species.isMega,
+                                    stateDesc = stateDesc,
+                                    clickLabel = clickLabel,
+                                    onClick = onClick
+                                )
                             }
-                            val nextForm = when {
-                                !isCurrentlyMega -> orderedForms.firstOrNull()
-                                currentIdx >= 0 && currentIdx + 1 < orderedForms.size -> orderedForms[currentIdx + 1]
-                                else -> null
-                            }
-                            val nextTargetId = nextForm?.megaPokemonId
-                            val currentForm = orderedForms.getOrNull(currentIdx)
-                            val megaStateDesc = if (isCurrentlyMega) {
-                                "メガシンカ中（${currentForm?.labelJa ?: side.species.nameJa}）"
-                            } else {
-                                "通常"
-                            }
-                            val megaClickLabel = when {
-                                nextForm != null -> "${nextForm.labelJa}に切り替え"
-                                isCurrentlyMega -> "通常の姿に戻す"
-                                else -> "メガシンカに切り替え"
-                            }
-                            InlineMegaChip(
-                                active = isCurrentlyMega,
-                                stateDesc = megaStateDesc,
-                                clickLabel = megaClickLabel,
-                                onClick = { onToggleMega(nextTargetId) }
-                            )
                         } else {
                             Text(
                                 text = "▸",
@@ -2147,16 +2122,6 @@ private fun InlineBattleFormChip(form: BattleForm, onClick: () -> Unit) {
             )
         }
     }
-}
-
-private fun orderedMegaForms(forms: List<MegaFormLink>): List<MegaFormLink> {
-    if (forms.size <= 1) return forms
-    val zForms = forms.filter {
-        it.labelJa.endsWith("Z", ignoreCase = true) || it.megaPokemonId.endsWith("_z", ignoreCase = true)
-    }
-    if (zForms.isEmpty()) return forms
-    val others = forms.filterNot { it in zForms }
-    return zForms + others
 }
 
 @Composable
@@ -2319,6 +2284,7 @@ private fun SectionItemPickerChip(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 minFontSize = 10.sp,
+                overflow = TextOverflow.MiddleEllipsis,
                 modifier = Modifier.weight(1f)
             )
             if (canClear && onClear != null) {

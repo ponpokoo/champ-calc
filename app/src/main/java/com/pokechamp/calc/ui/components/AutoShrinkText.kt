@@ -27,7 +27,8 @@ fun AutoShrinkSingleLineText(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     fontWeight: FontWeight? = null,
-    minFontSize: TextUnit = 10.5.sp
+    minFontSize: TextUnit = 10.5.sp,
+    overflow: TextOverflow = TextOverflow.Ellipsis
 ) {
     val baseFontSize = if (style.fontSize.isSpecified) style.fontSize else 14.sp
     var currentFontSize by remember(text, baseFontSize) { mutableStateOf(baseFontSize) }
@@ -40,9 +41,10 @@ fun AutoShrinkSingleLineText(
         fontWeight = fontWeight,
         maxLines = 1,
         softWrap = false,
-        overflow = TextOverflow.Ellipsis,
+        overflow = overflow,
         onTextLayout = { result ->
-            if (result.didOverflowWidth && currentFontSize > minFontSize) {
+            val ellipsized = result.lineCount > 0 && result.isLineEllipsized(0)
+            if ((result.didOverflowWidth || ellipsized) && currentFontSize > minFontSize) {
                 val nextSize = (currentFontSize.value - 0.5f).coerceAtLeast(minFontSize.value).sp
                 currentFontSize = nextSize
             } else {

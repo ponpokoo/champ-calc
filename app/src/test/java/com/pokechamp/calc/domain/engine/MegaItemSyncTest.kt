@@ -94,19 +94,20 @@ class MegaItemSyncTest {
     )
 
     @Test
-    fun selectingMatchingMegaStoneAutoSwitchesBaseFormToMegaForm() {
+    fun selectingMatchingMegaStoneKeepsBaseFormAndAbility() {
         val baseSide = BattleSide(species = charizard, abilityId = "blaze")
         val (updated, changed) = MegaItemSync.applyItemSelection(baseSide, charizarditeX, allSpecies)
 
-        assertTrue(changed)
-        assertEquals("charizard_mega_x", updated.species.id)
+        assertFalse(changed)
+        assertEquals("charizard", updated.species.id)
         assertEquals("charizardite_x", updated.itemId)
-        assertEquals("tough_claws", updated.abilityId)
-        assertTrue(updated.gimmick is GimmickState.MegaEvolved)
+        assertTrue(updated.itemActive)
+        assertEquals("blaze", updated.abilityId)
+        assertEquals(GimmickState.None, updated.gimmick)
     }
 
     @Test
-    fun selectingAlternateMegaStoneSwitchesBetweenMegaForms() {
+    fun selectingAlternateMegaStoneRevertsToBaseFormAndSetsManualTarget() {
         val megaXSide = BattleSide(
             species = megaCharizardX,
             abilityId = "tough_claws",
@@ -116,10 +117,12 @@ class MegaItemSyncTest {
         val (updated, changed) = MegaItemSync.applyItemSelection(megaXSide, charizarditeY, allSpecies)
 
         assertTrue(changed)
-        assertEquals("charizard_mega_y", updated.species.id)
+        assertEquals("charizard", updated.species.id)
         assertEquals("charizardite_y", updated.itemId)
-        assertEquals("drought", updated.abilityId)
-        assertTrue(updated.gimmick is GimmickState.MegaEvolved)
+        assertEquals("blaze", updated.abilityId)
+        assertEquals(GimmickState.None, updated.gimmick)
+        val forms = MegaItemSync.megaFormsFor(updated.species, allSpecies)
+        assertEquals("charizard_mega_y", MegaItemSync.preferredMegaForm(forms, updated.itemId)?.megaPokemonId)
     }
 
     @Test
@@ -184,7 +187,7 @@ class MegaItemSyncTest {
     }
 
     @Test
-    fun selectingGenericCompatibleMegaStoneAutoEvolvesAndKeepsMega() {
+    fun selectingGenericCompatibleMegaStoneResolvesStoneWithoutChangingForm() {
         val genericCompatible = ItemData(
             id = BattleIds.MEGA_STONE_COMPATIBLE,
             nameJa = "メガストーン（対応）",
@@ -192,11 +195,11 @@ class MegaItemSyncTest {
             category = ItemCategory.MEGA_STONE
         )
         val baseSide = BattleSide(species = charizard, abilityId = "blaze")
-        val (evolved, changed) = MegaItemSync.applyItemSelection(baseSide, genericCompatible, allSpecies)
-        assertTrue(changed)
-        assertEquals("charizard_mega_x", evolved.species.id)
-        assertEquals("charizardite_x", evolved.itemId)
-        assertTrue(evolved.gimmick is GimmickState.MegaEvolved)
+        val (baseWithStone, changed) = MegaItemSync.applyItemSelection(baseSide, genericCompatible, allSpecies)
+        assertFalse(changed)
+        assertEquals("charizard", baseWithStone.species.id)
+        assertEquals("charizardite_x", baseWithStone.itemId)
+        assertEquals(GimmickState.None, baseWithStone.gimmick)
 
         // Re-selecting compatible Mega Stone while already Mega Y keeps Mega Y (does not revert to base!)
         val megaYSide = BattleSide(
@@ -234,7 +237,7 @@ class MegaItemSyncTest {
     }
 
     @Test
-    fun resolveItemForSpeciesChangeClearsMegaStoneWhenSwitchingToNonMegaSpecies() {
+    fun resolveItemForSpeciesChangeKeepsStoneOnBaseFormAndClearsItForAnUnrelatedSpecies() {
         val garchomp = PokemonSpecies(
             id = "garchomp",
             dexNumber = 445,
@@ -247,7 +250,15 @@ class MegaItemSyncTest {
             weightKg = 95.0,
             abilityIds = listOf("rough_skin")
         )
-        // Switching Mega Charizard X (charizardite_x) -> Garchomp clears Mega Stone
+        assertEquals(
+            "charizardite_x",
+            MegaItemSync.resolveItemForSpeciesChange(
+                previousSpecies = megaCharizardX,
+                nextSpecies = charizard,
+                currentItemId = "charizardite_x",
+                allSpecies = allSpecies
+            )
+        )
         assertNull(
             MegaItemSync.resolveItemForSpeciesChange(
                 previousSpecies = megaCharizardX,

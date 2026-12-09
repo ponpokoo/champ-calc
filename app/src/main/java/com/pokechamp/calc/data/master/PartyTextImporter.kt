@@ -91,13 +91,14 @@ internal object PartyTextImporter {
         val item = lookup(itemName, "持ち物", notes, catalog.itemsList) {
             listOf(it.nameJa, it.nameEn, it.id) + it.searchKeys
         }
-        val resolvedSpecies = resolveMega(species, item, catalog, notes)
-        val heldItem = if (resolvedSpecies?.isMega == true && isEmptyValue(itemName)) {
-            val stone = MegaItemSync.requiredMegaStoneIdFor(resolvedSpecies, catalog.pokemonList)
+        val heldItem = if (species?.isMega == true && isEmptyValue(itemName)) {
+            val stone = MegaItemSync.requiredMegaStoneIdFor(species, catalog.pokemonList)
                 ?.let(catalog.itemById::get)
             if (stone != null) notes += "対応するメガストーン「${stone.nameJa}」を補いました。"
             stone
-        } else item
+        } else {
+            resolveHeldItem(species, item, catalog, notes)
+        }
 
         var nature = Nature.SERIOUS
         var ability: AbilityData? = null
@@ -168,11 +169,11 @@ internal object PartyTextImporter {
             }
         }
 
-        if (resolvedSpecies != null && ability?.id !in resolvedSpecies.abilityIds) {
-            val baseSpecies = species?.let { catalog.pokemonById[it.baseSpeciesId] } ?: species
-            if (resolvedSpecies.isMega && ability?.id != null && ability.id in baseSpecies?.abilityIds.orEmpty()) {
+        if (species != null && ability?.id !in species.abilityIds) {
+            val baseSpecies = catalog.pokemonById[species.baseSpeciesId] ?: species
+            if (species.isMega && ability?.id != null && ability.id in baseSpecies.abilityIds) {
                 val suppliedAbility = ability.nameJa
-                ability = resolvedSpecies.abilityIds.singleOrNull()?.let(catalog.abilityById::get)
+                ability = species.abilityIds.singleOrNull()?.let(catalog.abilityById::get)
                 notes += "メガ前の特性「$suppliedAbility」は保存せず、メガ後の特性${ability?.let { "「${it.nameJa}」" } ?: "なし"}で保存します。"
             } else if (ability != null) {
                 notes += "特性「${ability.nameJa}」はこのフォルムでは使えないため保存しません。"
@@ -183,8 +184,8 @@ internal object PartyTextImporter {
             notes += "括弧内の特性「$originalAbility」は保存対象外です。"
         }
         actualValues?.let { values ->
-            if (resolvedSpecies != null &&
-                StatType.entries.map { StatCalculator.calculateStat(resolvedSpecies, spread[it], nature, it) } != values
+            if (species != null &&
+                StatType.entries.map { StatCalculator.calculateStat(species, spread[it], nature, it) } != values
             ) {
                 notes += "元の実数値と計算結果が一致しないため、読み取ったSPで保存します。"
             }
@@ -201,23 +202,26 @@ internal object PartyTextImporter {
             }
         }
         if (moveNames.size > 4) notes += "5枠目以降の技は保存しません: ${moveNames.drop(4).joinToString(" / ")}"
-        return ImportedPartyMember(rawName, resolvedSpecies, nickname, ability, heldItem, nature, spread, moves, notes)
+        return ImportedPartyMember(rawName, species, nickname, ability, heldItem, nature, spread, moves, notes)
     }
 
-    private fun resolveMega(
+    private fun resolveHeldItem(
         species: PokemonSpecies?,
         item: ItemData?,
         catalog: MasterDataSnapshot,
         notes: MutableList<String>
-    ): PokemonSpecies? {
-        if (species == null || item?.category != ItemCategory.MEGA_STONE) return species
-        val resolved = MegaItemSync.resolveItemSelection(species, null, item, catalog.pokemonList)
-        if (resolved.species.id != species.id && (!resolved.isMega || species.isMega)) {
-            notes += "フォルムと持ち物が一致しません。入力したフォルムと持ち物で保存します。"
-            return species
+    ): ItemData? {
+        if (species == null || item?.category != ItemCategory.MEGA_STONE) return item
+        val itemId = MegaItemSync.resolveConcreteMegaStoneId(species, item.id, catalog.pokemonList)
+        val compatibleForms = MegaItemSync.megaFormsFor(species, catalog.pokemonList)
+        if (species.isMega) {
+            if (itemId == null || MegaItemSync.requiredMegaStoneIdFor(species, catalog.pokemonList) != itemId) {
+                notes += "フォルムと持ち物が一致しません。入力したフォルムと持ち物で保存します。"
+            }
+        } else if (compatibleForms.none { it.requiredItemId == itemId }) {
+            notes += "このポケモンに対応するメガストーンではありません。"
         }
-        if (!resolved.isMega) notes += "このポケモンに対応するメガストーンではありません。"
-        return resolved.species
+        return if (itemId == item.id) item else itemId?.let(catalog.itemById::get)
     }
 
     private fun parseNamedSpread(value: String): StatSpread? {
