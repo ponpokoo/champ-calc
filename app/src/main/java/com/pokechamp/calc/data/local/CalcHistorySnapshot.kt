@@ -74,6 +74,9 @@ data class SideConditionsSnapshot(
     val helpingHand: Boolean = false,
     val battery: Boolean = false,
     val powerSpot: Boolean = false,
+    val steelySpirit: Boolean = false,
+    val plusMinus: Boolean = false,
+    val flowerGift: Boolean = false,
     val stealthRock: Boolean = false,
     val spikesLayers: Int = 0
 )
@@ -174,6 +177,9 @@ data class TimelineStepSnapshot(
     val moveId: String? = null,
     val field: FieldStateSnapshot? = null,
     val hitCountOverride: Int? = null,
+    val defenderItemId: String? = null,
+    val defenderItemActive: Boolean = false,
+    val useDefenderItemSnapshot: Boolean = false,
     val eventTypeName: String? = null,
     val customValue: Int = 0,
     val isRecoveryOverride: Boolean? = null
@@ -418,6 +424,9 @@ object CalcHistorySnapshotCodec {
             helpingHand = sc.helpingHand,
             battery = sc.battery,
             powerSpot = sc.powerSpot,
+            steelySpirit = sc.steelySpirit,
+            plusMinus = sc.plusMinus,
+            flowerGift = sc.flowerGift,
             stealthRock = sc.stealthRock,
             spikesLayers = sc.spikesLayers
         )
@@ -432,6 +441,9 @@ object CalcHistorySnapshotCodec {
             helpingHand = s.helpingHand,
             battery = s.battery,
             powerSpot = s.powerSpot,
+            steelySpirit = s.steelySpirit,
+            plusMinus = s.plusMinus,
+            flowerGift = s.flowerGift,
             stealthRock = s.stealthRock,
             spikesLayers = s.spikesLayers.coerceIn(0, 3)
         )
@@ -497,7 +509,10 @@ object CalcHistorySnapshotCodec {
             attacker = toSideSnapshot(step.attacker),
             moveId = step.move.id,
             field = toFieldSnapshot(step.field),
-            hitCountOverride = step.hitCountOverride
+            hitCountOverride = step.hitCountOverride,
+            defenderItemId = step.defenderItemId,
+            defenderItemActive = step.defenderItemActive,
+            useDefenderItemSnapshot = step.useDefenderItemSnapshot
         )
         is TimelineStep.FixedEvent -> TimelineStepSnapshot(
             kind = TimelineStepSnapshot.KIND_FIXED,
@@ -526,7 +541,10 @@ object CalcHistorySnapshotCodec {
                 attacker = atk,
                 move = mv,
                 field = field,
-                hitCountOverride = snapshot.hitCountOverride
+                hitCountOverride = snapshot.hitCountOverride,
+                defenderItemId = snapshot.defenderItemId,
+                defenderItemActive = snapshot.defenderItemActive,
+                useDefenderItemSnapshot = snapshot.useDefenderItemSnapshot
             )
         }
         TimelineStepSnapshot.KIND_FIXED -> {

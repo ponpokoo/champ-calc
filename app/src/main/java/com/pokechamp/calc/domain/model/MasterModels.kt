@@ -61,6 +61,8 @@ data class PokemonSpecies(
     val learnableMoveIds: List<String> = emptyList(),
     val moveUsageSingle: Map<String, Double> = emptyMap(),
     val moveUsageDouble: Map<String, Double> = emptyMap(),
+    val abilityUsageSingle: Map<String, Double> = emptyMap(),
+    val abilityUsageDouble: Map<String, Double> = emptyMap(),
     val removedMoveIds: List<String> = emptyList(),
     val spPresets: List<SpPreset> = emptyList(),
     val searchKeys: List<String> = emptyList()
@@ -74,6 +76,7 @@ data class PokemonSpecies(
     val primaryType: PokemonType get() = types[0]
     val secondaryType: PokemonType? get() = types.getOrNull(1)
     val isMega: Boolean get() = formType == FormType.MEGA || formType == FormType.MEGA_Z
+    val supportsMegaEvolution: Boolean get() = isMega || megaForms.isNotEmpty()
 
     val learnableMoveIdSet: Set<String> = learnableMoveIds.toSet()
 
@@ -84,6 +87,24 @@ data class PokemonSpecies(
         BattleFormat.SINGLES -> moveUsageSingle.ifEmpty { moveUsageDouble }
         BattleFormat.DOUBLES -> moveUsageDouble.ifEmpty { moveUsageSingle }
     }
+
+    fun abilityUsageFor(format: BattleFormat): Map<String, Double> = when (format) {
+        BattleFormat.SINGLES -> abilityUsageSingle.ifEmpty { abilityUsageDouble }
+        BattleFormat.DOUBLES -> abilityUsageDouble.ifEmpty { abilityUsageSingle }
+    }
+
+    fun orderedAbilityIds(format: BattleFormat = BattleFormat.SINGLES): List<String> {
+        val usage = abilityUsageFor(format)
+        if (usage.isEmpty() || abilityIds.size <= 1) return abilityIds
+        val originalOrder = abilityIds.withIndex().associate { (idx, id) -> id to idx }
+        return abilityIds.sortedWith(
+            compareByDescending<String> { usage[it] ?: -1.0 }
+                .thenBy { originalOrder[it] ?: Int.MAX_VALUE }
+        )
+    }
+
+    fun defaultAbilityId(format: BattleFormat = BattleFormat.SINGLES): String? =
+        orderedAbilityIds(format).firstOrNull()
 }
 
 enum class MoveCategory(val labelJa: String) {

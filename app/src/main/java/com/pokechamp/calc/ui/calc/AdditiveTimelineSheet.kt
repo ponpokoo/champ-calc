@@ -1,8 +1,10 @@
 package com.pokechamp.calc.ui.calc
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +23,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -60,12 +65,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.pokechamp.calc.R
+import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemCategory
+import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
+import com.pokechamp.calc.domain.model.MoveCategory
+import com.pokechamp.calc.domain.model.MoveSpecialRule
+import com.pokechamp.calc.domain.model.StatType
+import com.pokechamp.calc.domain.model.StatusCondition
+import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.fixedEventItemId
@@ -83,7 +98,6 @@ data class QuickFixedEventChip(
 /** Fixed damage chips grouped separately from recovery chips. */
 val DAMAGE_QUICK_FIXED_EVENTS = listOf(
     QuickFixedEventChip(FixedEventType.STEALTH_ROCK, "ステロ"),
-    QuickFixedEventChip(FixedEventType.ROCKY_HELMET, "ゴツメ"),
     QuickFixedEventChip(FixedEventType.FRACTION_1_16, "1/16"),
     QuickFixedEventChip(FixedEventType.FRACTION_1_8, "1/8"),
     QuickFixedEventChip(FixedEventType.FRACTION_1_6, "1/6"),
@@ -105,22 +119,16 @@ val RECOVERY_QUICK_FIXED_EVENTS = listOf(
 /** Combined list kept for compatibility. */
 val DEFAULT_QUICK_FIXED_EVENTS = DAMAGE_QUICK_FIXED_EVENTS + RECOVERY_QUICK_FIXED_EVENTS
 
-private fun remainingHpLabel(minPercent: Int, maxPercent: Int, minHp: Int, maxHp: Int, totalHp: Int): String {
-    val percent = if (minPercent == maxPercent) "$minPercent" else "$minPercent〜$maxPercent"
-    val hp = if (minHp == maxHp) "$minHp" else "$minHp〜$maxHp"
-    return "残りHP $percent%（$hp / $totalHp）"
-}
-
-private fun remainingHpCompactParts(
-    minPercent: Int,
-    maxPercent: Int,
+private fun remainingHpParts(
     minHp: Int,
     maxHp: Int,
-    totalHp: Int
+    totalHp: Int,
+    minPercent: Int,
+    maxPercent: Int
 ): Pair<String, String> {
-    val percent = if (minPercent == maxPercent) "$minPercent" else "$minPercent〜$maxPercent"
     val hp = if (minHp == maxHp) "$minHp" else "$minHp〜$maxHp"
-    return "残りHP $percent%" to "($hp/$totalHp)"
+    val percent = if (minPercent == maxPercent) "$minPercent%" else "$minPercent〜$maxPercent%"
+    return "残りHP $hp / $totalHp" to percent
 }
 
 /**
@@ -131,11 +139,13 @@ private fun remainingHpCompactParts(
  * - Non-destructive per-step ON/OFF switch
  * - Fixed-event chips toggle ON/OFF cleanly (no duplicate single-trigger events)
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AdditiveTimelineSheet(
     steps: List<TimelineStep>,
     result: TimelineResult?,
+    allAbilities: List<AbilityData> = emptyList(),
+    allItems: List<ItemData> = emptyList(),
     onMoveStep: (fromIndex: Int, toIndex: Int) -> Unit,
     onToggleStep: (stepId: String, enabled: Boolean) -> Unit,
     onRemoveStep: (stepId: String) -> Unit,
@@ -148,6 +158,7 @@ fun AdditiveTimelineSheet(
     val semantics = LocalBattleSemanticColors.current
     val haptics = LocalHapticFeedback.current
     var savedFlash by remember { mutableStateOf(false) }
+    var inspectedAttackStep by remember { mutableStateOf<TimelineStep.AttackSnapshot?>(null) }
 
     var draggingStepId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
@@ -240,7 +251,15 @@ fun AdditiveTimelineSheet(
                 }
                 val koPctText = String.format(Locale.JAPAN, "%.1f%%", result.finalKoProbability * 100.0)
                 val maxHpF = result.defenderMaxHp.coerceAtLeast(1).toFloat()
-                val remFrac = (result.remainingHpMax / maxHpF).coerceIn(0f, 1f)
+                val remMinFrac = (result.remainingHpMin / maxHpF).coerceIn(0f, 1f)
+                val remMaxFrac = (result.remainingHpMax / maxHpF).coerceIn(0f, 1f)
+                val (finalHpText, finalPctText) = remainingHpParts(
+                    minHp = result.remainingHpMin,
+                    maxHp = result.remainingHpMax,
+                    totalHp = result.defenderMaxHp,
+                    minPercent = result.remainingPctMin,
+                    maxPercent = result.remainingPctMax
+                )
 
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -257,7 +276,10 @@ fun AdditiveTimelineSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            Column {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = when (result.finalKoVerdict) {
                                         KoVerdict.GUARANTEED_KO -> "確定 (100%)"
@@ -267,17 +289,26 @@ fun AdditiveTimelineSheet(
                                     style = ExpressiveTextStyles.koHero,
                                     color = tone.onContainer
                                 )
-                                Text(
-                                    text = remainingHpLabel(
-                                        minPercent = result.remainingPctMin,
-                                        maxPercent = result.remainingPctMax,
-                                        minHp = result.remainingHpMin,
-                                        maxHp = result.remainingHpMax,
-                                        totalHp = result.defenderMaxHp
-                                    ),
-                                    style = ExpressiveTextStyles.microNumeric,
-                                    color = tone.onContainer.copy(alpha = 0.85f)
-                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = finalHpText,
+                                        style = ExpressiveTextStyles.statNumeric.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = tone.onContainer,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Text(
+                                        text = finalPctText,
+                                        style = ExpressiveTextStyles.microNumeric,
+                                        color = tone.onContainer.copy(alpha = 0.85f),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 if (result.sitrusTriggerProbability > 0.0) {
@@ -297,13 +328,32 @@ fun AdditiveTimelineSheet(
                             }
                         }
 
-                        LinearWavyProgressIndicator(
-                            progress = { remFrac },
-                            color = tone.accent,
-                            trackColor = tone.onContainer.copy(alpha = 0.14f),
-                            amplitude = { if (result.finalKoVerdict == KoVerdict.RANDOM_KO) 1f else 0f },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape)
+                                .background(tone.onContainer.copy(alpha = 0.14f))
+                        ) {
+                            if (remMaxFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMaxFrac)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .background(tone.accent.copy(alpha = 0.35f))
+                                )
+                            }
+                            if (remMinFrac > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(remMinFrac)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .background(tone.accent)
+                                )
+                            }
+                        }
 
                         if (result.hasHpBoundaryDivergence) {
                             val cons = String.format(Locale.JAPAN, "%.1f%%", result.conservativeKoProbability * 100.0)
@@ -326,7 +376,7 @@ fun AdditiveTimelineSheet(
 
             if (steps.isNotEmpty()) {
                 Text(
-                    text = "≡ を上下ドラッグで並び替え ・ 左スワイプで削除",
+                    text = "≡ を上下ドラッグで並び替え ・ 長押しで攻撃詳細 ・ 左スワイプで削除",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -348,17 +398,17 @@ fun AdditiveTimelineSheet(
                         is TimelineStep.AttackSnapshot -> step.move.nameJa
                         is TimelineStep.FixedEvent -> step.effectiveLabelJa
                     }
-                    val outcomeLabels = buildList {
+                    val hpParts = if (outcome != null && result != null && step.enabled) {
+                        remainingHpParts(
+                            minHp = outcome.remainingHpMin,
+                            maxHp = outcome.remainingHpMax,
+                            totalHp = result.defenderMaxHp,
+                            minPercent = outcome.remainingPctMin,
+                            maxPercent = outcome.remainingPctMax
+                        )
+                    } else null
+                    val extraOutcomeLabels = buildList {
                         if (outcome != null && result != null && step.enabled) {
-                            val (pctPart, hpPart) = remainingHpCompactParts(
-                                minPercent = outcome.remainingPctMin,
-                                maxPercent = outcome.remainingPctMax,
-                                minHp = outcome.remainingHpMin,
-                                maxHp = outcome.remainingHpMax,
-                                totalHp = result.defenderMaxHp
-                            )
-                            add(pctPart)
-                            add(hpPart)
                             if (outcome.sitrusTriggerProbability > 0.0) {
                                 add("オボン ${String.format(Locale.JAPAN, "%.0f%%", outcome.sitrusTriggerProbability * 100.0)}")
                             }
@@ -419,14 +469,26 @@ fun AdditiveTimelineSheet(
                             }
                         ) {
                             Surface(
-                                onClick = { onToggleStep(step.id, !step.enabled) },
                                 shape = itemShape.shape,
                                 color = when {
                                     isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
                                     step.enabled -> MaterialTheme.colorScheme.surfaceContainer
                                     else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(itemShape.shape)
+                                    .combinedClickable(
+                                        onClick = { onToggleStep(step.id, !step.enabled) },
+                                        onLongClick = if (step is TimelineStep.AttackSnapshot) {
+                                            {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                inspectedAttackStep = step
+                                            }
+                                        } else {
+                                            null
+                                        }
+                                    )
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -540,16 +602,45 @@ fun AdditiveTimelineSheet(
                                                 }
                                             }
                                         }
-                                        if (outcomeLabels.isNotEmpty()) {
+                                        if (hpParts != null) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                itemVerticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = hpParts.first,
+                                                    style = ExpressiveTextStyles.microNumeric.copy(
+                                                        fontSize = 13.sp,
+                                                        lineHeight = 17.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                                Text(
+                                                    text = hpParts.second,
+                                                    style = ExpressiveTextStyles.microNumeric.copy(
+                                                        fontSize = 12.sp,
+                                                        lineHeight = 16.sp
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
+                                        if (extraOutcomeLabels.isNotEmpty()) {
                                             FlowRow(
                                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                                             ) {
-                                                outcomeLabels.forEach { label ->
+                                                extraOutcomeLabels.forEach { label ->
                                                     Text(
                                                         text = label,
                                                         style = ExpressiveTextStyles.microNumeric.copy(
-                                                            fontSize = 12.5.sp,
+                                                            fontSize = 12.sp,
                                                             lineHeight = 16.sp
                                                         ),
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -715,6 +806,171 @@ fun AdditiveTimelineSheet(
             }
             Spacer(Modifier.height(12.dp))
         }
+    }
+
+    inspectedAttackStep?.let { targetStep ->
+        AttackSnapshotDetailDialog(
+            step = targetStep,
+            allAbilities = allAbilities,
+            allItems = allItems,
+            onDismiss = { inspectedAttackStep = null }
+        )
+    }
+}
+
+@Composable
+private fun AttackSnapshotDetailDialog(
+    step: TimelineStep.AttackSnapshot,
+    allAbilities: List<AbilityData>,
+    allItems: List<ItemData>,
+    onDismiss: () -> Unit
+) {
+    val atk = step.attacker
+    val move = step.move
+    val field = step.field
+    val stats = StatCalculator.calculateAll(atk)
+    val atkStatType = when {
+        move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
+        move.category == MoveCategory.SPECIAL -> StatType.SPA
+        else -> StatType.ATK
+    }
+    val abilityName = if (atk.abilityId.isNullOrBlank()) {
+        "特性なし"
+    } else {
+        val baseName = allAbilities.firstOrNull { it.id == atk.abilityId }?.nameJa ?: atk.abilityId
+        when {
+            !atk.abilityActive -> "$baseName（無効）"
+            atk.isAbilityBoosted -> "$baseName（発動）"
+            else -> baseName
+        }
+    }
+    val atkItemName = if (!atk.itemActive || atk.itemId.isNullOrBlank()) {
+        "道具なし"
+    } else {
+        allItems.firstOrNull { it.id == atk.itemId }?.nameJa ?: atk.itemId
+    }
+    val defItemName = if (step.useDefenderItemSnapshot) {
+        if (!step.defenderItemActive || step.defenderItemId.isNullOrBlank()) {
+            "道具なし"
+        } else {
+            allItems.firstOrNull { it.id == step.defenderItemId }?.nameJa ?: step.defenderItemId
+        }
+    } else {
+        "現在の防御側に追従"
+    }
+    val stageEntries = StatType.entries.mapNotNull { st ->
+        val v = atk.stages[st]
+        if (v != 0 || st == atkStatType) {
+            val sign = if (v > 0) "+$v" else "$v"
+            "${st.shortLabel} $sign"
+        } else null
+    }.joinToString(" / ")
+
+    val gimmickText = when (val g = atk.gimmick) {
+        is GimmickState.MegaEvolved -> "メガシンカ"
+        is GimmickState.Terastallized -> if (g.isStellar) "テラス: ステラ" else "テラス: ${g.teraType.labelJa}"
+        GimmickState.None -> null
+    }
+    val typeOverrideText = atk.customTypes?.let { types ->
+        if (types.isEmpty()) "タイプなし" else types.joinToString("/") { it.labelJa }
+    }
+
+    val conditionTags = buildList {
+        add(field.format.labelJa)
+        if (field.weather != Weather.NONE) add(field.weather.labelJa)
+        if (field.terrain != Terrain.NONE) add(field.terrain.labelJa)
+        if (field.gravity) add("じゅうりょく")
+        if (field.isCriticalHit) add("急所")
+        if (field.attackerSide.helpingHand) add("てだすけ")
+        if (field.format == BattleFormat.DOUBLES) {
+            if (field.attackerSide.powerSpot) add("味方:パワースポット")
+            if (field.attackerSide.battery) add("味方:バッテリー")
+            if (field.attackerSide.steelySpirit) add("味方:はがねのせいしん")
+            if (field.attackerSide.plusMinus) add("味方:プラス/マイナス")
+            if (field.attackerSide.flowerGift) add("味方:フラワーギフト")
+            if (move.isSpread && field.isSingleTargetOverride) add("単体当て")
+        }
+        if (field.defenderSide.reflect) add("リフレクター")
+        if (field.defenderSide.lightScreen) add("ひかりのかべ")
+        if (field.defenderSide.auroraVeil) add("オーロラベール")
+        if (field.defenderSide.friendGuard) add("フレンドガード")
+        if (field.isProtectActive) add("相手まもる")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${atk.species.nameJa} の ${move.nameJa}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                if (step.id == LIVE_CURRENT_STEP_ID) {
+                    Text(
+                        text = "現在の入力",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SnapshotDetailRow("攻撃側", buildString {
+                    append(atk.species.nameJa)
+                    if (gimmickText != null) append("（$gimmickText）")
+                    if (typeOverrideText != null) append(" [$typeOverrideText]")
+                })
+                SnapshotDetailRow(
+                    "能力値・ランク",
+                    "${atkStatType.labelJa} ${stats[atkStatType]}（SP ${atk.spread[atkStatType]} / ${atk.nature.labelJa}）\nランク: $stageEntries"
+                )
+                SnapshotDetailRow("攻撃側特性", abilityName)
+                SnapshotDetailRow("攻撃側持ち物", atkItemName)
+                if (atk.status != StatusCondition.NONE) {
+                    SnapshotDetailRow("状態異常", atk.status.labelJa)
+                }
+                val powerLabel = if (move.basePower > 0) "威力 ${move.basePower}" else "威力 変動"
+                val hitLabel = step.hitCountOverride?.let { " / ${it}回ヒット指定" }.orEmpty()
+                SnapshotDetailRow(
+                    "技",
+                    "${move.nameJa}（${move.type.labelJa} / ${move.category.labelJa} / $powerLabel$hitLabel）"
+                )
+                SnapshotDetailRow("防御側持ち物（攻撃時点）", defItemName)
+                SnapshotDetailRow("場・条件", conditionTags.joinToString("・"))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("閉じる")
+            }
+        }
+    )
+}
+
+@Composable
+private fun SnapshotDetailRow(
+    label: String,
+    value: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

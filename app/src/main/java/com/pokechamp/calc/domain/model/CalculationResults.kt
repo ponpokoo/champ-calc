@@ -166,7 +166,10 @@ sealed interface TimelineStep {
         val attacker: BattleSide,
         val move: MoveData,
         val field: FieldState,
-        val hitCountOverride: Int? = null
+        val hitCountOverride: Int? = null,
+        val defenderItemId: String? = null,
+        val defenderItemActive: Boolean = false,
+        val useDefenderItemSnapshot: Boolean = false
     ) : TimelineStep
 
     data class FixedEvent(

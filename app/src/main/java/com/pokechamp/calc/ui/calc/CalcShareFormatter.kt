@@ -65,8 +65,13 @@ object CalcShareFormatter {
         if (field.defenderSide.auroraVeil) add("オーロラベール")
         if (field.attackerSide.helpingHand) add("てだすけ")
         if (field.defenderSide.friendGuard) add("フレンドガード")
-        if (field.attackerSide.battery) add("バッテリー")
-        if (field.attackerSide.powerSpot) add("パワースポット")
+        if (field.format == BattleFormat.DOUBLES) {
+            if (field.attackerSide.battery) add("バッテリー")
+            if (field.attackerSide.powerSpot) add("パワースポット")
+            if (field.attackerSide.steelySpirit) add("はがねのせいしん(味方)")
+            if (field.attackerSide.plusMinus) add("プラス/マイナス(味方)")
+            if (field.attackerSide.flowerGift) add("フラワーギフト(味方)")
+        }
         if (field.isCriticalHit) add("急所")
         if (attacker.status == StatusCondition.BURN) add("攻撃側やけど")
         if (field.format == BattleFormat.DOUBLES && move.isSpread) {

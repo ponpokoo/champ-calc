@@ -83,7 +83,7 @@ data class PokemonEditorState(
     val isMegaDefault: Boolean = false,
     val nature: Nature = Nature.SERIOUS,
     val spread: StatSpread = StatSpread.ZERO,
-    val abilityId: String? = species.abilityIds.firstOrNull(),
+    val abilityId: String? = species.defaultAbilityId(),
     val itemId: String? = null,
     val moveIds: List<String?> = listOf(null, null, null, null),
     val initialSnapshot: PokemonEditorSnapshot? = null

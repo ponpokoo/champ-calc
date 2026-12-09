@@ -117,6 +117,14 @@
         "sunny_day": 1.2,
         "sludge_wave": 0.5,
         "growth": 0.5
+      },
+      "abilityUsageSingle": {
+        "chlorophyll": 96.9,
+        "overgrow": 3.1
+      },
+      "abilityUsageDouble": {
+        "chlorophyll": 99.0,
+        "overgrow": 1.0
       }
     },
     {
@@ -227,6 +235,12 @@
         "growth": 1.9,
         "solar_beam": 1.2,
         "acid_spray": 0.7
+      },
+      "abilityUsageSingle": {
+        "thick_fat": 100.0
+      },
+      "abilityUsageDouble": {
+        "thick_fat": 100.0
       }
     },
     {
@@ -357,6 +371,14 @@
         "flame_charge": 2.4,
         "helping_hand": 2.1,
         "focus_blast": 2
+      },
+      "abilityUsageSingle": {
+        "blaze": 93.1,
+        "solar_power": 6.9
+      },
+      "abilityUsageDouble": {
+        "solar_power": 85.8,
+        "blaze": 14.2
       }
     },
     {
@@ -487,6 +509,12 @@
         "brick_break": 1.4,
         "will_o_wisp": 0.9,
         "outrage": 0.8
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -612,6 +640,12 @@
         "roar": 0.9,
         "helping_hand": 0.7,
         "focus_blast": 0.5
+      },
+      "abilityUsageSingle": {
+        "drought": 100.0
+      },
+      "abilityUsageDouble": {
+        "drought": 100.0
       }
     },
     {
@@ -741,6 +775,14 @@
         "surf": 3.3,
         "wave_crash": 2.9,
         "blizzard": 2.8
+      },
+      "abilityUsageSingle": {
+        "torrent": 87.1,
+        "rain_dish": 12.9
+      },
+      "abilityUsageDouble": {
+        "rain_dish": 59.3,
+        "torrent": 40.7
       }
     },
     {
@@ -868,6 +910,12 @@
         "surf": 0.6,
         "flash_cannon": 0.5,
         "weather_ball": 0.5
+      },
+      "abilityUsageSingle": {
+        "mega_launcher": 100.0
+      },
+      "abilityUsageDouble": {
+        "mega_launcher": 100.0
       }
     },
     {
@@ -1068,6 +1116,12 @@
         "pollen_puff": 0.7,
         "substitute": 0.7,
         "endure": 0.7
+      },
+      "abilityUsageSingle": {
+        "adaptability": 100.0
+      },
+      "abilityUsageDouble": {
+        "adaptability": 100.0
       }
     },
     {
@@ -1204,6 +1258,12 @@
         "rain_dance": 0.9,
         "air_slash": 0.7,
         "feather_dance": 0.6
+      },
+      "abilityUsageSingle": {
+        "no_guard": 100.0
+      },
+      "abilityUsageDouble": {
+        "no_guard": 100.0
       }
     },
     {
@@ -1330,6 +1390,13 @@
         "psychic_fangs": 4.1,
         "dragon_tail": 3.1,
         "switcheroo": 2.7
+      },
+      "abilityUsageSingle": {
+        "intimidate": 99.9,
+        "unnerve": 0.1
+      },
+      "abilityUsageDouble": {
+        "intimidate": 100.0
       }
     },
     {
@@ -1446,6 +1513,14 @@
         "thunder": 3,
         "surf": 2.9,
         "brick_break": 1.9
+      },
+      "abilityUsageSingle": {
+        "static": 54.8,
+        "lightning_rod": 45.2
+      },
+      "abilityUsageDouble": {
+        "lightning_rod": 96.4,
+        "static": 3.6
       }
     },
     {
@@ -1569,6 +1644,14 @@
         "knock_off": 3.2,
         "eerie_impulse": 3.2,
         "light_screen": 2.3
+      },
+      "abilityUsageSingle": {
+        "lightning_rod": 55.4,
+        "static": 44.6
+      },
+      "abilityUsageDouble": {
+        "lightning_rod": 98.8,
+        "static": 1.2
       }
     },
     {
@@ -1699,6 +1782,12 @@
         "focus_blast": 3.1,
         "psyshock": 3,
         "dazzling_gleam": 2.2
+      },
+      "abilityUsageSingle": {
+        "surge_surfer": 100.0
+      },
+      "abilityUsageDouble": {
+        "surge_surfer": 100.0
       }
     },
     {
@@ -1822,6 +1911,12 @@
         "electroweb": 1.2,
         "upper_hand": 1.1,
         "brick_break": 1
+      },
+      "abilityUsageSingle": {
+        "electric_surge": 100.0
+      },
+      "abilityUsageDouble": {
+        "electric_surge": 100.0
       }
     },
     {
@@ -1938,6 +2033,12 @@
         "nasty_plot": 0.8,
         "substitute": 0.6,
         "surf": 0.5
+      },
+      "abilityUsageSingle": {
+        "no_guard": 100.0
+      },
+      "abilityUsageDouble": {
+        "no_guard": 100.0
       }
     },
     {
@@ -2085,6 +2186,16 @@
         "psych_up": 2.8,
         "draining_kiss": 2.4,
         "cosmic_power": 2.3
+      },
+      "abilityUsageSingle": {
+        "unaware": 48.6,
+        "magic_guard": 48.4,
+        "cute_charm": 3.0
+      },
+      "abilityUsageDouble": {
+        "unaware": 75.0,
+        "magic_guard": 20.3,
+        "cute_charm": 4.7
       }
     },
     {
@@ -2232,6 +2343,12 @@
         "heal_pulse": 3.6,
         "cosmic_power": 3.1,
         "encore": 2.9
+      },
+      "abilityUsageSingle": {
+        "magic_bounce": 100.0
+      },
+      "abilityUsageDouble": {
+        "magic_bounce": 100.0
       }
     },
     {
@@ -2355,6 +2472,14 @@
         "disable": 3.2,
         "nasty_plot": 3.2,
         "dark_pulse": 2
+      },
+      "abilityUsageSingle": {
+        "drought": 97.7,
+        "flash_fire": 2.3
+      },
+      "abilityUsageDouble": {
+        "drought": 99.0,
+        "flash_fire": 1.0
       }
     },
     {
@@ -2473,6 +2598,14 @@
         "weather_ball": 0.7,
         "hypnosis": 0.7,
         "psyshock": 0.7
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 99.5,
+        "snow_cloak": 0.5
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 98.9,
+        "snow_cloak": 1.1
       }
     },
     {
@@ -2627,6 +2760,16 @@
         "round": 4.9,
         "stockpile": 4.5,
         "ice_beam": 4.3
+      },
+      "abilityUsageSingle": {
+        "competitive": 83.6,
+        "frisk": 8.7,
+        "cute_charm": 7.6
+      },
+      "abilityUsageDouble": {
+        "competitive": 98.1,
+        "cute_charm": 1.1,
+        "frisk": 0.8
       }
     },
     {
@@ -2737,6 +2880,14 @@
         "acid_spray": 2.3,
         "toxic": 2.1,
         "tickle": 0.9
+      },
+      "abilityUsageSingle": {
+        "effect_spore": 88.6,
+        "chlorophyll": 11.4
+      },
+      "abilityUsageDouble": {
+        "chlorophyll": 88.2,
+        "effect_spore": 11.8
       }
     },
     {
@@ -2859,6 +3010,15 @@
         "helping_hand": 5.4,
         "knock_off": 5.3,
         "payback": 4.9
+      },
+      "abilityUsageSingle": {
+        "technician": 92.7,
+        "unnerve": 7.3
+      },
+      "abilityUsageDouble": {
+        "technician": 87.0,
+        "unnerve": 10.0,
+        "limber": 3.0
       }
     },
     {
@@ -2988,6 +3148,15 @@
         "dark_pulse": 2.8,
         "thunder_wave": 2.6,
         "sunny_day": 2.4
+      },
+      "abilityUsageSingle": {
+        "fur_coat": 98.7,
+        "technician": 1.3
+      },
+      "abilityUsageDouble": {
+        "fur_coat": 75.9,
+        "technician": 22.8,
+        "rattled": 1.3
       }
     },
     {
@@ -3101,6 +3270,15 @@
         "flame_charge": 3,
         "psychic_fangs": 3,
         "play_rough": 2.5
+      },
+      "abilityUsageSingle": {
+        "intimidate": 98.2,
+        "flash_fire": 1.8
+      },
+      "abilityUsageDouble": {
+        "intimidate": 93.5,
+        "justified": 4.1,
+        "flash_fire": 2.4
       }
     },
     {
@@ -3214,6 +3392,15 @@
         "snarl": 1,
         "will_o_wisp": 0.6,
         "roar": 0.6
+      },
+      "abilityUsageSingle": {
+        "rock_head": 93.6,
+        "intimidate": 6.4
+      },
+      "abilityUsageDouble": {
+        "rock_head": 92.2,
+        "intimidate": 7.5,
+        "flash_fire": 0.3
       }
     },
     {
@@ -3331,6 +3518,16 @@
         "disable": 5.4,
         "skill_swap": 4.7,
         "reflect": 3.8
+      },
+      "abilityUsageSingle": {
+        "magic_guard": 96.4,
+        "inner_focus": 3.5,
+        "synchronize": 0.1
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 70.7,
+        "magic_guard": 27.6,
+        "synchronize": 1.7
       }
     },
     {
@@ -3448,6 +3645,12 @@
         "ally_switch": 2.4,
         "substitute": 1.7,
         "skill_swap": 1
+      },
+      "abilityUsageSingle": {
+        "trace": 100.0
+      },
+      "abilityUsageDouble": {
+        "trace": 100.0
       }
     },
     {
@@ -3570,6 +3773,16 @@
         "assurance": 3.5,
         "drain_punch": 3.4,
         "earthquake": 3.4
+      },
+      "abilityUsageSingle": {
+        "no_guard": 65.1,
+        "guts": 34.4,
+        "steadfast": 0.5
+      },
+      "abilityUsageDouble": {
+        "no_guard": 96.6,
+        "guts": 2.2,
+        "steadfast": 1.2
       }
     },
     {
@@ -3673,6 +3886,13 @@
         "growth": 3.5,
         "sludge_wave": 2,
         "tickle": 1.5
+      },
+      "abilityUsageSingle": {
+        "chlorophyll": 100.0
+      },
+      "abilityUsageDouble": {
+        "chlorophyll": 99.5,
+        "gluttony": 0.5
       }
     },
     {
@@ -3788,6 +4008,12 @@
         "acid_spray": 3.3,
         "toxic": 3,
         "power_whip": 2.8
+      },
+      "abilityUsageSingle": {
+        "innards_out": 100.0
+      },
+      "abilityUsageDouble": {
+        "innards_out": 100.0
       }
     },
     {
@@ -3922,6 +4148,15 @@
         "psychic_noise": 5.2,
         "psyshock": 4.8,
         "flamethrower": 4
+      },
+      "abilityUsageSingle": {
+        "regenerator": 99.2,
+        "oblivious": 0.8
+      },
+      "abilityUsageDouble": {
+        "regenerator": 66.1,
+        "oblivious": 31.5,
+        "own_tempo": 2.4
       }
     },
     {
@@ -4070,6 +4305,16 @@
         "body_press": 8.3,
         "zen_headbutt": 7.1,
         "heal_pulse": 6.2
+      },
+      "abilityUsageSingle": {
+        "quick_draw": 73.8,
+        "regenerator": 16.9,
+        "own_tempo": 9.3
+      },
+      "abilityUsageDouble": {
+        "quick_draw": 66.5,
+        "regenerator": 21.1,
+        "own_tempo": 12.4
       }
     },
     {
@@ -4204,6 +4449,12 @@
         "nasty_plot": 2.8,
         "yawn": 2.2,
         "hydro_pump": 2
+      },
+      "abilityUsageSingle": {
+        "shell_armor": 100.0
+      },
+      "abilityUsageDouble": {
+        "shell_armor": 100.0
       }
     },
     {
@@ -4271,7 +4522,17 @@
         "sunny_day",
         "rest",
         "curse"
-      ]
+      ],
+      "abilityUsageSingle": {
+        "defiant": 67.3,
+        "keen_eye": 21.9,
+        "inner_focus": 10.8
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 50.6,
+        "defiant": 43.1,
+        "keen_eye": 6.2
+      }
     },
     {
       "pokemonId": "gengar",
@@ -4404,6 +4665,12 @@
         "psychic": 3.2,
         "will_o_wisp": 3.1,
         "thunder": 1.7
+      },
+      "abilityUsageSingle": {
+        "cursed_body": 100.0
+      },
+      "abilityUsageDouble": {
+        "cursed_body": 100.0
       },
       "removedMoves": [
         "encore"
@@ -4540,6 +4807,12 @@
         "destiny_bond": 0.8,
         "hex": 0.7,
         "thunderbolt": 0.6
+      },
+      "abilityUsageSingle": {
+        "shadow_tag": 100.0
+      },
+      "abilityUsageDouble": {
+        "shadow_tag": 100.0
       }
     },
     {
@@ -4664,6 +4937,16 @@
         "fling": 0.7,
         "facade": 0.6,
         "crunch": 0.5
+      },
+      "abilityUsageSingle": {
+        "scrappy": 93.9,
+        "early_bird": 5.6,
+        "inner_focus": 0.4
+      },
+      "abilityUsageDouble": {
+        "scrappy": 94.1,
+        "inner_focus": 5.4,
+        "early_bird": 0.4
       }
     },
     {
@@ -4788,6 +5071,12 @@
         "earthquake": 1.3,
         "fire_punch": 1.3,
         "assurance": 1.3
+      },
+      "abilityUsageSingle": {
+        "parental_bond": 100.0
+      },
+      "abilityUsageDouble": {
+        "parental_bond": 100.0
       }
     },
     {
@@ -4907,6 +5196,16 @@
         "trick_room": 4.5,
         "grass_knot": 4.2,
         "thunder": 3.4
+      },
+      "abilityUsageSingle": {
+        "natural_cure": 72.4,
+        "analytic": 27.2,
+        "illuminate": 0.4
+      },
+      "abilityUsageDouble": {
+        "natural_cure": 51.4,
+        "illuminate": 32.3,
+        "analytic": 16.4
       }
     },
     {
@@ -5026,6 +5325,12 @@
         "minimize": 1.4,
         "ally_switch": 1.1,
         "thunderbolt": 1
+      },
+      "abilityUsageSingle": {
+        "huge_power": 100.0
+      },
+      "abilityUsageDouble": {
+        "huge_power": 100.0
       }
     },
     {
@@ -5160,6 +5465,16 @@
         "reflect": 5.5,
         "mystical_fire": 2,
         "foul_play": 1.4
+      },
+      "abilityUsageSingle": {
+        "filter": 81.2,
+        "soundproof": 16.1,
+        "technician": 2.7
+      },
+      "abilityUsageDouble": {
+        "soundproof": 71.5,
+        "filter": 24.2,
+        "technician": 4.2
       }
     },
     {
@@ -5374,6 +5689,12 @@
         "thrash": 2.3,
         "high_horsepower": 1.7,
         "guillotine": 1.2
+      },
+      "abilityUsageSingle": {
+        "aerilate": 100.0
+      },
+      "abilityUsageDouble": {
+        "aerilate": 100.0
       }
     },
     {
@@ -5485,6 +5806,16 @@
         "thunder": 5.9,
         "stone_edge": 4.5,
         "trailblaze": 4.4
+      },
+      "abilityUsageSingle": {
+        "sheer_force": 75.9,
+        "intimidate": 22.3,
+        "anger_point": 1.8
+      },
+      "abilityUsageDouble": {
+        "sheer_force": 65.9,
+        "intimidate": 22.7,
+        "anger_point": 11.4
       }
     },
     {
@@ -5593,6 +5924,16 @@
         "megahorn": 1,
         "stone_edge": 0.9,
         "zen_headbutt": 0.8
+      },
+      "abilityUsageSingle": {
+        "intimidate": 89.2,
+        "cud_chew": 7.5,
+        "anger_point": 3.3
+      },
+      "abilityUsageDouble": {
+        "intimidate": 77.8,
+        "anger_point": 20.0,
+        "cud_chew": 2.2
       }
     },
     {
@@ -5702,6 +6043,16 @@
         "trailblaze": 1.9,
         "zen_headbutt": 1.8,
         "rock_tomb": 1.7
+      },
+      "abilityUsageSingle": {
+        "intimidate": 98.1,
+        "anger_point": 1.6,
+        "cud_chew": 0.3
+      },
+      "abilityUsageDouble": {
+        "intimidate": 73.0,
+        "anger_point": 26.7,
+        "cud_chew": 0.2
       }
     },
     {
@@ -5924,6 +6275,14 @@
         "avalanche": 2.3,
         "dragon_cheer": 2.2,
         "iron_head": 1.6
+      },
+      "abilityUsageSingle": {
+        "intimidate": 98.1,
+        "moxie": 1.9
+      },
+      "abilityUsageDouble": {
+        "intimidate": 95.8,
+        "moxie": 4.2
       }
     },
     {
@@ -6042,6 +6401,12 @@
         "aqua_tail": 1.1,
         "helping_hand": 1,
         "avalanche": 0.5
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 100.0
+      },
+      "abilityUsageDouble": {
+        "mold_breaker": 100.0
       }
     },
     {
@@ -6059,6 +6424,14 @@
       },
       "moveUsageDouble": {
         "transform": 100
+      },
+      "abilityUsageSingle": {
+        "imposter": 99.4,
+        "limber": 0.6
+      },
+      "abilityUsageDouble": {
+        "imposter": 95.4,
+        "limber": 4.6
       }
     },
     {
@@ -6175,6 +6548,14 @@
         "rain_dance": 6.2,
         "alluring_voice": 4.3,
         "baby_doll_eyes": 2.1
+      },
+      "abilityUsageSingle": {
+        "water_absorb": 96.8,
+        "hydration": 3.2
+      },
+      "abilityUsageDouble": {
+        "water_absorb": 97.5,
+        "hydration": 2.5
       }
     },
     {
@@ -6291,6 +6672,14 @@
         "hyper_voice": 4.4,
         "yawn": 4,
         "helping_hand": 3.5
+      },
+      "abilityUsageSingle": {
+        "volt_absorb": 97.4,
+        "quick_feet": 2.6
+      },
+      "abilityUsageDouble": {
+        "volt_absorb": 95.5,
+        "quick_feet": 4.5
       }
     },
     {
@@ -6403,6 +6792,14 @@
         "curse": 4.9,
         "copycat": 4.6,
         "yawn": 4.2
+      },
+      "abilityUsageSingle": {
+        "guts": 53.1,
+        "flash_fire": 46.9
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 80.0,
+        "guts": 20.0
       }
     },
     {
@@ -6517,6 +6914,16 @@
         "rain_dance": 0.6,
         "roar": 0.6,
         "stealth_rock": 0.5
+      },
+      "abilityUsageSingle": {
+        "unnerve": 75.0,
+        "rock_head": 14.3,
+        "pressure": 10.6
+      },
+      "abilityUsageDouble": {
+        "unnerve": 87.4,
+        "rock_head": 8.4,
+        "pressure": 4.2
       }
     },
     {
@@ -6627,6 +7034,12 @@
         "psychic_fangs": 0.9,
         "fire_fang": 0.5,
         "rock_tomb": 0.5
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -6766,6 +7179,16 @@
         "encore": 5.1,
         "crunch": 5,
         "curse": 5
+      },
+      "abilityUsageSingle": {
+        "thick_fat": 87.0,
+        "immunity": 12.4,
+        "gluttony": 0.6
+      },
+      "abilityUsageDouble": {
+        "thick_fat": 95.2,
+        "gluttony": 2.9,
+        "immunity": 1.9
       }
     },
     {
@@ -6906,6 +7329,14 @@
         "fire_punch": 3.5,
         "outrage": 3.1,
         "draco_meteor": 3
+      },
+      "abilityUsageSingle": {
+        "multiscale": 97.5,
+        "inner_focus": 2.5
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 74.2,
+        "multiscale": 25.8
       },
       "removedMoves": [
         "encore"
@@ -7049,6 +7480,12 @@
         "air_cutter": 0.9,
         "icy_wind": 0.8,
         "focus_blast": 0.8
+      },
+      "abilityUsageSingle": {
+        "multiscale": 100.0
+      },
+      "abilityUsageDouble": {
+        "multiscale": 100.0
       }
     },
     {
@@ -7238,6 +7675,12 @@
         "giga_drain": 1.2,
         "ancient_power": 1.2,
         "pollen_puff": 0.9
+      },
+      "abilityUsageSingle": {
+        "mega_sol": 100.0
+      },
+      "abilityUsageDouble": {
+        "mega_sol": 100.0
       }
     },
     {
@@ -7355,6 +7798,14 @@
         "fire_blast": 2,
         "blast_burn": 1.1,
         "helping_hand": 1.1
+      },
+      "abilityUsageSingle": {
+        "flash_fire": 91.3,
+        "blaze": 8.7
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 96.7,
+        "blaze": 3.3
       }
     },
     {
@@ -7477,6 +7928,14 @@
         "mystical_fire": 1.2,
         "sleep_talk": 1.1,
         "rock_slide": 0.6
+      },
+      "abilityUsageSingle": {
+        "frisk": 96.1,
+        "blaze": 3.9
+      },
+      "abilityUsageDouble": {
+        "frisk": 67.8,
+        "blaze": 32.2
       }
     },
     {
@@ -7611,6 +8070,13 @@
         "flip_turn": 1.6,
         "brick_break": 1.6,
         "psychic_fangs": 1.5
+      },
+      "abilityUsageSingle": {
+        "sheer_force": 100.0
+      },
+      "abilityUsageDouble": {
+        "sheer_force": 99.6,
+        "torrent": 0.4
       }
     },
     {
@@ -7750,6 +8216,12 @@
         "earthquake": 1.4,
         "aqua_tail": 1.4,
         "scale_shot": 1.3
+      },
+      "abilityUsageSingle": {
+        "dragonize": 100.0
+      },
+      "abilityUsageDouble": {
+        "dragonize": 100.0
       }
     },
     {
@@ -7870,6 +8342,16 @@
         "leech_life": 6,
         "disable": 3.7,
         "electroweb": 3.5
+      },
+      "abilityUsageSingle": {
+        "insomnia": 66.8,
+        "sniper": 29.6,
+        "swarm": 3.6
+      },
+      "abilityUsageDouble": {
+        "insomnia": 74.1,
+        "sniper": 19.7,
+        "swarm": 6.3
       }
     },
     {
@@ -7993,6 +8475,10 @@
         "thunder": 4.3,
         "reflect": 4.2,
         "light_screen": 3.9
+      },
+      "abilityUsageDouble": {
+        "plus": 63.4,
+        "static": 36.6
       }
     },
     {
@@ -8116,6 +8602,12 @@
         "agility": 1.5,
         "light_screen": 1.2,
         "electroweb": 1
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 100.0
+      },
+      "abilityUsageDouble": {
+        "mold_breaker": 100.0
       }
     },
     {
@@ -8238,6 +8730,16 @@
         "alluring_voice": 1.1,
         "brick_break": 0.9,
         "fake_tears": 0.9
+      },
+      "abilityUsageSingle": {
+        "huge_power": 71.3,
+        "sap_sipper": 27.6,
+        "thick_fat": 1.1
+      },
+      "abilityUsageDouble": {
+        "huge_power": 82.5,
+        "sap_sipper": 16.4,
+        "thick_fat": 1.1
       }
     },
     {
@@ -8350,6 +8852,14 @@
         "psychic": 0.9,
         "chilling_water": 0.7,
         "hydro_pump": 0.7
+      },
+      "abilityUsageSingle": {
+        "drizzle": 99.5,
+        "water_absorb": 0.4
+      },
+      "abilityUsageDouble": {
+        "drizzle": 99.6,
+        "water_absorb": 0.4
       }
     },
     {
@@ -8474,6 +8984,14 @@
         "calm_mind": 8.6,
         "sunny_day": 8.4,
         "grass_knot": 5.5
+      },
+      "abilityUsageSingle": {
+        "magic_bounce": 99.2,
+        "synchronize": 0.8
+      },
+      "abilityUsageDouble": {
+        "magic_bounce": 98.2,
+        "synchronize": 1.8
       }
     },
     {
@@ -8597,6 +9115,14 @@
         "psych_up": 3.7,
         "reflect": 2.9,
         "roar": 2.9
+      },
+      "abilityUsageSingle": {
+        "inner_focus": 54.0,
+        "synchronize": 46.0
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 92.4,
+        "synchronize": 7.6
       }
     },
     {
@@ -8738,6 +9264,16 @@
         "imprison": 2.4,
         "helping_hand": 1.9,
         "power_gem": 1.8
+      },
+      "abilityUsageSingle": {
+        "regenerator": 90.8,
+        "oblivious": 9.1,
+        "own_tempo": 0.1
+      },
+      "abilityUsageDouble": {
+        "regenerator": 84.8,
+        "oblivious": 14.9,
+        "own_tempo": 0.3
       }
     },
     {
@@ -8889,6 +9425,15 @@
         "yawn": 3.9,
         "psyshock": 3.7,
         "fire_blast": 3.5
+      },
+      "abilityUsageSingle": {
+        "regenerator": 98.8,
+        "curious_medicine": 1.2
+      },
+      "abilityUsageDouble": {
+        "regenerator": 80.3,
+        "curious_medicine": 18.5,
+        "own_tempo": 1.2
       }
     },
     {
@@ -9011,6 +9556,14 @@
         "iron_head": 7.4,
         "volt_switch": 7.3,
         "bulldoze": 5.7
+      },
+      "abilityUsageSingle": {
+        "sturdy": 99.9,
+        "overcoat": 0.1
+      },
+      "abilityUsageDouble": {
+        "sturdy": 82.0,
+        "overcoat": 18.0
       }
     },
     {
@@ -9133,6 +9686,16 @@
         "stealth_rock": 5.4,
         "curse": 4.8,
         "iron_defense": 4.4
+      },
+      "abilityUsageSingle": {
+        "sheer_force": 54.7,
+        "sturdy": 44.2,
+        "rock_head": 1.1
+      },
+      "abilityUsageDouble": {
+        "sheer_force": 52.0,
+        "sturdy": 39.9,
+        "rock_head": 8.0
       }
     },
     {
@@ -9255,6 +9818,12 @@
         "drill_run": 0.9,
         "head_smash": 0.8,
         "rock_tomb": 0.7
+      },
+      "abilityUsageSingle": {
+        "sand_force": 100.0
+      },
+      "abilityUsageDouble": {
+        "sand_force": 100.0
       }
     },
     {
@@ -9375,6 +9944,16 @@
         "minimize": 3.7,
         "acid_spray": 3.7,
         "thunder_wave": 3.2
+      },
+      "abilityUsageSingle": {
+        "intimidate": 88.1,
+        "swift_swim": 9.3,
+        "poison_point": 2.6
+      },
+      "abilityUsageDouble": {
+        "intimidate": 56.4,
+        "swift_swim": 42.2,
+        "poison_point": 1.4
       }
     },
     {
@@ -9497,6 +10076,16 @@
         "roost": 1,
         "trailblaze": 0.8,
         "superpower": 0.8
+      },
+      "abilityUsageSingle": {
+        "technician": 99.3,
+        "swarm": 0.5,
+        "light_metal": 0.2
+      },
+      "abilityUsageDouble": {
+        "technician": 99.4,
+        "swarm": 0.5,
+        "light_metal": 0.1
       }
     },
     {
@@ -9618,6 +10207,12 @@
         "x_scissor": 1.3,
         "struggle_bug": 0.9,
         "lunge": 0.8
+      },
+      "abilityUsageSingle": {
+        "technician": 100.0
+      },
+      "abilityUsageDouble": {
+        "technician": 100.0
       }
     },
     {
@@ -9736,6 +10331,15 @@
         "facade": 2.9,
         "shadow_claw": 1.8,
         "feint": 1.8
+      },
+      "abilityUsageSingle": {
+        "moxie": 87.4,
+        "guts": 12.6
+      },
+      "abilityUsageDouble": {
+        "moxie": 81.2,
+        "guts": 17.2,
+        "swarm": 1.6
       }
     },
     {
@@ -9850,6 +10454,12 @@
         "curse": 0.7,
         "bulk_up": 0.6,
         "brick_break": 0.5
+      },
+      "abilityUsageSingle": {
+        "skill_link": 100.0
+      },
+      "abilityUsageDouble": {
+        "skill_link": 100.0
       }
     },
     {
@@ -9956,6 +10566,16 @@
         "rock_slide": 3.6,
         "icy_wind": 3.3,
         "sandstorm": 3.1
+      },
+      "abilityUsageSingle": {
+        "sturdy": 96.4,
+        "weak_armor": 2.7,
+        "keen_eye": 0.9
+      },
+      "abilityUsageDouble": {
+        "sturdy": 81.0,
+        "weak_armor": 15.7,
+        "keen_eye": 3.2
       }
     },
     {
@@ -10063,6 +10683,12 @@
         "assurance": 2.5,
         "whirlwind": 1.2,
         "steel_wing": 0.5
+      },
+      "abilityUsageSingle": {
+        "stalwart": 100.0
+      },
+      "abilityUsageDouble": {
+        "stalwart": 100.0
       }
     },
     {
@@ -10186,6 +10812,11 @@
         "taunt": 1.6,
         "helping_hand": 0.9,
         "fire_blast": 0.7
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 94.5,
+        "unnerve": 5.0,
+        "early_bird": 0.4
       }
     },
     {
@@ -10305,6 +10936,12 @@
         "destiny_bond": 0.6,
         "burning_jealousy": 0.6,
         "substitute": 0.5
+      },
+      "abilityUsageSingle": {
+        "solar_power": 100.0
+      },
+      "abilityUsageDouble": {
+        "solar_power": 100.0
       }
     },
     {
@@ -10454,6 +11091,14 @@
         "stone_edge": 1.3,
         "stomping_tantrum": 1.1,
         "foul_play": 1.1
+      },
+      "abilityUsageSingle": {
+        "sand_stream": 99.7,
+        "unnerve": 0.3
+      },
+      "abilityUsageDouble": {
+        "sand_stream": 99.4,
+        "unnerve": 0.6
       }
     },
     {
@@ -10600,6 +11245,12 @@
         "brick_break": 0.6,
         "stone_edge": 0.5,
         "iron_head": 0.5
+      },
+      "abilityUsageSingle": {
+        "sand_stream": 100.0
+      },
+      "abilityUsageDouble": {
+        "sand_stream": 100.0
       }
     },
     {
@@ -10734,6 +11385,14 @@
         "giga_drain": 8,
         "low_sweep": 7.2,
         "swords_dance": 6.9
+      },
+      "abilityUsageSingle": {
+        "unburden": 62.4,
+        "overgrow": 37.6
+      },
+      "abilityUsageDouble": {
+        "unburden": 78.7,
+        "overgrow": 21.3
       }
     },
     {
@@ -10863,6 +11522,12 @@
         "substitute": 0.9,
         "shed_tail": 0.9,
         "quick_guard": 0.8
+      },
+      "abilityUsageSingle": {
+        "lightning_rod": 100.0
+      },
+      "abilityUsageDouble": {
+        "lightning_rod": 100.0
       }
     },
     {
@@ -10998,6 +11663,14 @@
         "scorching_sands": 3.1,
         "vacuum_wave": 2.9,
         "rock_tomb": 2.4
+      },
+      "abilityUsageSingle": {
+        "speed_boost": 99.2,
+        "blaze": 0.8
+      },
+      "abilityUsageDouble": {
+        "speed_boost": 99.3,
+        "blaze": 0.7
       }
     },
     {
@@ -11133,6 +11806,12 @@
         "stone_edge": 0.7,
         "high_jump_kick": 0.7,
         "u_turn": 0.7
+      },
+      "abilityUsageSingle": {
+        "speed_boost": 100.0
+      },
+      "abilityUsageDouble": {
+        "speed_boost": 100.0
       }
     },
     {
@@ -11266,6 +11945,14 @@
         "bulk_up": 2.3,
         "rock_slide": 2.2,
         "roar": 2
+      },
+      "abilityUsageSingle": {
+        "torrent": 88.4,
+        "damp": 11.6
+      },
+      "abilityUsageDouble": {
+        "torrent": 83.5,
+        "damp": 16.5
       }
     },
     {
@@ -11399,6 +12086,12 @@
         "wide_guard": 1.2,
         "poison_jab": 0.8,
         "yawn": 0.6
+      },
+      "abilityUsageSingle": {
+        "swift_swim": 100.0
+      },
+      "abilityUsageDouble": {
+        "swift_swim": 100.0
       }
     },
     {
@@ -11506,6 +12199,16 @@
         "hydro_pump": 0.7,
         "surf": 0.7,
         "roost": 0.6
+      },
+      "abilityUsageSingle": {
+        "drizzle": 99.4,
+        "keen_eye": 0.5,
+        "rain_dish": 0.1
+      },
+      "abilityUsageDouble": {
+        "drizzle": 99.8,
+        "keen_eye": 0.1,
+        "rain_dish": 0.1
       }
     },
     {
@@ -11642,6 +12345,16 @@
         "energy_ball": 3.7,
         "hypnosis": 3.2,
         "taunt": 2.7
+      },
+      "abilityUsageSingle": {
+        "trace": 84.1,
+        "synchronize": 13.7,
+        "telepathy": 2.2
+      },
+      "abilityUsageDouble": {
+        "telepathy": 71.7,
+        "trace": 25.3,
+        "synchronize": 3.0
       }
     },
     {
@@ -11779,6 +12492,12 @@
         "round": 0.8,
         "dazzling_gleam": 0.7,
         "energy_ball": 0.7
+      },
+      "abilityUsageSingle": {
+        "pixilate": 100.0
+      },
+      "abilityUsageDouble": {
+        "pixilate": 100.0
       }
     },
     {
@@ -11923,6 +12642,15 @@
         "knock_off": 3.5,
         "swagger": 3.5,
         "detect": 3.1
+      },
+      "abilityUsageSingle": {
+        "prankster": 99.5,
+        "keen_eye": 0.5,
+        "stall": 0.1
+      },
+      "abilityUsageDouble": {
+        "prankster": 99.6,
+        "keen_eye": 0.4
       }
     },
     {
@@ -12067,6 +12795,12 @@
         "gravity": 7.5,
         "snarl": 7.3,
         "pain_split": 7.1
+      },
+      "abilityUsageSingle": {
+        "magic_bounce": 100.0
+      },
+      "abilityUsageDouble": {
+        "magic_bounce": 100.0
       }
     },
     {
@@ -12295,6 +13029,12 @@
         "fire_fang": 1.1,
         "ice_punch": 0.6,
         "crunch": 0.5
+      },
+      "abilityUsageSingle": {
+        "huge_power": 100.0
+      },
+      "abilityUsageDouble": {
+        "huge_power": 100.0
       }
     },
     {
@@ -12434,6 +13174,15 @@
         "thunder_punch": 4.7,
         "earth_power": 4.1,
         "ice_punch": 3.8
+      },
+      "abilityUsageSingle": {
+        "sturdy": 80.5,
+        "rock_head": 19.5
+      },
+      "abilityUsageDouble": {
+        "sturdy": 58.8,
+        "heavy_metal": 21.4,
+        "rock_head": 19.8
       }
     },
     {
@@ -12573,6 +13322,12 @@
         "metal_burst": 1.3,
         "thunder_wave": 1,
         "stealth_rock": 0.9
+      },
+      "abilityUsageSingle": {
+        "filter": 100.0
+      },
+      "abilityUsageDouble": {
+        "filter": 100.0
       }
     },
     {
@@ -12706,6 +13461,14 @@
         "poison_jab": 4.2,
         "thunder_punch": 3.4,
         "psychic_terrain": 3.2
+      },
+      "abilityUsageSingle": {
+        "pure_power": 88.0,
+        "telepathy": 12.0
+      },
+      "abilityUsageDouble": {
+        "pure_power": 84.7,
+        "telepathy": 15.3
       }
     },
     {
@@ -12839,6 +13602,12 @@
         "high_jump_kick": 2.1,
         "bulk_up": 2,
         "rock_tomb": 1.2
+      },
+      "abilityUsageSingle": {
+        "pure_power": 100.0
+      },
+      "abilityUsageDouble": {
+        "pure_power": 100.0
       }
     },
     {
@@ -12944,6 +13713,11 @@
         "charge": 1.1,
         "howl": 1,
         "electric_terrain": 1
+      },
+      "abilityUsageDouble": {
+        "lightning_rod": 96.1,
+        "static": 3.4,
+        "minus": 0.5
       }
     },
     {
@@ -13047,6 +13821,12 @@
         "howl": 0.8,
         "rain_dance": 0.6,
         "substitute": 0.5
+      },
+      "abilityUsageSingle": {
+        "intimidate": 100.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 100.0
       }
     },
     {
@@ -13165,6 +13945,16 @@
         "brick_break": 4,
         "stuff_cheeks": 3.7,
         "shadow_ball": 2.9
+      },
+      "abilityUsageSingle": {
+        "sticky_hold": 71.7,
+        "liquid_ooze": 26.9,
+        "gluttony": 1.4
+      },
+      "abilityUsageDouble": {
+        "sticky_hold": 48.8,
+        "liquid_ooze": 34.2,
+        "gluttony": 17.0
       }
     },
     {
@@ -13275,6 +14065,14 @@
         "ice_beam": 4.2,
         "taunt": 3.9,
         "swagger": 2.8
+      },
+      "abilityUsageSingle": {
+        "speed_boost": 99.7,
+        "rough_skin": 0.3
+      },
+      "abilityUsageDouble": {
+        "speed_boost": 96.8,
+        "rough_skin": 3.2
       }
     },
     {
@@ -13379,6 +14177,12 @@
         "poison_fang": 2.7,
         "flip_turn": 2.5,
         "destiny_bond": 1.8
+      },
+      "abilityUsageSingle": {
+        "strong_jaw": 100.0
+      },
+      "abilityUsageDouble": {
+        "strong_jaw": 100.0
       }
     },
     {
@@ -13502,6 +14306,11 @@
         "overheat": 4.6,
         "solar_beam": 3.8,
         "heat_crash": 3.5
+      },
+      "abilityUsageDouble": {
+        "solid_rock": 69.8,
+        "anger_point": 24.9,
+        "magma_armor": 5.3
       }
     },
     {
@@ -13617,6 +14426,12 @@
         "flash_cannon": 0.8,
         "rock_slide": 0.7,
         "solar_beam": 0.5
+      },
+      "abilityUsageSingle": {
+        "sheer_force": 100.0
+      },
+      "abilityUsageDouble": {
+        "sheer_force": 100.0
       }
     },
     {
@@ -13731,6 +14546,15 @@
         "scorching_sands": 0.7,
         "lava_plume": 0.7,
         "burning_jealousy": 0.6
+      },
+      "abilityUsageSingle": {
+        "drought": 99.6,
+        "white_smoke": 0.3
+      },
+      "abilityUsageDouble": {
+        "drought": 99.7,
+        "white_smoke": 0.3,
+        "shell_armor": 0.1
       }
     },
     {
@@ -14088,6 +14912,14 @@
         "sing": 3,
         "roar": 2.7,
         "dual_wingbeat": 2.1
+      },
+      "abilityUsageSingle": {
+        "cloud_nine": 79.4,
+        "natural_cure": 20.6
+      },
+      "abilityUsageDouble": {
+        "cloud_nine": 98.7,
+        "natural_cure": 1.3
       }
     },
     {
@@ -14210,6 +15042,12 @@
         "double_edge": 3.6,
         "ice_beam": 3.3,
         "hyper_beam": 2.4
+      },
+      "abilityUsageSingle": {
+        "pixilate": 100.0
+      },
+      "abilityUsageDouble": {
+        "pixilate": 100.0
       }
     },
     {
@@ -14515,6 +15353,15 @@
         "alluring_voice": 0.7,
         "hydro_pump": 0.7,
         "mirror_coat": 0.7
+      },
+      "abilityUsageSingle": {
+        "competitive": 83.7,
+        "marvel_scale": 15.0,
+        "cute_charm": 1.4
+      },
+      "abilityUsageDouble": {
+        "competitive": 99.2,
+        "marvel_scale": 0.7
       }
     },
     {
@@ -14606,6 +15453,12 @@
         "cosmic_power": 3.1,
         "avalanche": 2.8,
         "thief": 2.2
+      },
+      "abilityUsageSingle": {
+        "forecast": 100.0
+      },
+      "abilityUsageDouble": {
+        "forecast": 100.0
       }
     },
     {
@@ -15185,6 +16038,12 @@
         "skill_swap": 4,
         "psych_up": 3.1,
         "throat_chop": 3.1
+      },
+      "abilityUsageSingle": {
+        "prankster": 100.0
+      },
+      "abilityUsageDouble": {
+        "prankster": 100.0
       }
     },
     {
@@ -15303,6 +16162,9 @@
         "heal_bell": 6.9,
         "encore": 6.2,
         "psychic_noise": 5.6
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
       }
     },
     {
@@ -15424,6 +16286,12 @@
         "psyshock": 3.4,
         "psychic_noise": 2.6,
         "psych_up": 2.3
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -15553,6 +16421,15 @@
         "perish_song": 1.9,
         "swords_dance": 1.7,
         "shadow_sneak": 1.4
+      },
+      "abilityUsageSingle": {
+        "super_luck": 75.4,
+        "pressure": 24.6
+      },
+      "abilityUsageDouble": {
+        "super_luck": 90.4,
+        "justified": 5.1,
+        "pressure": 4.5
       }
     },
     {
@@ -15683,6 +16560,12 @@
         "ice_beam": 8.7,
         "icy_wind": 7.2,
         "thunderbolt": 5
+      },
+      "abilityUsageSingle": {
+        "magic_bounce": 100.0
+      },
+      "abilityUsageDouble": {
+        "magic_bounce": 100.0
       }
     },
     {
@@ -15812,6 +16695,12 @@
         "play_rough": 1.5,
         "taunt": 1.2,
         "will_o_wisp": 1.2
+      },
+      "abilityUsageSingle": {
+        "sharpness": 100.0
+      },
+      "abilityUsageDouble": {
+        "sharpness": 100.0
       }
     },
     {
@@ -15918,6 +16807,15 @@
         "ice_spinner": 6.9,
         "rain_dance": 6.7,
         "earthquake": 6.3
+      },
+      "abilityUsageSingle": {
+        "moody": 99.8,
+        "inner_focus": 0.2
+      },
+      "abilityUsageDouble": {
+        "moody": 51.8,
+        "inner_focus": 45.0,
+        "ice_body": 3.2
       }
     },
     {
@@ -16028,6 +16926,12 @@
         "icy_wind": 3.9,
         "sheer_cold": 2.3,
         "facade": 2
+      },
+      "abilityUsageSingle": {
+        "refrigerate": 100.0
+      },
+      "abilityUsageDouble": {
+        "refrigerate": 100.0
       }
     },
     {
@@ -16147,6 +17051,14 @@
         "iron_head": 4.2,
         "rock_tomb": 3.5,
         "hydro_pump": 3.3
+      },
+      "abilityUsageSingle": {
+        "intimidate": 94.0,
+        "moxie": 6.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 92.6,
+        "moxie": 7.4
       }
     },
     {
@@ -16266,6 +17178,12 @@
         "slash": 0.5,
         "hyper_beam": 0.5,
         "rock_slide": 0.5
+      },
+      "abilityUsageSingle": {
+        "aerilate": 100.0
+      },
+      "abilityUsageDouble": {
+        "aerilate": 100.0
       }
     },
     {
@@ -16391,6 +17309,13 @@
         "psych_up": 4.2,
         "thunder_punch": 3.7,
         "iron_defense": 2.3
+      },
+      "abilityUsageSingle": {
+        "clear_body": 100.0
+      },
+      "abilityUsageDouble": {
+        "clear_body": 99.9,
+        "light_metal": 0.1
       }
     },
     {
@@ -16516,6 +17441,12 @@
         "earthquake": 1.3,
         "hard_press": 1.3,
         "explosion": 1.2
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -17480,6 +18411,14 @@
         "heavy_slam": 1.4,
         "body_press": 1.4,
         "roar": 1.4
+      },
+      "abilityUsageSingle": {
+        "overgrow": 61.3,
+        "shell_armor": 38.7
+      },
+      "abilityUsageDouble": {
+        "shell_armor": 86.3,
+        "overgrow": 13.7
       }
     },
     {
@@ -17624,6 +18563,14 @@
         "taunt": 5.2,
         "rock_slide": 4.7,
         "focus_blast": 4.1
+      },
+      "abilityUsageSingle": {
+        "iron_fist": 74.4,
+        "blaze": 25.6
+      },
+      "abilityUsageDouble": {
+        "blaze": 65.6,
+        "iron_fist": 34.4
       }
     },
     {
@@ -17754,6 +18701,14 @@
         "hydro_cannon": 3,
         "roar": 2.6,
         "air_slash": 1.7
+      },
+      "abilityUsageSingle": {
+        "competitive": 87.2,
+        "torrent": 12.8
+      },
+      "abilityUsageDouble": {
+        "competitive": 99.1,
+        "torrent": 0.9
       }
     },
     {
@@ -17846,6 +18801,14 @@
         "sunny_day": 1.3,
         "blaze_kick": 1.2,
         "quick_attack": 0.9
+      },
+      "abilityUsageSingle": {
+        "intimidate": 64.0,
+        "reckless": 36.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 84.1,
+        "reckless": 15.9
       }
     },
     {
@@ -17933,6 +18896,12 @@
         "blaze_kick": 1.7,
         "final_gambit": 0.8,
         "u_turn": 0.7
+      },
+      "abilityUsageSingle": {
+        "contrary": 100.0
+      },
+      "abilityUsageDouble": {
+        "contrary": 100.0
       }
     },
     {
@@ -18042,6 +19011,15 @@
         "quick_attack": 4,
         "discharge": 3.4,
         "thunderbolt": 3.4
+      },
+      "abilityUsageSingle": {
+        "intimidate": 89.3,
+        "guts": 10.7
+      },
+      "abilityUsageDouble": {
+        "intimidate": 97.8,
+        "guts": 1.5,
+        "rivalry": 0.7
       }
     },
     {
@@ -18149,6 +19127,16 @@
         "swords_dance": 2.3,
         "round": 1.9,
         "trailblaze": 1.8
+      },
+      "abilityUsageSingle": {
+        "natural_cure": 79.1,
+        "poison_point": 18.7,
+        "technician": 2.2
+      },
+      "abilityUsageDouble": {
+        "poison_point": 59.7,
+        "natural_cure": 33.1,
+        "technician": 7.2
       }
     },
     {
@@ -18279,6 +19267,14 @@
         "supercell_slam": 2.5,
         "avalanche": 1.6,
         "brick_break": 1.5
+      },
+      "abilityUsageSingle": {
+        "sheer_force": 54.8,
+        "mold_breaker": 45.2
+      },
+      "abilityUsageDouble": {
+        "sheer_force": 96.5,
+        "mold_breaker": 3.5
       }
     },
     {
@@ -18403,6 +19399,14 @@
         "steel_roller": 3,
         "curse": 2.4,
         "iron_head": 2.2
+      },
+      "abilityUsageSingle": {
+        "sturdy": 99.6,
+        "soundproof": 0.4
+      },
+      "abilityUsageDouble": {
+        "sturdy": 76.0,
+        "soundproof": 24.0
       }
     },
     {
@@ -18527,6 +19531,11 @@
         "drain_punch": 7.6,
         "cosmic_power": 7.2,
         "rain_dance": 6.1
+      },
+      "abilityUsageSingle": {
+        "limber": 75.0,
+        "cute_charm": 20.6,
+        "klutz": 4.4
       }
     },
     {
@@ -18659,6 +19668,12 @@
         "mega_kick": 2.1,
         "play_rough": 0.6,
         "quick_attack": 0.5
+      },
+      "abilityUsageSingle": {
+        "scrappy": 100.0
+      },
+      "abilityUsageDouble": {
+        "scrappy": 100.0
       }
     },
     {
@@ -18770,6 +19785,14 @@
         "psyshock": 2,
         "poltergeist": 2,
         "sunny_day": 1.8
+      },
+      "abilityUsageSingle": {
+        "pressure": 71.5,
+        "infiltrator": 28.5
+      },
+      "abilityUsageDouble": {
+        "infiltrator": 79.4,
+        "pressure": 20.6
       }
     },
     {
@@ -18886,6 +19909,14 @@
         "breaking_swipe": 0.7,
         "earth_power": 0.6,
         "draco_meteor": 0.5
+      },
+      "abilityUsageSingle": {
+        "rough_skin": 98.3,
+        "sand_veil": 1.7
+      },
+      "abilityUsageDouble": {
+        "rough_skin": 97.2,
+        "sand_veil": 2.8
       }
     },
     {
@@ -19001,6 +20032,12 @@
         "flamethrower": 0.9,
         "dragon_rush": 0.7,
         "outrage": 0.5
+      },
+      "abilityUsageSingle": {
+        "sand_force": 100.0
+      },
+      "abilityUsageDouble": {
+        "sand_force": 100.0
       }
     },
     {
@@ -19112,6 +20149,12 @@
         "stomping_tantrum": 0.7,
         "substitute": 0.6,
         "swords_dance": 0.5
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -19252,6 +20295,16 @@
         "vacuum_wave": 5.1,
         "blaze_kick": 5,
         "rock_slide": 4.6
+      },
+      "abilityUsageSingle": {
+        "inner_focus": 64.2,
+        "steadfast": 34.5,
+        "justified": 1.2
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 90.5,
+        "justified": 5.3,
+        "steadfast": 4.2
       }
     },
     {
@@ -19392,6 +20445,12 @@
         "nasty_plot": 4.2,
         "dark_pulse": 3.3,
         "crunch": 2.5
+      },
+      "abilityUsageSingle": {
+        "adaptability": 100.0
+      },
+      "abilityUsageDouble": {
+        "adaptability": 100.0
       }
     },
     {
@@ -19530,6 +20589,12 @@
         "coaching": 1.9,
         "round": 1.5,
         "copycat": 1.5
+      },
+      "abilityUsageSingle": {
+        "aura_guard": 100.0
+      },
+      "abilityUsageDouble": {
+        "aura_guard": 100.0
       }
     },
     {
@@ -19632,6 +20697,14 @@
         "ice_fang": 2.4,
         "roar": 1.7,
         "stomping_tantrum": 1.5
+      },
+      "abilityUsageSingle": {
+        "sand_stream": 99.7,
+        "sand_force": 0.3
+      },
+      "abilityUsageDouble": {
+        "sand_stream": 99.5,
+        "sand_force": 0.5
       }
     },
     {
@@ -19769,6 +20842,16 @@
         "bulk_up": 3.2,
         "quick_guard": 3.1,
         "icy_wind": 2.9
+      },
+      "abilityUsageSingle": {
+        "anticipation": 57.0,
+        "poison_touch": 27.5,
+        "dry_skin": 15.6
+      },
+      "abilityUsageDouble": {
+        "dry_skin": 83.4,
+        "poison_touch": 16.2,
+        "anticipation": 0.4
       }
     },
     {
@@ -19890,6 +20973,14 @@
         "leech_seed": 2.9,
         "ice_hammer": 2.5,
         "rock_slide": 2.2
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 90.9,
+        "soundproof": 9.1
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 98.6,
+        "soundproof": 1.4
       }
     },
     {
@@ -20011,6 +21102,12 @@
         "leech_seed": 0.9,
         "ice_hammer": 0.9,
         "body_press": 0.6
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 100.0
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 100.0
       }
     },
     {
@@ -20141,6 +21238,14 @@
         "poison_jab": 1.7,
         "fling": 1.5,
         "beat_up": 1.4
+      },
+      "abilityUsageSingle": {
+        "pressure": 80.2,
+        "pickpocket": 19.8
+      },
+      "abilityUsageDouble": {
+        "pickpocket": 54.6,
+        "pressure": 45.4
       }
     },
     {
@@ -20288,6 +21393,16 @@
         "body_press": 1.5,
         "stone_edge": 1.3,
         "fire_punch": 1.2
+      },
+      "abilityUsageSingle": {
+        "solid_rock": 86.4,
+        "lightning_rod": 10.0,
+        "reckless": 3.6
+      },
+      "abilityUsageDouble": {
+        "solid_rock": 61.1,
+        "lightning_rod": 37.3,
+        "reckless": 1.6
       }
     },
     {
@@ -20403,6 +21518,13 @@
         "quick_attack": 4.2,
         "body_slam": 3.8,
         "aerial_ace": 2.9
+      },
+      "abilityUsageSingle": {
+        "chlorophyll": 100.0
+      },
+      "abilityUsageDouble": {
+        "chlorophyll": 97.0,
+        "leaf_guard": 3.0
       }
     },
     {
@@ -20518,6 +21640,14 @@
         "tickle": 2,
         "substitute": 1.7,
         "helping_hand": 1.7
+      },
+      "abilityUsageSingle": {
+        "ice_body": 82.8,
+        "snow_cloak": 17.2
+      },
+      "abilityUsageDouble": {
+        "snow_cloak": 84.2,
+        "ice_body": 15.8
       }
     },
     {
@@ -20649,6 +21779,16 @@
         "crabhammer": 1.1,
         "psychic_fangs": 1.1,
         "poison_jab": 1.1
+      },
+      "abilityUsageSingle": {
+        "poison_heal": 64.7,
+        "sand_veil": 19.8,
+        "hyper_cutter": 15.5
+      },
+      "abilityUsageDouble": {
+        "hyper_cutter": 92.0,
+        "sand_veil": 4.0,
+        "poison_heal": 3.9
       }
     },
     {
@@ -20766,6 +21906,16 @@
         "heavy_slam": 1,
         "bulldoze": 1,
         "trailblaze": 0.6
+      },
+      "abilityUsageSingle": {
+        "oblivious": 67.1,
+        "thick_fat": 31.7,
+        "snow_cloak": 1.3
+      },
+      "abilityUsageDouble": {
+        "oblivious": 89.9,
+        "thick_fat": 8.5,
+        "snow_cloak": 1.6
       }
     },
     {
@@ -21040,6 +22190,15 @@
         "knock_off": 1.3,
         "x_scissor": 1.1,
         "poison_jab": 1
+      },
+      "abilityUsageSingle": {
+        "sharpness": 99.2,
+        "justified": 0.8
+      },
+      "abilityUsageDouble": {
+        "sharpness": 98.5,
+        "steadfast": 0.7,
+        "justified": 0.7
       }
     },
     {
@@ -21202,6 +22361,12 @@
         "thunder_punch": 4.7,
         "stone_edge": 4.6,
         "knock_off": 4
+      },
+      "abilityUsageSingle": {
+        "inner_focus": 100.0
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 100.0
       }
     },
     {
@@ -21326,6 +22491,10 @@
         "thunderbolt": 4.9,
         "psych_up": 4.7,
         "fake_tears": 4.7
+      },
+      "abilityUsageDouble": {
+        "cursed_body": 83.1,
+        "snow_cloak": 16.9
       }
     },
     {
@@ -21446,6 +22615,12 @@
         "destiny_bond": 1.3,
         "psychic": 0.7,
         "frost_breath": 0.5
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 100.0
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 100.0
       }
     },
     {
@@ -21539,6 +22714,12 @@
         "electric_terrain": 0.8,
         "dark_pulse": 0.8,
         "rising_voltage": 0.5
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -21636,6 +22817,12 @@
         "reflect": 2,
         "hyper_voice": 1.1,
         "poltergeist": 0.7
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -21735,6 +22922,12 @@
         "pain_split": 1.5,
         "light_screen": 1.3,
         "eerie_impulse": 0.5
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -21835,6 +23028,12 @@
         "dark_pulse": 0.9,
         "thunder_wave": 0.8,
         "eerie_impulse": 0.6
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -21930,6 +23129,12 @@
         "eerie_impulse": 2.2,
         "light_screen": 1.6,
         "sunny_day": 1.4
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -22030,6 +23235,12 @@
         "eerie_impulse": 1.6,
         "dark_pulse": 1.4,
         "rising_voltage": 1.1
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -22430,6 +23641,14 @@
         "sweet_scent": 1.2,
         "hyper_beam": 1,
         "energy_ball": 1
+      },
+      "abilityUsageSingle": {
+        "contrary": 99.8,
+        "overgrow": 0.2
+      },
+      "abilityUsageDouble": {
+        "contrary": 98.6,
+        "overgrow": 1.4
       }
     },
     {
@@ -22561,6 +23780,14 @@
         "earthquake": 2.3,
         "coaching": 2.1,
         "knock_off": 1.8
+      },
+      "abilityUsageSingle": {
+        "reckless": 85.2,
+        "blaze": 14.8
+      },
+      "abilityUsageDouble": {
+        "reckless": 60.7,
+        "blaze": 39.3
       }
     },
     {
@@ -22695,6 +23922,12 @@
         "earthquake": 3,
         "thunder_punch": 2.6,
         "temper_flare": 2.5
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 100.0
+      },
+      "abilityUsageDouble": {
+        "mold_breaker": 100.0
       }
     },
     {
@@ -22805,6 +24038,10 @@
         "encore": 6.1,
         "aqua_cutter": 5.7,
         "blizzard": 5.3
+      },
+      "abilityUsageSingle": {
+        "torrent": 93.7,
+        "shell_armor": 6.3
       }
     },
     {
@@ -22929,6 +24166,14 @@
         "liquidation": 1.5,
         "taunt": 1.4,
         "snarl": 0.9
+      },
+      "abilityUsageSingle": {
+        "sharpness": 99.3,
+        "torrent": 0.7
+      },
+      "abilityUsageDouble": {
+        "sharpness": 99.0,
+        "torrent": 1.0
       }
     },
     {
@@ -23033,6 +24278,10 @@
         "thunder_wave": 9.6,
         "thunder_punch": 9.6,
         "facade": 8.1
+      },
+      "abilityUsageSingle": {
+        "analytic": 85.3,
+        "illuminate": 14.7
       }
     },
     {
@@ -23151,6 +24400,16 @@
         "dark_pulse": 5.5,
         "throat_chop": 5.3,
         "u_turn": 3.8
+      },
+      "abilityUsageSingle": {
+        "prankster": 96.1,
+        "unburden": 3.4,
+        "limber": 0.5
+      },
+      "abilityUsageDouble": {
+        "prankster": 96.2,
+        "unburden": 2.5,
+        "limber": 1.3
       }
     },
     {
@@ -23256,6 +24515,10 @@
         "belch": 8.3,
         "superpower": 7.5,
         "crunch": 5.8
+      },
+      "abilityUsageSingle": {
+        "overgrow": 66.1,
+        "gluttony": 33.9
       }
     },
     {
@@ -23360,6 +24623,14 @@
         "belch": 1.7,
         "stuff_cheeks": 1.7,
         "helping_hand": 1.5
+      },
+      "abilityUsageSingle": {
+        "blaze": 97.8,
+        "gluttony": 2.2
+      },
+      "abilityUsageDouble": {
+        "gluttony": 68.2,
+        "blaze": 31.8
       }
     },
     {
@@ -23462,6 +24733,14 @@
         "acrobatics": 2.4,
         "rain_dance": 2.2,
         "crunch": 2.2
+      },
+      "abilityUsageSingle": {
+        "torrent": 97.6,
+        "gluttony": 2.4
+      },
+      "abilityUsageDouble": {
+        "torrent": 87.3,
+        "gluttony": 12.7
       }
     },
     {
@@ -23569,6 +24848,16 @@
         "light_screen": 2.8,
         "psyshock": 2.3,
         "reflect": 1.6
+      },
+      "abilityUsageSingle": {
+        "forewarn": 87.8,
+        "synchronize": 7.7,
+        "telepathy": 4.6
+      },
+      "abilityUsageDouble": {
+        "telepathy": 86.7,
+        "synchronize": 9.7,
+        "forewarn": 3.6
       }
     },
     {
@@ -23672,6 +24961,16 @@
         "drill_run": 0.7,
         "throat_chop": 0.6,
         "megahorn": 0.5
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 65.1,
+        "sand_rush": 34.4,
+        "sand_force": 0.5
+      },
+      "abilityUsageDouble": {
+        "sand_rush": 97.8,
+        "mold_breaker": 1.3,
+        "sand_force": 0.9
       }
     },
     {
@@ -23777,6 +25076,12 @@
         "brick_break": 1.2,
         "rock_tomb": 1,
         "poison_jab": 0.6
+      },
+      "abilityUsageSingle": {
+        "piercing_drill": 100.0
+      },
+      "abilityUsageDouble": {
+        "piercing_drill": 100.0
       }
     },
     {
@@ -23903,6 +25208,15 @@
         "sunny_day": 1.2,
         "misty_terrain": 1,
         "rain_dance": 0.9
+      },
+      "abilityUsageSingle": {
+        "regenerator": 96.0,
+        "healer": 4.0
+      },
+      "abilityUsageDouble": {
+        "healer": 70.4,
+        "regenerator": 29.4,
+        "klutz": 0.2
       }
     },
     {
@@ -24029,6 +25343,12 @@
         "encore": 2.5,
         "healing_wish": 2.3,
         "icy_wind": 1.8
+      },
+      "abilityUsageSingle": {
+        "healer": 100.0
+      },
+      "abilityUsageDouble": {
+        "healer": 100.0
       }
     },
     {
@@ -24145,6 +25465,16 @@
         "earthquake": 2.5,
         "focus_punch": 1.7,
         "coaching": 1.5
+      },
+      "abilityUsageSingle": {
+        "guts": 46.6,
+        "iron_fist": 43.4,
+        "sheer_force": 10.1
+      },
+      "abilityUsageDouble": {
+        "iron_fist": 58.4,
+        "sheer_force": 30.7,
+        "guts": 11.0
       }
     },
     {
@@ -24252,6 +25582,14 @@
         "rock_tomb": 3.2,
         "throat_chop": 1.9,
         "pounce": 1.8
+      },
+      "abilityUsageSingle": {
+        "speed_boost": 99.5,
+        "poison_point": 0.5
+      },
+      "abilityUsageDouble": {
+        "speed_boost": 98.4,
+        "poison_point": 1.6
       }
     },
     {
@@ -24361,6 +25699,12 @@
         "throat_chop": 0.8,
         "attract": 0.8,
         "toxic": 0.6
+      },
+      "abilityUsageSingle": {
+        "shell_armor": 100.0
+      },
+      "abilityUsageDouble": {
+        "shell_armor": 100.0
       }
     },
     {
@@ -24468,6 +25812,16 @@
         "beat_up": 1.3,
         "giga_drain": 1.2,
         "solar_beam": 1
+      },
+      "abilityUsageSingle": {
+        "prankster": 92.4,
+        "chlorophyll": 6.8,
+        "infiltrator": 0.8
+      },
+      "abilityUsageDouble": {
+        "prankster": 97.6,
+        "chlorophyll": 2.3,
+        "infiltrator": 0.1
       }
     },
     {
@@ -24607,6 +25961,16 @@
         "rock_tomb": 2.1,
         "power_trip": 1.8,
         "breaking_swipe": 1.1
+      },
+      "abilityUsageSingle": {
+        "moxie": 65.8,
+        "intimidate": 34.0,
+        "anger_point": 0.2
+      },
+      "abilityUsageDouble": {
+        "intimidate": 86.0,
+        "moxie": 12.4,
+        "anger_point": 1.6
       }
     },
     {
@@ -24745,6 +26109,16 @@
         "brick_break": 1.9,
         "super_fang": 1.8,
         "poison_jab": 1.5
+      },
+      "abilityUsageSingle": {
+        "intimidate": 85.3,
+        "moxie": 10.4,
+        "shed_skin": 4.3
+      },
+      "abilityUsageDouble": {
+        "intimidate": 97.1,
+        "moxie": 2.5,
+        "shed_skin": 0.3
       }
     },
     {
@@ -24883,6 +26257,12 @@
         "curse": 3.1,
         "poison_jab": 2.9,
         "lash_out": 2.8
+      },
+      "abilityUsageSingle": {
+        "intimidate": 100.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 100.0
       }
     },
     {
@@ -24994,6 +26374,12 @@
         "disable": 1.9,
         "rain_dance": 1.4,
         "energy_ball": 1.4
+      },
+      "abilityUsageSingle": {
+        "mummy": 100.0
+      },
+      "abilityUsageDouble": {
+        "mummy": 100.0
       }
     },
     {
@@ -25092,6 +26478,14 @@
         "stockpile": 8.1,
         "self_destruct": 7.4,
         "clear_smog": 5.7
+      },
+      "abilityUsageSingle": {
+        "weak_armor": 100.0
+      },
+      "abilityUsageDouble": {
+        "stench": 38.5,
+        "aftermath": 35.7,
+        "weak_armor": 25.8
       }
     },
     {
@@ -25218,6 +26612,12 @@
         "grass_knot": 5.3,
         "knock_off": 4.2,
         "trick": 3.4
+      },
+      "abilityUsageSingle": {
+        "illusion": 100.0
+      },
+      "abilityUsageDouble": {
+        "illusion": 100.0
       }
     },
     {
@@ -25347,6 +26747,12 @@
         "trick": 5.9,
         "dark_pulse": 5.8,
         "u_turn": 5.6
+      },
+      "abilityUsageSingle": {
+        "illusion": 100.0
+      },
+      "abilityUsageDouble": {
+        "illusion": 100.0
       }
     },
     {
@@ -25469,6 +26875,16 @@
         "thunder": 1.9,
         "skill_swap": 1.6,
         "thunder_wave": 1.6
+      },
+      "abilityUsageSingle": {
+        "magic_guard": 49.3,
+        "regenerator": 27.6,
+        "overcoat": 23.1
+      },
+      "abilityUsageDouble": {
+        "magic_guard": 75.9,
+        "regenerator": 19.5,
+        "overcoat": 4.7
       }
     },
     {
@@ -25565,6 +26981,16 @@
         "sleep_talk": 0.8,
         "rain_dance": 0.6,
         "explosion": 0.5
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 99.4,
+        "ice_body": 0.4,
+        "weak_armor": 0.2
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 98.6,
+        "weak_armor": 0.9,
+        "ice_body": 0.6
       }
     },
     {
@@ -25668,6 +27094,14 @@
         "energy_ball": 4.8,
         "acrobatics": 4.4,
         "electro_ball": 4.2
+      },
+      "abilityUsageSingle": {
+        "motor_drive": 97.8,
+        "static": 2.2
+      },
+      "abilityUsageDouble": {
+        "motor_drive": 76.0,
+        "static": 24.0
       }
     },
     {
@@ -25800,6 +27234,12 @@
         "thunder_punch": 3.7,
         "rock_slide": 3.2,
         "wild_charge": 3.1
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -26042,6 +27482,16 @@
         "fire_blast": 1.2,
         "curse": 1.1,
         "hex": 0.8
+      },
+      "abilityUsageSingle": {
+        "flash_fire": 80.5,
+        "infiltrator": 12.2,
+        "flame_body": 7.2
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 87.3,
+        "infiltrator": 11.4,
+        "flame_body": 1.3
       }
     },
     {
@@ -26152,6 +27602,12 @@
         "taunt": 1.2,
         "psych_up": 0.9,
         "solar_beam": 0.9
+      },
+      "abilityUsageSingle": {
+        "infiltrator": 100.0
+      },
+      "abilityUsageDouble": {
+        "infiltrator": 100.0
       }
     },
     {
@@ -26284,6 +27740,16 @@
         "taunt": 1.7,
         "crunch": 1.5,
         "x_scissor": 1.2
+      },
+      "abilityUsageSingle": {
+        "slush_rush": 69.1,
+        "swift_swim": 18.9,
+        "snow_cloak": 12.0
+      },
+      "abilityUsageDouble": {
+        "slush_rush": 63.4,
+        "swift_swim": 33.8,
+        "snow_cloak": 2.9
       }
     },
     {
@@ -26475,6 +27941,14 @@
         "sucker_punch": 2.5,
         "pain_split": 1.9,
         "rain_dance": 1.8
+      },
+      "abilityUsageSingle": {
+        "static": 96.7,
+        "sand_veil": 3.3
+      },
+      "abilityUsageDouble": {
+        "sand_veil": 64.1,
+        "static": 35.9
       }
     },
     {
@@ -26581,6 +28055,12 @@
         "iron_defense": 4.5,
         "stealth_rock": 3.1,
         "reflect_type": 2.6
+      },
+      "abilityUsageSingle": {
+        "mimicry": 100.0
+      },
+      "abilityUsageDouble": {
+        "mimicry": 100.0
       }
     },
     {
@@ -26715,6 +28195,14 @@
         "fire_punch": 1.7,
         "icy_wind": 1.1,
         "phantom_force": 0.9
+      },
+      "abilityUsageSingle": {
+        "no_guard": 82.4,
+        "iron_fist": 17.6
+      },
+      "abilityUsageDouble": {
+        "iron_fist": 63.7,
+        "no_guard": 36.3
       }
     },
     {
@@ -26849,6 +28337,12 @@
         "heavy_slam": 2,
         "knock_off": 1.7,
         "fire_punch": 1.6
+      },
+      "abilityUsageSingle": {
+        "unseen_fist": 100.0
+      },
+      "abilityUsageDouble": {
+        "unseen_fist": 100.0
       }
     },
     {
@@ -26982,6 +28476,12 @@
         "taunt": 1.3,
         "focus_blast": 0.7,
         "focus_energy": 0.6
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -27093,6 +28593,14 @@
         "psychic": 0.6,
         "morning_sun": 0.5,
         "sunny_day": 0.5
+      },
+      "abilityUsageSingle": {
+        "flame_body": 81.7,
+        "swarm": 18.3
+      },
+      "abilityUsageDouble": {
+        "flame_body": 99.2,
+        "swarm": 0.8
       }
     },
     {
@@ -27532,6 +29040,13 @@
         "quick_guard": 3.9,
         "helping_hand": 3.2,
         "poison_jab": 3.1
+      },
+      "abilityUsageSingle": {
+        "bulletproof": 100.0
+      },
+      "abilityUsageDouble": {
+        "bulletproof": 98.7,
+        "overgrow": 1.3
       }
     },
     {
@@ -27675,6 +29190,12 @@
         "rock_slide": 3.2,
         "close_combat": 3.1,
         "thunder_punch": 2
+      },
+      "abilityUsageSingle": {
+        "bulletproof": 100.0
+      },
+      "abilityUsageDouble": {
+        "bulletproof": 100.0
       }
     },
     {
@@ -27801,6 +29322,14 @@
         "switcheroo": 3.2,
         "encore": 3.1,
         "scorching_sands": 3
+      },
+      "abilityUsageSingle": {
+        "blaze": 99.4,
+        "magician": 0.6
+      },
+      "abilityUsageDouble": {
+        "magician": 51.6,
+        "blaze": 48.4
       }
     },
     {
@@ -27929,6 +29458,12 @@
         "hypnosis": 0.9,
         "will_o_wisp": 0.9,
         "scorching_sands": 0.7
+      },
+      "abilityUsageSingle": {
+        "levitate": 100.0
+      },
+      "abilityUsageDouble": {
+        "levitate": 100.0
       }
     },
     {
@@ -28050,6 +29585,14 @@
         "flip_turn": 7.1,
         "taunt": 6.4,
         "low_kick": 4.4
+      },
+      "abilityUsageSingle": {
+        "protean": 84.7,
+        "torrent": 15.3
+      },
+      "abilityUsageDouble": {
+        "protean": 79.6,
+        "torrent": 20.4
       }
     },
     {
@@ -28291,6 +29834,12 @@
         "icy_wind": 2.9,
         "flip_turn": 2.9,
         "waterfall": 2.7
+      },
+      "abilityUsageSingle": {
+        "protean": 100.0
+      },
+      "abilityUsageDouble": {
+        "protean": 100.0
       }
     },
     {
@@ -28405,6 +29954,14 @@
         "foul_play": 2.8,
         "iron_head": 2.3,
         "thunder_punch": 2
+      },
+      "abilityUsageSingle": {
+        "huge_power": 92.5,
+        "pickup": 7.5
+      },
+      "abilityUsageDouble": {
+        "huge_power": 99.4,
+        "pickup": 0.6
       }
     },
     {
@@ -28511,6 +30068,14 @@
         "feint": 2.8,
         "heat_wave": 1.6,
         "hurricane": 1.6
+      },
+      "abilityUsageSingle": {
+        "gale_wings": 83.3,
+        "flame_body": 16.7
+      },
+      "abilityUsageDouble": {
+        "gale_wings": 97.9,
+        "flame_body": 2.1
       }
     },
     {
@@ -28601,6 +30166,16 @@
         "quiver_dance": 0.9,
         "air_slash": 0.9,
         "string_shot": 0.6
+      },
+      "abilityUsageSingle": {
+        "compound_eyes": 99.3,
+        "shield_dust": 0.4,
+        "friend_guard": 0.3
+      },
+      "abilityUsageDouble": {
+        "compound_eyes": 96.4,
+        "friend_guard": 2.3,
+        "shield_dust": 1.3
       }
     },
     {
@@ -28700,6 +30275,11 @@
         "sunny_day": 3.3,
         "hyper_beam": 2.4,
         "yawn": 2.1
+      },
+      "abilityUsageSingle": {
+        "rivalry": 37.1,
+        "moxie": 35.8,
+        "unnerve": 27.1
       }
     },
     {
@@ -28801,6 +30381,12 @@
         "fire_blast": 1,
         "taunt": 1,
         "round": 0.8
+      },
+      "abilityUsageSingle": {
+        "fire_mane": 100.0
+      },
+      "abilityUsageDouble": {
+        "fire_mane": 100.0
       }
     },
     {
@@ -28893,6 +30479,14 @@
         "giga_drain": 0.6,
         "grass_knot": 0.5,
         "tearful_look": 0.5
+      },
+      "abilityUsageSingle": {
+        "symbiosis": 59.1,
+        "flower_veil": 40.9
+      },
+      "abilityUsageDouble": {
+        "flower_veil": 94.6,
+        "symbiosis": 5.4
       }
     },
     {
@@ -28979,6 +30573,12 @@
         "draining_kiss": 37.5,
         "light_of_ruin": 22.2,
         "psychic": 1.1
+      },
+      "abilityUsageSingle": {
+        "fairy_aura": 100.0
+      },
+      "abilityUsageDouble": {
+        "fairy_aura": 100.0
       }
     },
     {
@@ -29081,6 +30681,14 @@
         "skill_swap": 3.1,
         "charm": 3,
         "wish": 2.4
+      },
+      "abilityUsageSingle": {
+        "flower_veil": 94.8,
+        "symbiosis": 5.2
+      },
+      "abilityUsageDouble": {
+        "flower_veil": 74.2,
+        "symbiosis": 25.8
       }
     },
     {
@@ -29191,6 +30799,14 @@
         "rain_dance": 3.6,
         "brick_break": 3.5,
         "leaf_storm": 3.1
+      },
+      "abilityUsageSingle": {
+        "sap_sipper": 92.7,
+        "grass_pelt": 7.3
+      },
+      "abilityUsageDouble": {
+        "sap_sipper": 58.1,
+        "grass_pelt": 41.9
       }
     },
     {
@@ -29327,6 +30943,16 @@
         "comeuppance": 6.3,
         "swords_dance": 5.7,
         "helping_hand": 5.1
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 71.8,
+        "scrappy": 24.1,
+        "iron_fist": 4.1
+      },
+      "abilityUsageDouble": {
+        "scrappy": 83.8,
+        "iron_fist": 10.9,
+        "mold_breaker": 5.3
       }
     },
     {
@@ -29423,6 +31049,12 @@
         "ice_fang": 3.3,
         "rest": 3,
         "rain_dance": 2.2
+      },
+      "abilityUsageSingle": {
+        "fur_coat": 100.0
+      },
+      "abilityUsageDouble": {
+        "fur_coat": 100.0
       }
     },
     {
@@ -29538,6 +31170,15 @@
         "protect": 8.9,
         "helping_hand": 8.4,
         "tickle": 6.1
+      },
+      "abilityUsageSingle": {
+        "prankster": 97.9,
+        "keen_eye": 2.1
+      },
+      "abilityUsageDouble": {
+        "prankster": 99.3,
+        "keen_eye": 0.4,
+        "infiltrator": 0.3
       }
     },
     {
@@ -29650,6 +31291,16 @@
         "protect": 8.9,
         "helping_hand": 8.4,
         "tickle": 6.1
+      },
+      "abilityUsageSingle": {
+        "keen_eye": 71.2,
+        "competitive": 27.2,
+        "infiltrator": 1.6
+      },
+      "abilityUsageDouble": {
+        "competitive": 64.2,
+        "keen_eye": 20.5,
+        "infiltrator": 15.3
       }
     },
     {
@@ -29765,6 +31416,12 @@
         "quick_guard": 7.5,
         "energy_ball": 7.3,
         "stored_power": 6.4
+      },
+      "abilityUsageSingle": {
+        "trace": 100.0
+      },
+      "abilityUsageDouble": {
+        "trace": 100.0
       }
     },
     {
@@ -29828,7 +31485,13 @@
         "wonder_room",
         "yawn",
         "zen_headbutt"
-      ]
+      ],
+      "abilityUsageSingle": {
+        "trace": 100.0
+      },
+      "abilityUsageDouble": {
+        "trace": 100.0
+      }
     },
     {
       "pokemonId": "aegislash",
@@ -29928,6 +31591,12 @@
         "protect": 1.1,
         "air_slash": 0.9,
         "substitute": 0.9
+      },
+      "abilityUsageSingle": {
+        "stance_change": 100.0
+      },
+      "abilityUsageDouble": {
+        "stance_change": 100.0
       }
     },
     {
@@ -30132,6 +31801,14 @@
         "skill_swap": 4.1,
         "energy_ball": 3.7,
         "light_screen": 3.5
+      },
+      "abilityUsageSingle": {
+        "aroma_veil": 98.8,
+        "healer": 1.2
+      },
+      "abilityUsageDouble": {
+        "aroma_veil": 98.7,
+        "healer": 1.3
       }
     },
     {
@@ -30231,6 +31908,14 @@
         "cotton_guard": 6.5,
         "endeavor": 5.3,
         "light_screen": 5.2
+      },
+      "abilityUsageSingle": {
+        "unburden": 70.7,
+        "sweet_veil": 29.3
+      },
+      "abilityUsageDouble": {
+        "unburden": 99.1,
+        "sweet_veil": 0.9
       }
     },
     {
@@ -30356,6 +32041,16 @@
         "foul_play": 3.2,
         "baton_pass": 3.1,
         "helping_hand": 2.9
+      },
+      "abilityUsageSingle": {
+        "contrary": 61.9,
+        "suction_cups": 37.7,
+        "infiltrator": 0.4
+      },
+      "abilityUsageDouble": {
+        "contrary": 99.7,
+        "infiltrator": 0.2,
+        "suction_cups": 0.1
       }
     },
     {
@@ -30481,6 +32176,12 @@
         "baton_pass": 2.6,
         "night_slash": 2.5,
         "psychic_noise": 1.4
+      },
+      "abilityUsageSingle": {
+        "contrary": 100.0
+      },
+      "abilityUsageDouble": {
+        "contrary": 100.0
       }
     },
     {
@@ -30609,6 +32310,10 @@
         "taunt": 1.8,
         "bulk_up": 1.5,
         "switcheroo": 0.9
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 81.3,
+        "sniper": 18.7
       }
     },
     {
@@ -30731,6 +32436,12 @@
         "shadow_claw": 0.8,
         "cross_chop": 0.7,
         "rain_dance": 0.6
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -30836,6 +32547,15 @@
         "shadow_ball": 2.7,
         "hydro_pump": 2,
         "surf": 1.7
+      },
+      "abilityUsageSingle": {
+        "adaptability": 80.4,
+        "poison_point": 19.6
+      },
+      "abilityUsageDouble": {
+        "adaptability": 96.5,
+        "poison_touch": 2.0,
+        "poison_point": 1.5
       }
     },
     {
@@ -30944,6 +32664,12 @@
         "acid_armor": 1.7,
         "dragon_tail": 1.6,
         "shadow_ball": 1.3
+      },
+      "abilityUsageSingle": {
+        "regenerator": 100.0
+      },
+      "abilityUsageDouble": {
+        "regenerator": 100.0
       }
     },
     {
@@ -31049,6 +32775,12 @@
         "entrainment": 0.5,
         "u_turn": 0.5,
         "blizzard": 0.5
+      },
+      "abilityUsageSingle": {
+        "mega_launcher": 100.0
+      },
+      "abilityUsageDouble": {
+        "mega_launcher": 100.0
       }
     },
     {
@@ -31168,6 +32900,16 @@
         "hyper_beam": 4.7,
         "electrify": 3.9,
         "rain_dance": 2.9
+      },
+      "abilityUsageSingle": {
+        "dry_skin": 81.0,
+        "solar_power": 15.9,
+        "sand_veil": 3.1
+      },
+      "abilityUsageDouble": {
+        "solar_power": 59.2,
+        "dry_skin": 34.1,
+        "sand_veil": 6.7
       }
     },
     {
@@ -31288,6 +33030,14 @@
         "horn_drill": 1.6,
         "iron_head": 1.5,
         "scale_shot": 1.5
+      },
+      "abilityUsageSingle": {
+        "strong_jaw": 72.4,
+        "rock_head": 27.6
+      },
+      "abilityUsageDouble": {
+        "rock_head": 53.3,
+        "strong_jaw": 46.7
       }
     },
     {
@@ -31400,6 +33150,14 @@
         "rock_slide": 1.7,
         "calm_mind": 1.5,
         "thunderbolt": 0.9
+      },
+      "abilityUsageSingle": {
+        "snow_warning": 89.9,
+        "refrigerate": 10.1
+      },
+      "abilityUsageDouble": {
+        "snow_warning": 51.1,
+        "refrigerate": 48.9
       }
     },
     {
@@ -31508,6 +33266,14 @@
         "roar": 0.8,
         "psyshock": 0.5,
         "psych_up": 0.5
+      },
+      "abilityUsageSingle": {
+        "pixilate": 98.3,
+        "cute_charm": 1.7
+      },
+      "abilityUsageDouble": {
+        "pixilate": 99.8,
+        "cute_charm": 0.2
       }
     },
     {
@@ -31638,6 +33404,16 @@
         "bulk_up": 2.4,
         "quick_guard": 2.4,
         "u_turn": 2
+      },
+      "abilityUsageSingle": {
+        "unburden": 85.2,
+        "mold_breaker": 14.2,
+        "limber": 0.6
+      },
+      "abilityUsageDouble": {
+        "unburden": 98.7,
+        "limber": 0.9,
+        "mold_breaker": 0.4
       }
     },
     {
@@ -31768,6 +33544,12 @@
         "feint": 1.5,
         "taunt": 1.5,
         "drain_punch": 0.8
+      },
+      "abilityUsageSingle": {
+        "no_guard": 100.0
+      },
+      "abilityUsageDouble": {
+        "no_guard": 100.0
       }
     },
     {
@@ -31870,6 +33652,15 @@
         "endeavor": 3.4,
         "eerie_impulse": 3.4,
         "parabolic_charge": 3.3
+      },
+      "abilityUsageSingle": {
+        "cheek_pouch": 93.8,
+        "plus": 6.2
+      },
+      "abilityUsageDouble": {
+        "plus": 67.2,
+        "cheek_pouch": 30.4,
+        "pickup": 2.4
       }
     },
     {
@@ -31991,6 +33782,16 @@
         "thunder": 6.3,
         "aqua_tail": 5.6,
         "dragon_claw": 5
+      },
+      "abilityUsageSingle": {
+        "gooey": 52.6,
+        "sap_sipper": 46.3,
+        "hydration": 1.1
+      },
+      "abilityUsageDouble": {
+        "sap_sipper": 59.1,
+        "gooey": 28.3,
+        "hydration": 12.6
       }
     },
     {
@@ -32110,6 +33911,16 @@
         "breaking_swipe": 2.7,
         "curse": 2.7,
         "knock_off": 2.5
+      },
+      "abilityUsageSingle": {
+        "sap_sipper": 42.9,
+        "gooey": 37.6,
+        "shell_armor": 19.6
+      },
+      "abilityUsageDouble": {
+        "shell_armor": 60.2,
+        "sap_sipper": 23.5,
+        "gooey": 16.3
       }
     },
     {
@@ -32210,6 +34021,13 @@
         "metal_sound": 7.2,
         "steel_beam": 7,
         "protect": 6.4
+      },
+      "abilityUsageSingle": {
+        "prankster": 99.5,
+        "magician": 0.5
+      },
+      "abilityUsageDouble": {
+        "prankster": 100.0
       }
     },
     {
@@ -32339,6 +34157,16 @@
         "disable": 4,
         "shadow_claw": 3.9,
         "rock_slide": 2.2
+      },
+      "abilityUsageSingle": {
+        "harvest": 86.0,
+        "natural_cure": 13.2,
+        "frisk": 0.8
+      },
+      "abilityUsageDouble": {
+        "harvest": 58.4,
+        "frisk": 38.9,
+        "natural_cure": 2.6
       }
     },
     {
@@ -32452,6 +34280,11 @@
         "shadow_ball": 3,
         "phantom_force": 3,
         "giga_drain": 2.8
+      },
+      "abilityUsageSingle": {
+        "insomnia": 88.8,
+        "frisk": 8.3,
+        "pickup": 2.9
       }
     },
     {
@@ -32554,6 +34387,9 @@
         "foul_play": 2.4,
         "giga_drain": 2.4,
         "flamethrower": 2.4
+      },
+      "abilityUsageSingle": {
+        "frisk": 100.0
       }
     },
     {
@@ -32664,6 +34500,11 @@
         "foul_play": 3.6,
         "sunny_day": 3.1,
         "explosion": 2.6
+      },
+      "abilityUsageDouble": {
+        "frisk": 89.0,
+        "pickup": 7.0,
+        "insomnia": 4.0
       }
     },
     {
@@ -32779,6 +34620,16 @@
         "rock_slide": 5.6,
         "phantom_force": 4.7,
         "imprison": 1.9
+      },
+      "abilityUsageSingle": {
+        "insomnia": 80.0,
+        "frisk": 19.7,
+        "pickup": 0.3
+      },
+      "abilityUsageDouble": {
+        "frisk": 84.2,
+        "pickup": 10.8,
+        "insomnia": 5.0
       }
     },
     {
@@ -32875,6 +34726,16 @@
         "aurora_veil": 3.7,
         "icicle_spear": 3.2,
         "icicle_crash": 3
+      },
+      "abilityUsageSingle": {
+        "sturdy": 76.7,
+        "ice_body": 22.7,
+        "own_tempo": 0.5
+      },
+      "abilityUsageDouble": {
+        "ice_body": 52.3,
+        "sturdy": 34.3,
+        "own_tempo": 13.3
       }
     },
     {
@@ -32980,6 +34841,15 @@
         "stealth_rock": 1.3,
         "iron_defense": 1.2,
         "aurora_veil": 1
+      },
+      "abilityUsageSingle": {
+        "sturdy": 99.9,
+        "strong_jaw": 0.1
+      },
+      "abilityUsageDouble": {
+        "sturdy": 92.1,
+        "strong_jaw": 4.1,
+        "ice_body": 3.9
       }
     },
     {
@@ -33100,6 +34970,16 @@
         "switcheroo": 1.4,
         "psychic": 1,
         "sunny_day": 1
+      },
+      "abilityUsageSingle": {
+        "infiltrator": 66.8,
+        "frisk": 27.2,
+        "telepathy": 6.0
+      },
+      "abilityUsageDouble": {
+        "frisk": 42.5,
+        "telepathy": 37.8,
+        "infiltrator": 19.7
       }
     },
     {
@@ -33220,6 +35100,14 @@
         "hurricane": 4.6,
         "low_kick": 4,
         "poltergeist": 3.5
+      },
+      "abilityUsageSingle": {
+        "long_reach": 89.0,
+        "overgrow": 11.0
+      },
+      "abilityUsageDouble": {
+        "long_reach": 70.9,
+        "overgrow": 29.1
       }
     },
     {
@@ -33341,6 +35229,14 @@
         "shadow_sneak": 2.7,
         "haze": 2.7,
         "dual_wingbeat": 1.1
+      },
+      "abilityUsageSingle": {
+        "scrappy": 99.7,
+        "overgrow": 0.3
+      },
+      "abilityUsageDouble": {
+        "scrappy": 99.0,
+        "overgrow": 1.0
       }
     },
     {
@@ -33469,6 +35365,14 @@
         "will_o_wisp": 2,
         "roar": 1.1
       },
+      "abilityUsageSingle": {
+        "intimidate": 98.9,
+        "blaze": 1.1
+      },
+      "abilityUsageDouble": {
+        "intimidate": 99.6,
+        "blaze": 0.4
+      },
       "removedMoves": [
         "knock_off",
         "u_turn"
@@ -33592,6 +35496,14 @@
         "encore": 1.1,
         "hydro_cannon": 0.8,
         "helping_hand": 0.8
+      },
+      "abilityUsageSingle": {
+        "torrent": 87.7,
+        "liquid_voice": 12.3
+      },
+      "abilityUsageDouble": {
+        "liquid_voice": 98.0,
+        "torrent": 2.0
       }
     },
     {
@@ -33700,6 +35612,16 @@
         "giga_impact": 1.6,
         "temper_flare": 1.6,
         "hyper_voice": 1.5
+      },
+      "abilityUsageSingle": {
+        "skill_link": 98.4,
+        "keen_eye": 1.0,
+        "sheer_force": 0.6
+      },
+      "abilityUsageDouble": {
+        "skill_link": 91.4,
+        "sheer_force": 4.6,
+        "keen_eye": 4.0
       }
     },
     {
@@ -33814,6 +35736,16 @@
         "avalanche": 1.2,
         "ice_punch": 1.1,
         "coaching": 1.1
+      },
+      "abilityUsageSingle": {
+        "hyper_cutter": 94.7,
+        "iron_fist": 3.8,
+        "anger_point": 1.5
+      },
+      "abilityUsageDouble": {
+        "anger_point": 39.8,
+        "iron_fist": 33.5,
+        "hyper_cutter": 26.7
       }
     },
     {
@@ -33927,6 +35859,12 @@
         "earthquake": 1.5,
         "stomping_tantrum": 0.9,
         "focus_punch": 0.7
+      },
+      "abilityUsageSingle": {
+        "iron_fist": 100.0
+      },
+      "abilityUsageDouble": {
+        "iron_fist": 100.0
       }
     },
     {
@@ -34041,6 +35979,16 @@
         "iron_head": 0.8,
         "quick_guard": 0.7,
         "endure": 0.5
+      },
+      "abilityUsageSingle": {
+        "steadfast": 43.1,
+        "sand_rush": 38.2,
+        "keen_eye": 18.7
+      },
+      "abilityUsageDouble": {
+        "sand_rush": 96.6,
+        "steadfast": 2.3,
+        "keen_eye": 1.0
       }
     },
     {
@@ -34158,6 +36106,12 @@
         "helping_hand": 0.7,
         "endeavor": 0.6,
         "throat_chop": 0.6
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -34282,6 +36236,15 @@
         "taunt": 3.8,
         "brick_break": 3,
         "howl": 2.8
+      },
+      "abilityUsageSingle": {
+        "no_guard": 88.0,
+        "keen_eye": 12.0
+      },
+      "abilityUsageDouble": {
+        "no_guard": 97.5,
+        "keen_eye": 2.1,
+        "vital_spirit": 0.4
       }
     },
     {
@@ -34387,6 +36350,16 @@
         "muddy_water": 0.8,
         "venoshock": 0.8,
         "acid_spray": 0.6
+      },
+      "abilityUsageSingle": {
+        "regenerator": 96.3,
+        "merciless": 3.5,
+        "limber": 0.1
+      },
+      "abilityUsageDouble": {
+        "regenerator": 97.8,
+        "merciless": 2.2,
+        "limber": 0.1
       }
     },
     {
@@ -34488,6 +36461,16 @@
         "low_kick": 0.9,
         "iron_head": 0.7,
         "smack_down": 0.7
+      },
+      "abilityUsageSingle": {
+        "stamina": 98.2,
+        "inner_focus": 1.3,
+        "own_tempo": 0.5
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 74.6,
+        "stamina": 21.2,
+        "own_tempo": 4.2
       }
     },
     {
@@ -34595,6 +36578,14 @@
         "ice_beam": 2.3,
         "substitute": 2,
         "reflect": 1.5
+      },
+      "abilityUsageSingle": {
+        "water_bubble": 99.0,
+        "water_absorb": 1.0
+      },
+      "abilityUsageDouble": {
+        "water_bubble": 98.8,
+        "water_absorb": 1.2
       }
     },
     {
@@ -34721,6 +36712,14 @@
         "dragon_pulse": 2.9,
         "fake_tears": 2.9,
         "disable": 2.4
+      },
+      "abilityUsageSingle": {
+        "corrosion": 97.7,
+        "oblivious": 2.3
+      },
+      "abilityUsageDouble": {
+        "corrosion": 65.9,
+        "oblivious": 34.1
       }
     },
     {
@@ -34831,6 +36830,16 @@
         "acupressure": 1.2,
         "low_sweep": 1,
         "grassy_glide": 0.6
+      },
+      "abilityUsageSingle": {
+        "queenly_majesty": 77.5,
+        "sweet_veil": 18.7,
+        "leaf_guard": 3.8
+      },
+      "abilityUsageDouble": {
+        "queenly_majesty": 99.0,
+        "leaf_guard": 0.7,
+        "sweet_veil": 0.2
       }
     },
     {
@@ -34951,6 +36960,16 @@
         "rain_dance": 2.2,
         "reflect": 2.1,
         "light_screen": 1.8
+      },
+      "abilityUsageSingle": {
+        "inner_focus": 61.6,
+        "telepathy": 38.1,
+        "symbiosis": 0.3
+      },
+      "abilityUsageDouble": {
+        "inner_focus": 73.4,
+        "telepathy": 25.6,
+        "symbiosis": 1.0
       }
     },
     {
@@ -35053,6 +37072,10 @@
         "beat_up": 4.5,
         "earthquake": 4.2,
         "quick_guard": 3
+      },
+      "abilityUsageDouble": {
+        "defiant": 71.1,
+        "receiver": 28.9
       }
     },
     {
@@ -35174,6 +37197,12 @@
         "gunk_shot": 1,
         "waterfall": 0.7,
         "bug_buzz": 0.7
+      },
+      "abilityUsageSingle": {
+        "emergency_exit": 100.0
+      },
+      "abilityUsageDouble": {
+        "emergency_exit": 100.0
       }
     },
     {
@@ -35295,6 +37324,12 @@
         "bulk_up": 1.5,
         "brick_break": 0.9,
         "throat_chop": 0.6
+      },
+      "abilityUsageSingle": {
+        "tough_claws": 100.0
+      },
+      "abilityUsageDouble": {
+        "tough_claws": 100.0
       }
     },
     {
@@ -35413,6 +37448,12 @@
         "psych_up": 1.7,
         "leech_life": 1.6,
         "pain_split": 1.3
+      },
+      "abilityUsageSingle": {
+        "disguise": 100.0
+      },
+      "abilityUsageDouble": {
+        "disguise": 100.0
       }
     },
     {
@@ -35535,6 +37576,14 @@
         "helping_hand": 1,
         "whirlwind": 0.7,
         "round": 0.5
+      },
+      "abilityUsageSingle": {
+        "berserk": 61.6,
+        "cloud_nine": 38.4
+      },
+      "abilityUsageDouble": {
+        "cloud_nine": 98.2,
+        "berserk": 1.8
       }
     },
     {
@@ -35658,6 +37707,12 @@
         "snarl": 0.6,
         "helping_hand": 0.6,
         "surf": 0.5
+      },
+      "abilityUsageSingle": {
+        "berserk": 100.0
+      },
+      "abilityUsageDouble": {
+        "berserk": 100.0
       }
     },
     {
@@ -35789,6 +37844,16 @@
         "coaching": 0.7,
         "focus_blast": 0.6,
         "dragon_pulse": 0.5
+      },
+      "abilityUsageSingle": {
+        "bulletproof": 72.8,
+        "soundproof": 19.3,
+        "overcoat": 7.9
+      },
+      "abilityUsageDouble": {
+        "soundproof": 83.7,
+        "bulletproof": 9.6,
+        "overcoat": 6.7
       }
     },
     {
@@ -35907,6 +37972,14 @@
         "stomping_tantrum": 0.6,
         "drain_punch": 0.5,
         "low_kick": 0.5
+      },
+      "abilityUsageSingle": {
+        "grassy_surge": 99.4,
+        "overgrow": 0.6
+      },
+      "abilityUsageDouble": {
+        "grassy_surge": 99.7,
+        "overgrow": 0.3
       }
     },
     {
@@ -36023,6 +38096,14 @@
         "will_o_wisp": 4.6,
         "snarl": 4.6,
         "flare_blitz": 3.5
+      },
+      "abilityUsageSingle": {
+        "libero": 99.3,
+        "blaze": 0.7
+      },
+      "abilityUsageDouble": {
+        "libero": 90.7,
+        "blaze": 9.3
       }
     },
     {
@@ -36141,6 +38222,14 @@
         "shadow_ball": 1.8,
         "air_slash": 1.3,
         "psych_up": 1
+      },
+      "abilityUsageSingle": {
+        "sniper": 89.2,
+        "torrent": 10.8
+      },
+      "abilityUsageDouble": {
+        "sniper": 93.2,
+        "torrent": 6.8
       }
     },
     {
@@ -36248,6 +38337,16 @@
         "defog": 0.8,
         "dual_wingbeat": 0.6,
         "light_screen": 0.5
+      },
+      "abilityUsageSingle": {
+        "pressure": 64.7,
+        "mirror_armor": 33.2,
+        "unnerve": 2.1
+      },
+      "abilityUsageDouble": {
+        "mirror_armor": 95.4,
+        "pressure": 3.3,
+        "unnerve": 1.3
       }
     },
     {
@@ -36347,6 +38446,15 @@
         "acrobatics": 2.7,
         "shadow_ball": 2.5,
         "roar": 2.3
+      },
+      "abilityUsageSingle": {
+        "unburden": 95.4,
+        "stakeout": 4.6
+      },
+      "abilityUsageDouble": {
+        "unburden": 95.2,
+        "stakeout": 4.7,
+        "run_away": 0.1
       }
     },
     {
@@ -36442,6 +38550,15 @@
         "leech_seed": 0.8,
         "sunny_day": 0.7,
         "dragon_pulse": 0.5
+      },
+      "abilityUsageSingle": {
+        "hustle": 91.9,
+        "ripen": 8.1
+      },
+      "abilityUsageDouble": {
+        "hustle": 98.0,
+        "ripen": 1.9,
+        "gluttony": 0.1
       }
     },
     {
@@ -36549,6 +38666,16 @@
         "leaf_storm": 1.6,
         "light_screen": 1.5,
         "grass_knot": 1.4
+      },
+      "abilityUsageSingle": {
+        "thick_fat": 83.6,
+        "ripen": 9.7,
+        "gluttony": 6.7
+      },
+      "abilityUsageDouble": {
+        "thick_fat": 63.8,
+        "ripen": 35.9,
+        "gluttony": 0.3
       }
     },
     {
@@ -36653,6 +38780,16 @@
         "stealth_rock": 3.3,
         "drill_run": 3.2,
         "iron_head": 1.9
+      },
+      "abilityUsageSingle": {
+        "sand_veil": 50.6,
+        "sand_spit": 39.2,
+        "shed_skin": 10.2
+      },
+      "abilityUsageDouble": {
+        "sand_veil": 62.5,
+        "sand_spit": 33.4,
+        "shed_skin": 4.1
       }
     },
     {
@@ -36776,6 +38913,15 @@
         "helping_hand": 1.2,
         "taunt": 0.9,
         "encore": 0.9
+      },
+      "abilityUsageSingle": {
+        "punk_rock": 99.3,
+        "technician": 0.7
+      },
+      "abilityUsageDouble": {
+        "punk_rock": 97.2,
+        "technician": 1.4,
+        "plus": 1.4
       }
     },
     {
@@ -36899,6 +39045,15 @@
         "magnetic_flux": 1.4,
         "helping_hand": 1.2,
         "taunt": 0.9
+      },
+      "abilityUsageSingle": {
+        "punk_rock": 99.3,
+        "technician": 0.7
+      },
+      "abilityUsageDouble": {
+        "punk_rock": 95.9,
+        "minus": 2.7,
+        "technician": 1.4
       }
     },
     {
@@ -37004,6 +39159,14 @@
         "bulk_up": 3.3,
         "liquidation": 2.1,
         "drain_punch": 1.3
+      },
+      "abilityUsageSingle": {
+        "technician": 97.8,
+        "limber": 2.2
+      },
+      "abilityUsageDouble": {
+        "technician": 98.6,
+        "limber": 1.4
       }
     },
     {
@@ -37100,6 +39263,14 @@
         "hex": 1.7,
         "skill_swap": 1.6,
         "sweet_scent": 1.6
+      },
+      "abilityUsageSingle": {
+        "cursed_body": 59.8,
+        "weak_armor": 40.2
+      },
+      "abilityUsageDouble": {
+        "weak_armor": 65.3,
+        "cursed_body": 34.7
       }
     },
     {
@@ -37215,6 +39386,16 @@
         "gravity": 0.9,
         "giga_drain": 0.8,
         "after_you": 0.7
+      },
+      "abilityUsageSingle": {
+        "magic_bounce": 98.8,
+        "healer": 0.8,
+        "anticipation": 0.4
+      },
+      "abilityUsageDouble": {
+        "magic_bounce": 95.8,
+        "healer": 3.9,
+        "anticipation": 0.3
       }
     },
     {
@@ -37332,6 +39513,15 @@
         "misty_terrain": 1,
         "play_rough": 0.9,
         "imprison": 0.5
+      },
+      "abilityUsageSingle": {
+        "prankster": 99.5,
+        "pickpocket": 0.5
+      },
+      "abilityUsageDouble": {
+        "prankster": 99.8,
+        "frisk": 0.1,
+        "pickpocket": 0.1
       }
     },
     {
@@ -37462,6 +39652,16 @@
         "thunder_wave": 1.5,
         "fake_tears": 1.4,
         "fling": 1.3
+      },
+      "abilityUsageSingle": {
+        "steely_spirit": 40.8,
+        "battle_armor": 34.0,
+        "tough_claws": 25.2
+      },
+      "abilityUsageDouble": {
+        "steely_spirit": 62.7,
+        "tough_claws": 36.2,
+        "battle_armor": 1.0
       }
     },
     {
@@ -37528,7 +39728,15 @@
         "protect",
         "substitute",
         "attract"
-      ]
+      ],
+      "abilityUsageSingle": {
+        "scrappy": 98.1,
+        "steadfast": 1.9
+      },
+      "abilityUsageDouble": {
+        "scrappy": 98.3,
+        "steadfast": 1.7
+      }
     },
     {
       "pokemonId": "mr_rime",
@@ -37677,6 +39885,16 @@
         "ice_beam": 5,
         "encore": 3.5,
         "helping_hand": 3
+      },
+      "abilityUsageSingle": {
+        "screen_cleaner": 90.7,
+        "tangled_feet": 4.8,
+        "ice_body": 4.5
+      },
+      "abilityUsageDouble": {
+        "screen_cleaner": 73.4,
+        "ice_body": 21.9,
+        "tangled_feet": 4.7
       }
     },
     {
@@ -37802,6 +40020,12 @@
         "shadow_claw": 2.1,
         "haze": 1.7,
         "skill_swap": 1.3
+      },
+      "abilityUsageSingle": {
+        "wandering_spirit": 100.0
+      },
+      "abilityUsageDouble": {
+        "wandering_spirit": 100.0
       }
     },
     {
@@ -37907,6 +40131,14 @@
         "psyshock": 2.6,
         "calm_mind": 2,
         "stored_power": 2
+      },
+      "abilityUsageSingle": {
+        "aroma_veil": 87.7,
+        "sweet_veil": 12.3
+      },
+      "abilityUsageDouble": {
+        "aroma_veil": 56.2,
+        "sweet_veil": 43.8
       }
     },
     {
@@ -38008,6 +40240,10 @@
         "agility": 3.4,
         "superpower": 2.5,
         "endure": 2.3
+      },
+      "abilityUsageDouble": {
+        "defiant": 81.6,
+        "battle_armor": 18.4
       }
     },
     {
@@ -38115,6 +40351,12 @@
         "psych_up": 0.9,
         "coaching": 0.9,
         "megahorn": 0.8
+      },
+      "abilityUsageSingle": {
+        "defiant": 100.0
+      },
+      "abilityUsageDouble": {
+        "defiant": 100.0
       }
     },
     {
@@ -38219,6 +40461,14 @@
         "toxic_spikes": 4.1,
         "poison_jab": 3.3,
         "hydro_pump": 3
+      },
+      "abilityUsageSingle": {
+        "electric_surge": 97.7,
+        "lightning_rod": 2.3
+      },
+      "abilityUsageDouble": {
+        "electric_surge": 93.0,
+        "lightning_rod": 7.0
       }
     },
     {
@@ -38321,6 +40571,15 @@
         "fake_out": 1.6,
         "terrain_pulse": 1.5,
         "tri_attack": 1.4
+      },
+      "abilityUsageSingle": {
+        "psychic_surge": 99.6,
+        "inner_focus": 0.3,
+        "synchronize": 0.1
+      },
+      "abilityUsageDouble": {
+        "psychic_surge": 99.7,
+        "inner_focus": 0.3
       }
     },
     {
@@ -38423,6 +40682,16 @@
         "psychic_terrain": 0.7,
         "healing_wish": 0.7,
         "reflect": 0.7
+      },
+      "abilityUsageSingle": {
+        "psychic_surge": 97.7,
+        "own_tempo": 1.9,
+        "synchronize": 0.4
+      },
+      "abilityUsageDouble": {
+        "psychic_surge": 99.5,
+        "own_tempo": 0.3,
+        "synchronize": 0.2
       }
     },
     {
@@ -38544,6 +40813,12 @@
         "baton_pass": 1.9,
         "scary_face": 1.8,
         "quash": 1.7
+      },
+      "abilityUsageSingle": {
+        "hunger_switch": 100.0
+      },
+      "abilityUsageDouble": {
+        "hunger_switch": 100.0
       }
     },
     {
@@ -38678,6 +40953,16 @@
         "thunder_wave": 4.6,
         "thunderbolt": 4.2,
         "hex": 3.5
+      },
+      "abilityUsageSingle": {
+        "infiltrator": 52.6,
+        "clear_body": 32.9,
+        "cursed_body": 14.5
+      },
+      "abilityUsageDouble": {
+        "clear_body": 62.2,
+        "infiltrator": 27.9,
+        "cursed_body": 9.9
       }
     },
     {
@@ -38978,6 +41263,16 @@
         "light_screen": 3.1,
         "body_slam": 3,
         "rain_dance": 2.8
+      },
+      "abilityUsageSingle": {
+        "intimidate": 93.2,
+        "sap_sipper": 4.2,
+        "frisk": 2.6
+      },
+      "abilityUsageDouble": {
+        "intimidate": 96.9,
+        "sap_sipper": 2.9,
+        "frisk": 0.2
       }
     },
     {
@@ -39090,6 +41385,16 @@
         "brick_break": 0.7,
         "sandstorm": 0.7,
         "rain_dance": 0.6
+      },
+      "abilityUsageSingle": {
+        "sharpness": 95.5,
+        "swarm": 4.0,
+        "sheer_force": 0.5
+      },
+      "abilityUsageDouble": {
+        "sharpness": 97.2,
+        "sheer_force": 2.1,
+        "swarm": 0.6
       }
     },
     {
@@ -39185,6 +41490,16 @@
         "head_smash": 0.8,
         "icy_wind": 0.8,
         "phantom_force": 0.5
+      },
+      "abilityUsageSingle": {
+        "adaptability": 94.1,
+        "swift_swim": 5.4,
+        "mold_breaker": 0.4
+      },
+      "abilityUsageDouble": {
+        "adaptability": 93.5,
+        "swift_swim": 6.4,
+        "mold_breaker": 0.1
       }
     },
     {
@@ -39281,6 +41596,15 @@
         "last_respects": 0.8,
         "hex": 0.6,
         "substitute": 0.5
+      },
+      "abilityUsageSingle": {
+        "adaptability": 70.6,
+        "swift_swim": 21.8,
+        "mold_breaker": 7.7
+      },
+      "abilityUsageDouble": {
+        "swift_swim": 86.6,
+        "adaptability": 13.4
       }
     },
     {
@@ -39399,6 +41723,16 @@
         "taunt": 1,
         "u_turn": 1,
         "sunny_day": 0.8
+      },
+      "abilityUsageSingle": {
+        "unburden": 94.1,
+        "poison_touch": 5.4,
+        "pressure": 0.5
+      },
+      "abilityUsageDouble": {
+        "unburden": 87.2,
+        "poison_touch": 12.3,
+        "pressure": 0.5
       }
     },
     {
@@ -39515,6 +41849,16 @@
         "acupressure": 2.9,
         "destiny_bond": 2.7,
         "haze": 2.2
+      },
+      "abilityUsageSingle": {
+        "intimidate": 93.9,
+        "swift_swim": 5.1,
+        "poison_point": 1.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 55.1,
+        "swift_swim": 32.9,
+        "poison_point": 12.0
       }
     },
     {
@@ -39637,6 +41981,14 @@
         "petal_blizzard": 1.5,
         "trick": 1.3,
         "aura_sphere": 1.3
+      },
+      "abilityUsageSingle": {
+        "protean": 87.3,
+        "overgrow": 12.7
+      },
+      "abilityUsageDouble": {
+        "protean": 82.3,
+        "overgrow": 17.7
       }
     },
     {
@@ -39745,6 +42097,14 @@
         "substitute": 1.4,
         "overheat": 0.8,
         "scorching_sands": 0.6
+      },
+      "abilityUsageSingle": {
+        "unaware": 99.2,
+        "blaze": 0.8
+      },
+      "abilityUsageDouble": {
+        "unaware": 96.4,
+        "blaze": 3.6
       }
     },
     {
@@ -39860,6 +42220,14 @@
         "coaching": 4.7,
         "bulk_up": 4.4,
         "upper_hand": 3.3
+      },
+      "abilityUsageSingle": {
+        "moxie": 97.8,
+        "torrent": 2.2
+      },
+      "abilityUsageDouble": {
+        "moxie": 97.6,
+        "torrent": 2.4
       }
     },
     {
@@ -39977,6 +42345,16 @@
         "helping_hand": 0.9,
         "knock_off": 0.8,
         "upper_hand": 0.7
+      },
+      "abilityUsageSingle": {
+        "iron_fist": 81.9,
+        "volt_absorb": 11.3,
+        "natural_cure": 6.8
+      },
+      "abilityUsageDouble": {
+        "iron_fist": 67.2,
+        "volt_absorb": 31.8,
+        "natural_cure": 1.1
       }
     },
     {
@@ -40083,6 +42461,16 @@
         "thunder_wave": 1.8,
         "baton_pass": 1.7,
         "bullet_seed": 1.6
+      },
+      "abilityUsageSingle": {
+        "technician": 93.3,
+        "friend_guard": 6.0,
+        "cheek_pouch": 0.7
+      },
+      "abilityUsageDouble": {
+        "friend_guard": 57.3,
+        "technician": 42.4,
+        "cheek_pouch": 0.2
       }
     },
     {
@@ -40183,6 +42571,14 @@
         "alluring_voice": 2.5,
         "substitute": 2.2,
         "encore": 2.1
+      },
+      "abilityUsageSingle": {
+        "seed_sower": 83.9,
+        "harvest": 16.1
+      },
+      "abilityUsageDouble": {
+        "seed_sower": 73.6,
+        "harvest": 26.4
       }
     },
     {
@@ -40282,6 +42678,16 @@
         "lunge": 3.2,
         "copycat": 2.9,
         "endeavor": 2.4
+      },
+      "abilityUsageSingle": {
+        "intimidate": 58.4,
+        "hustle": 40.3,
+        "guts": 1.3
+      },
+      "abilityUsageDouble": {
+        "intimidate": 83.9,
+        "hustle": 11.7,
+        "guts": 4.5
       }
     },
     {
@@ -40332,7 +42738,17 @@
         "torment",
         "u_turn",
         "uproar"
-      ]
+      ],
+      "abilityUsageSingle": {
+        "intimidate": 57.9,
+        "hustle": 40.0,
+        "sheer_force": 2.0
+      },
+      "abilityUsageDouble": {
+        "intimidate": 87.5,
+        "hustle": 12.2,
+        "sheer_force": 0.3
+      }
     },
     {
       "pokemonId": "garganacl",
@@ -40443,6 +42859,16 @@
         "avalanche": 2.5,
         "substitute": 2.3,
         "gravity": 2.3
+      },
+      "abilityUsageSingle": {
+        "purifying_salt": 79.7,
+        "sturdy": 16.7,
+        "clear_body": 3.7
+      },
+      "abilityUsageDouble": {
+        "purifying_salt": 82.4,
+        "clear_body": 10.4,
+        "sturdy": 7.2
       }
     },
     {
@@ -40554,6 +42980,14 @@
         "flamethrower": 0.8,
         "taunt": 0.7,
         "will_o_wisp": 0.6
+      },
+      "abilityUsageSingle": {
+        "weak_armor": 86.8,
+        "flash_fire": 13.2
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 68.1,
+        "weak_armor": 31.9
       }
     },
     {
@@ -40665,6 +43099,14 @@
         "poison_jab": 0.6,
         "lava_plume": 0.6,
         "brick_break": 0.5
+      },
+      "abilityUsageSingle": {
+        "weak_armor": 66.3,
+        "flash_fire": 33.7
+      },
+      "abilityUsageDouble": {
+        "flash_fire": 90.4,
+        "weak_armor": 9.6
       }
     },
     {
@@ -40755,6 +43197,14 @@
         "eerie_impulse": 1.9,
         "hyper_voice": 1.5,
         "substitute": 1.2
+      },
+      "abilityUsageSingle": {
+        "electromorphosis": 99.7,
+        "static": 0.3
+      },
+      "abilityUsageDouble": {
+        "electromorphosis": 99.8,
+        "static": 0.2
       }
     },
     {
@@ -40855,6 +43305,16 @@
         "endeavor": 3.1,
         "trailblaze": 2.5,
         "substitute": 2.2
+      },
+      "abilityUsageSingle": {
+        "stakeout": 92.8,
+        "guard_dog": 3.9,
+        "intimidate": 3.3
+      },
+      "abilityUsageDouble": {
+        "guard_dog": 71.2,
+        "intimidate": 18.2,
+        "stakeout": 10.6
       }
     },
     {
@@ -41064,6 +43524,16 @@
         "growth": 4.4,
         "flare_blitz": 3.4,
         "fire_spin": 3.2
+      },
+      "abilityUsageSingle": {
+        "moody": 93.4,
+        "chlorophyll": 6.1,
+        "insomnia": 0.4
+      },
+      "abilityUsageDouble": {
+        "chlorophyll": 60.9,
+        "moody": 37.0,
+        "insomnia": 2.1
       }
     },
     {
@@ -41165,6 +43635,12 @@
         "flare_blitz": 0.9,
         "fire_spin": 0.6,
         "grassy_glide": 0.5
+      },
+      "abilityUsageSingle": {
+        "spicy_spray": 100.0
+      },
+      "abilityUsageDouble": {
+        "spicy_spray": 100.0
       }
     },
     {
@@ -41275,6 +43751,15 @@
         "substitute": 0.6,
         "energy_ball": 0.6,
         "sunny_day": 0.5
+      },
+      "abilityUsageSingle": {
+        "speed_boost": 99.8,
+        "opportunist": 0.1,
+        "frisk": 0.1
+      },
+      "abilityUsageDouble": {
+        "speed_boost": 99.2,
+        "opportunist": 0.8
       }
     },
     {
@@ -41378,6 +43863,16 @@
         "brick_break": 1.3,
         "stone_edge": 1.1,
         "wood_hammer": 1
+      },
+      "abilityUsageSingle": {
+        "mold_breaker": 94.1,
+        "own_tempo": 3.4,
+        "pickpocket": 2.5
+      },
+      "abilityUsageDouble": {
+        "mold_breaker": 76.5,
+        "own_tempo": 21.6,
+        "pickpocket": 2.0
       }
     },
     {
@@ -41492,6 +43987,12 @@
         "psych_up": 0.7,
         "aqua_tail": 0.6,
         "agility": 0.6
+      },
+      "abilityUsageSingle": {
+        "zero_to_hero": 100.0
+      },
+      "abilityUsageDouble": {
+        "zero_to_hero": 100.0
       }
     },
     {
@@ -41702,6 +44203,13 @@
         "metal_burst": 1.1,
         "bulldoze": 1,
         "smack_down": 0.8
+      },
+      "abilityUsageSingle": {
+        "earth_eater": 100.0
+      },
+      "abilityUsageDouble": {
+        "earth_eater": 99.9,
+        "sand_veil": 0.1
       }
     },
     {
@@ -41798,6 +44306,14 @@
         "toxic": 0.9,
         "spikes": 0.5,
         "venoshock": 0.5
+      },
+      "abilityUsageSingle": {
+        "toxic_debris": 96.3,
+        "corrosion": 3.7
+      },
+      "abilityUsageDouble": {
+        "toxic_debris": 98.9,
+        "corrosion": 1.1
       }
     },
     {
@@ -41888,6 +44404,12 @@
         "energy_ball": 1.2,
         "dazzling_gleam": 0.9,
         "mortal_spin": 0.6
+      },
+      "abilityUsageSingle": {
+        "adaptability": 100.0
+      },
+      "abilityUsageDouble": {
+        "adaptability": 100.0
       }
     },
     {
@@ -41996,6 +44518,14 @@
         "yawn": 2.6,
         "crunch": 2.3,
         "ice_fang": 1.9
+      },
+      "abilityUsageSingle": {
+        "sand_rush": 56.1,
+        "fluffy": 43.9
+      },
+      "abilityUsageDouble": {
+        "sand_rush": 82.2,
+        "fluffy": 17.8
       }
     },
     {
@@ -42653,6 +45183,16 @@
         "brick_break": 2.6,
         "encore": 2.3,
         "poison_jab": 1.5
+      },
+      "abilityUsageSingle": {
+        "defiant": 62.2,
+        "vital_spirit": 36.0,
+        "inner_focus": 1.8
+      },
+      "abilityUsageDouble": {
+        "defiant": 99.1,
+        "vital_spirit": 0.6,
+        "inner_focus": 0.2
       }
     },
     {
@@ -42779,6 +45319,16 @@
         "psychic_fangs": 1.5,
         "dazzling_gleam": 1.4,
         "light_screen": 1
+      },
+      "abilityUsageSingle": {
+        "armor_tail": 86.5,
+        "cud_chew": 11.8,
+        "sap_sipper": 1.7
+      },
+      "abilityUsageDouble": {
+        "armor_tail": 98.5,
+        "sap_sipper": 0.9,
+        "cud_chew": 0.6
       }
     },
     {
@@ -42875,6 +45425,14 @@
         "low_kick": 40.1,
         "swords_dance": 27.2,
         "brick_break": 1.4
+      },
+      "abilityUsageSingle": {
+        "supreme_overlord": 66.6,
+        "defiant": 33.4
+      },
+      "abilityUsageDouble": {
+        "defiant": 99.1,
+        "supreme_overlord": 0.9
       }
     },
     {
@@ -42980,6 +45538,14 @@
         "thunder_fang": 1.1,
         "stomping_tantrum": 1.1,
         "aqua_tail": 0.9
+      },
+      "abilityUsageSingle": {
+        "thermal_exchange": 99.3,
+        "ice_body": 0.7
+      },
+      "abilityUsageDouble": {
+        "thermal_exchange": 84.0,
+        "ice_body": 16.0
       }
     },
     {
@@ -43082,6 +45648,12 @@
         "brick_break": 1.1,
         "avalanche": 0.9,
         "thunder_fang": 0.5
+      },
+      "abilityUsageSingle": {
+        "thermal_exchange": 100.0
+      },
+      "abilityUsageDouble": {
+        "thermal_exchange": 100.0
       }
     },
     {
@@ -43175,6 +45747,12 @@
         "flash_cannon": 1.4,
         "psychic": 1.3,
         "steel_beam": 0.5
+      },
+      "abilityUsageSingle": {
+        "good_as_gold": 100.0
+      },
+      "abilityUsageDouble": {
+        "good_as_gold": 100.0
       }
     },
     {
@@ -43262,6 +45840,14 @@
         "hex": 0.5,
         "scald": 0.5,
         "curse": 0.5
+      },
+      "abilityUsageSingle": {
+        "heatproof": 55.4,
+        "hospitality": 44.6
+      },
+      "abilityUsageDouble": {
+        "hospitality": 98.7,
+        "heatproof": 1.3
       }
     },
     {
@@ -43361,6 +45947,16 @@
         "thunderbolt": 1,
         "steel_beam": 0.7,
         "dark_pulse": 0.6
+      },
+      "abilityUsageSingle": {
+        "stamina": 71.9,
+        "sturdy": 27.9,
+        "stalwart": 0.1
+      },
+      "abilityUsageDouble": {
+        "stamina": 93.9,
+        "sturdy": 4.0,
+        "stalwart": 2.1
       },
       "removedMoves": [
         "body_press"
@@ -43470,6 +46066,16 @@
         "substitute": 1.8,
         "infestation": 1.5,
         "dragon_tail": 1.4
+      },
+      "abilityUsageSingle": {
+        "regenerator": 91.2,
+        "supersweet_syrup": 7.8,
+        "sticky_hold": 1.0
+      },
+      "abilityUsageDouble": {
+        "regenerator": 74.1,
+        "supersweet_syrup": 24.9,
+        "sticky_hold": 1.1
       }
     },
     {

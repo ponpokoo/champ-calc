@@ -44,6 +44,13 @@ object DamageCalculator {
         val parentalBondSecondHitBelowFullHp: IntArray? = null,
         val tripleAxelRollsFullHp: List<IntArray>? = null,
         val tripleAxelRollsBelowFullHp: List<IntArray>? = null,
+        val resistBerryTriggered: Boolean = false,
+        val rollsAtFullHpWithoutResistBerry: IntArray? = null,
+        val rollsBelowFullHpWithoutResistBerry: IntArray? = null,
+        val parentalBondSecondHitFullHpWithoutResistBerry: IntArray? = null,
+        val parentalBondSecondHitBelowFullHpWithoutResistBerry: IntArray? = null,
+        val tripleAxelRollsFullHpWithoutResistBerry: List<IntArray>? = null,
+        val tripleAxelRollsBelowFullHpWithoutResistBerry: List<IntArray>? = null,
         val typeEffectivenessQuarter: Int,
         val effectiveMoveType: PokemonType,
         val finalMovePower: Int,
@@ -261,8 +268,11 @@ object DamageCalculator {
                         if (!isPhysicalCategory && attacker.abilityActive && attacker.abilityId == BattleIds.SOLAR_POWER) {
                             effects.add("サンパワー 特攻1.5×")
                         }
-                        if (isPhysicalCategory && !isBodyPress && attacker.abilityActive && attacker.abilityId == "flower_gift") {
+                        if (isPhysicalCategory && !isBodyPress && attacker.abilityActive && attacker.abilityId == BattleIds.FLOWER_GIFT) {
                             effects.add("フラワーギフト 攻撃1.5×")
+                        }
+                        if (field.format == BattleFormat.DOUBLES && isPhysicalCategory && !isBodyPress && field.attackerSide.flowerGift) {
+                            effects.add("味方のフラワーギフト 攻撃1.5×")
                         }
                         if (attacker.abilityActive && attacker.abilityId == BattleIds.PROTOSYNTHESIS) {
                             effects.add("こだいかっせい 発動")
@@ -521,17 +531,33 @@ object DamageCalculator {
             val h1 = computeRolls(attacker, defender, move, field, referenceDefenderCurrentHp, overrideBasePower = 20, collectTrace = collectTrace, defenderAtFullHpForTrace = defenderAtFullHpForTrace)
             val h2 = computeRolls(attacker, defender, move, field, referenceDefenderCurrentHp, overrideBasePower = 40)
             val h3 = computeRolls(attacker, defender, move, field, referenceDefenderCurrentHp, overrideBasePower = 60)
+            val h2Display = if (h1.resistBerryTriggered) (h2.rollsBelowFullHpWithoutResistBerry ?: h2.rollsBelowFullHp) else h2.rollsBelowFullHp
+            val h3Display = if (h1.resistBerryTriggered) (h3.rollsBelowFullHpWithoutResistBerry ?: h3.rollsBelowFullHp) else h3.rollsBelowFullHp
             val combinedTrace = if (collectTrace) {
                 buildList {
                     add(CalculationTraceLine("連続技", "トリプルアクセル (威力 20 → 40 → 60)", isSectionHeader = true))
                     addAll(h1.traceLines)
-                    add(CalculationTraceLine("2撃目", "威力40: ${h2.rollsBelowFullHp[0]}〜${h2.rollsBelowFullHp[15]}"))
-                    add(CalculationTraceLine("3撃目", "威力60: ${h3.rollsBelowFullHp[0]}〜${h3.rollsBelowFullHp[15]}"))
+                    add(CalculationTraceLine("2撃目", "威力40: ${h2Display[0]}〜${h2Display[15]}"))
+                    add(CalculationTraceLine("3撃目", "威力60: ${h3Display[0]}〜${h3Display[15]}"))
                 }
             } else emptyList()
             return h1.copy(
                 tripleAxelRollsFullHp = listOf(h1.rollsAtFullHp, h2.rollsAtFullHp, h3.rollsAtFullHp),
                 tripleAxelRollsBelowFullHp = listOf(h1.rollsBelowFullHp, h2.rollsBelowFullHp, h3.rollsBelowFullHp),
+                tripleAxelRollsFullHpWithoutResistBerry = if (h1.resistBerryTriggered) {
+                    listOf(
+                        h1.rollsAtFullHpWithoutResistBerry ?: h1.rollsAtFullHp,
+                        h2.rollsAtFullHpWithoutResistBerry ?: h2.rollsAtFullHp,
+                        h3.rollsAtFullHpWithoutResistBerry ?: h3.rollsAtFullHp
+                    )
+                } else null,
+                tripleAxelRollsBelowFullHpWithoutResistBerry = if (h1.resistBerryTriggered) {
+                    listOf(
+                        h1.rollsBelowFullHpWithoutResistBerry ?: h1.rollsBelowFullHp,
+                        h2.rollsBelowFullHpWithoutResistBerry ?: h2.rollsBelowFullHp,
+                        h3.rollsBelowFullHpWithoutResistBerry ?: h3.rollsBelowFullHp
+                    )
+                } else null,
                 traceLines = combinedTrace
             )
         }
@@ -825,6 +851,110 @@ object DamageCalculator {
             }
         } else null
 
+        val resistBerryTriggered = isResistBerryTriggered(defender, effectiveType, effectivenessQuarter)
+        val finalModFullHpNoBerry = if (resistBerryTriggered) {
+            computeFinalDamageModifier(
+                attacker = attacker,
+                defender = defender,
+                move = move,
+                effectiveType = effectiveType,
+                usesPhysicalDefense = usesPhysicalDefense,
+                effectivenessQuarter = effectivenessQuarter,
+                isCrit = isCrit,
+                field = field,
+                moldBreaker = moldBreaker,
+                defenderAtFullHp = true,
+                piercingDrillActive = piercingDrillActive,
+                ignoreResistBerry = true
+            )
+        } else finalModFullHp
+        val finalModBelowFullHpNoBerry = if (resistBerryTriggered) {
+            computeFinalDamageModifier(
+                attacker = attacker,
+                defender = defender,
+                move = move,
+                effectiveType = effectiveType,
+                usesPhysicalDefense = usesPhysicalDefense,
+                effectivenessQuarter = effectivenessQuarter,
+                isCrit = isCrit,
+                field = field,
+                moldBreaker = moldBreaker,
+                defenderAtFullHp = false,
+                piercingDrillActive = piercingDrillActive,
+                ignoreResistBerry = true
+            )
+        } else finalModBelowFullHp
+
+        val rollsFullNoBerry = if (resistBerryTriggered) {
+            generateRolls(
+                baseDamage = baseDamage,
+                isParentalBondSecondHit = false,
+                effectiveType = effectiveType,
+                move = move,
+                defender = defender,
+                effectiveWeather = effectiveMoveWeather,
+                isCrit = isCrit,
+                stabMod = stabMod,
+                effectivenessQuarter = effectivenessQuarter,
+                applyBurn = applyBurn,
+                finalDamageMod = finalModFullHpNoBerry
+            )
+        } else null
+        val rollsBelowNoBerry = if (resistBerryTriggered) {
+            if (finalModBelowFullHpNoBerry == finalModFullHpNoBerry) {
+                rollsFullNoBerry
+            } else {
+                generateRolls(
+                    baseDamage = baseDamage,
+                    isParentalBondSecondHit = false,
+                    effectiveType = effectiveType,
+                    move = move,
+                    defender = defender,
+                    effectiveWeather = effectiveMoveWeather,
+                    isCrit = isCrit,
+                    stabMod = stabMod,
+                    effectivenessQuarter = effectivenessQuarter,
+                    applyBurn = applyBurn,
+                    finalDamageMod = finalModBelowFullHpNoBerry
+                )
+            }
+        } else null
+
+        val pbSecondFullNoBerry = if (isParentalBond && resistBerryTriggered) {
+            generateRolls(
+                baseDamage = baseDamage,
+                isParentalBondSecondHit = true,
+                effectiveType = effectiveType,
+                move = move,
+                defender = defender,
+                effectiveWeather = effectiveMoveWeather,
+                isCrit = isCrit,
+                stabMod = stabMod,
+                effectivenessQuarter = effectivenessQuarter,
+                applyBurn = applyBurn,
+                finalDamageMod = finalModFullHpNoBerry
+            )
+        } else null
+        val pbSecondBelowNoBerry = if (isParentalBond && resistBerryTriggered) {
+            if (finalModBelowFullHpNoBerry == finalModFullHpNoBerry) {
+                pbSecondFullNoBerry
+            } else {
+                generateRolls(
+                    baseDamage = baseDamage,
+                    isParentalBondSecondHit = true,
+                    effectiveType = effectiveType,
+                    move = move,
+                    defender = defender,
+                    effectiveWeather = effectiveMoveWeather,
+                    isCrit = isCrit,
+                    stabMod = stabMod,
+                    effectivenessQuarter = effectivenessQuarter,
+                    applyBurn = applyBurn,
+                    finalDamageMod = finalModBelowFullHpNoBerry
+                )
+            }
+        } else null
+
         if (trace != null) {
             val atkStatLabel = when (move.specialRule) {
                 MoveSpecialRule.FOUL_PLAY -> "防御側こうげき(イカサマ)"
@@ -936,6 +1066,11 @@ object DamageCalculator {
             rollsBelowFullHp = rollsBelow,
             parentalBondSecondHitFullHp = pbSecondFull,
             parentalBondSecondHitBelowFullHp = pbSecondBelow,
+            resistBerryTriggered = resistBerryTriggered,
+            rollsAtFullHpWithoutResistBerry = rollsFullNoBerry,
+            rollsBelowFullHpWithoutResistBerry = rollsBelowNoBerry,
+            parentalBondSecondHitFullHpWithoutResistBerry = pbSecondFullNoBerry,
+            parentalBondSecondHitBelowFullHpWithoutResistBerry = pbSecondBelowNoBerry,
             typeEffectivenessQuarter = effectivenessQuarter,
             effectiveMoveType = effectiveType,
             finalMovePower = finalPower,
@@ -1277,11 +1412,16 @@ object DamageCalculator {
         }
 
         // Ally Doubles abilities
-        if (field.attackerSide.battery && move.category == MoveCategory.SPECIAL) {
-            powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
-        }
-        if (field.attackerSide.powerSpot) {
-            powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
+        if (field.format == BattleFormat.DOUBLES) {
+            if (field.attackerSide.battery && move.category == MoveCategory.SPECIAL) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
+            }
+            if (field.attackerSide.powerSpot) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_3)
+            }
+            if (field.attackerSide.steelySpirit && effectiveType == PokemonType.STEEL) {
+                powerMod = Math4096.chainMod(powerMod, Math4096.MOD_1_5)
+            }
         }
 
         // Defender abilities (ignorable by Mold Breaker)
@@ -1489,6 +1629,11 @@ object DamageCalculator {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                     }
                 }
+                BattleIds.FLOWER_GIFT -> {
+                    if (isPhysicalCategory && !isBodyPress && field.weather == Weather.SUN && !attackerUmbrella) {
+                        atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
+                    }
+                }
                 BattleIds.FIRE_MANE -> {
                     if (effectiveType == PokemonType.FIRE) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
@@ -1584,6 +1729,20 @@ object DamageCalculator {
                 ) {
                     atkMod = Math4096.chainMod(atkMod, Math4096.MOD_2_0)
                 }
+            }
+        }
+
+        // Ally Doubles stat-boosting abilities
+        if (field.format == BattleFormat.DOUBLES) {
+            if (field.attackerSide.flowerGift && isPhysicalCategory && !isBodyPress &&
+                field.weather == Weather.SUN && !attackerUmbrella
+            ) {
+                atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
+            }
+            if (field.attackerSide.plusMinus && !isPhysicalCategory && attacker.abilityActive &&
+                (attacker.abilityId == BattleIds.PLUS || attacker.abilityId == BattleIds.MINUS)
+            ) {
+                atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
             }
         }
 
@@ -1684,6 +1843,20 @@ object DamageCalculator {
         }
     }
 
+    private fun isResistBerryTriggered(
+        defender: BattleSide,
+        effectiveType: PokemonType,
+        effectivenessQuarter: Int
+    ): Boolean {
+        if (!defender.itemActive) return false
+        if (defender.itemId == BattleIds.GENERIC_TYPE_RESIST_BERRY) {
+            return (effectivenessQuarter >= 8) || (effectiveType == PokemonType.NORMAL && effectivenessQuarter == 4)
+        }
+        val resistedType = BattleIds.resistedTypeForBerry(defender.itemId) ?: return false
+        if (resistedType != effectiveType) return false
+        return (resistedType == PokemonType.NORMAL) || (effectivenessQuarter >= 8)
+    }
+
     private fun computeFinalDamageModifier(
         attacker: BattleSide,
         defender: BattleSide,
@@ -1695,7 +1868,8 @@ object DamageCalculator {
         field: FieldState,
         moldBreaker: Boolean,
         defenderAtFullHp: Boolean,
-        piercingDrillActive: Boolean
+        piercingDrillActive: Boolean,
+        ignoreResistBerry: Boolean = false
     ): Int {
         var mod = Math4096.MOD_BASE
 
@@ -1799,21 +1973,8 @@ object DamageCalculator {
             }
         }
 
-        if (defender.itemActive) {
-            if (defender.itemId == BattleIds.GENERIC_TYPE_RESIST_BERRY) {
-                val activates = (effectivenessQuarter >= 8) || (effectiveType == PokemonType.NORMAL && effectivenessQuarter == 4)
-                if (activates) {
-                    mod = Math4096.chainMod(mod, Math4096.MOD_HALF)
-                }
-            } else {
-                val resistedType = BattleIds.resistedTypeForBerry(defender.itemId)
-                if (resistedType != null && resistedType == effectiveType) {
-                    val activates = (resistedType == PokemonType.NORMAL) || (effectivenessQuarter >= 8)
-                    if (activates) {
-                        mod = Math4096.chainMod(mod, Math4096.MOD_HALF)
-                    }
-                }
-            }
+        if (!ignoreResistBerry && isResistBerryTriggered(defender, effectiveType, effectivenessQuarter)) {
+            mod = Math4096.chainMod(mod, Math4096.MOD_HALF)
         }
 
         // 6. Champions Piercing Drill through Protect (0.25x = 1024)
@@ -1869,8 +2030,13 @@ object DamageCalculator {
         val tripleAxelRolls = comp.tripleAxelRollsBelowFullHp
         if (tripleAxelRolls != null) {
             val hitCount = (field.manualHitCount ?: 3).coerceIn(1, 3)
+            val noBerryRolls = if (comp.resistBerryTriggered) comp.tripleAxelRollsBelowFullHpWithoutResistBerry else null
             val groups = (1..hitCount).map { hit ->
-                val rolls = if (hit == 1) firstHitRolls else tripleAxelRolls[hit - 1]
+                val rolls = when {
+                    hit == 1 -> firstHitRolls
+                    noBerryRolls != null -> noBerryRolls[hit - 1]
+                    else -> tripleAxelRolls[hit - 1]
+                }
                 HitRollGroup(hit..hit, rolls.toList(), basePower = 20 * hit)
             }
             return MultiHitRolls(hitCount..hitCount, groups)
@@ -1878,11 +2044,16 @@ object DamageCalculator {
 
         val secondParentalBondRolls = comp.parentalBondSecondHitBelowFullHp
         if (secondParentalBondRolls != null) {
+            val secondHitRolls = if (comp.resistBerryTriggered) {
+                comp.parentalBondSecondHitBelowFullHpWithoutResistBerry ?: secondParentalBondRolls
+            } else {
+                secondParentalBondRolls
+            }
             return MultiHitRolls(
                 hitCounts = 2..2,
                 groups = listOf(
                     HitRollGroup(1..1, firstHitRolls.toList(), damageMultiplierPercent = 100),
-                    HitRollGroup(2..2, secondParentalBondRolls.toList(), damageMultiplierPercent = 25)
+                    HitRollGroup(2..2, secondHitRolls.toList(), damageMultiplierPercent = 25)
                 )
             )
         }
@@ -1898,7 +2069,11 @@ object DamageCalculator {
             }
             MoveHitRule.SINGLE, MoveHitRule.TRIPLE_AXEL_SCALING -> return null
         }
-        val subsequentRolls = comp.rollsBelowFullHp
+        val subsequentRolls = if (comp.resistBerryTriggered) {
+            comp.rollsBelowFullHpWithoutResistBerry ?: comp.rollsBelowFullHp
+        } else {
+            comp.rollsBelowFullHp
+        }
         val groups = if (hitCounts.last == 1 || firstHitRolls.contentEquals(subsequentRolls)) {
             listOf(HitRollGroup(1..hitCounts.last, firstHitRolls.toList()))
         } else {

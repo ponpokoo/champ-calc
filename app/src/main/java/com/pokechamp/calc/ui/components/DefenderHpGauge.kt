@@ -15,9 +15,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -154,33 +157,36 @@ fun DefenderHpGauge(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Row 1 (Fixed 26dp): 残HP XX% + 実HP min〜max/max + optional inline ⚠ ズレ pill
+        // Row 1: 残HP 実数主表示 + % 補助表示 + optional inline ⚠ ズレ pill
+        @OptIn(ExperimentalLayoutApi::class)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(26.dp),
+                .heightIn(min = 26.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            val hpRangeLabel = if (state.startHpMin == state.startHpMax) {
+                "残HP ${state.startHpMax} / ${state.maxHp}"
+            } else {
+                "残HP ${state.startHpMin}〜${state.startHpMax} / ${state.maxHp}"
+            }
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "残HP ${state.startHpPercent}%",
+                    text = hpRangeLabel,
                     style = ExpressiveTextStyles.statNumeric,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false
                 )
-                val hpRangeLabel = if (state.startHpMin == state.startHpMax) {
-                    "実HP ${state.startHpMax}/${state.maxHp}"
-                } else {
-                    "実HP ${state.startHpMin}〜${state.startHpMax}/${state.maxHp}"
-                }
                 Text(
-                    text = hpRangeLabel,
+                    text = "${state.startHpPercent}%",
                     style = ExpressiveTextStyles.microNumeric,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

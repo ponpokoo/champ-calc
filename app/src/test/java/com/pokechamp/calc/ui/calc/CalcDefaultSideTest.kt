@@ -1,6 +1,7 @@
 package com.pokechamp.calc.ui.calc
 
 import com.pokechamp.calc.domain.model.BaseStats
+import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatSpread
@@ -18,11 +19,13 @@ class CalcDefaultSideTest {
         types = listOf(PokemonType.DRAGON, PokemonType.GROUND),
         baseStats = BaseStats(108, 130, 95, 80, 85, 102),
         weightKg = 95.0,
-        abilityIds = listOf("sand_veil", "rough_skin")
+        abilityIds = listOf("sand_veil", "rough_skin"),
+        abilityUsageSingle = mapOf("rough_skin" to 98.0, "sand_veil" to 2.0),
+        abilityUsageDouble = mapOf("rough_skin" to 99.0, "sand_veil" to 1.0)
     )
 
     @Test
-    fun attackerDefaultsTo32AttackAndSpecialAttackSp() {
+    fun attackerDefaultsTo32AttackAndSpecialAttackSpAndTopUsageAbility() {
         val side = createDefaultBattleSide(
             species = sampleSpecies,
             allSpecies = listOf(sampleSpecies),
@@ -30,7 +33,21 @@ class CalcDefaultSideTest {
         )
 
         assertEquals(StatSpread(atk = 32, spa = 32), side.spread)
+        assertEquals("rough_skin", side.abilityId)
         assertTrue(side.spread.isValid)
+
+        val formatSpecific = sampleSpecies.copy(
+            abilityUsageSingle = mapOf("sand_veil" to 70.0, "rough_skin" to 30.0),
+            abilityUsageDouble = mapOf("rough_skin" to 80.0, "sand_veil" to 20.0)
+        )
+        assertEquals(
+            "sand_veil",
+            createDefaultBattleSide(formatSpecific, listOf(formatSpecific), true, BattleFormat.SINGLES).abilityId
+        )
+        assertEquals(
+            "rough_skin",
+            createDefaultBattleSide(formatSpecific, listOf(formatSpecific), true, BattleFormat.DOUBLES).abilityId
+        )
     }
 
     @Test

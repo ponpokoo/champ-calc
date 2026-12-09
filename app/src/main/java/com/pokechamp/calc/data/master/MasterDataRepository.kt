@@ -288,6 +288,11 @@ class MasterDataRepository(
         val effectiveUsageDouble = (overlay?.moveUsageDouble?.takeIf { it.isNotEmpty() }
             ?: baseSpeciesOverlay?.moveUsageDouble.orEmpty())
             .filterKeys { it !in removedMoves }
+        val effectiveAbilitySet = effectiveAbilities.toSet()
+        val effectiveAbilityUsageSingle = overlay?.abilityUsageSingle.orEmpty()
+            .filterKeys { it in effectiveAbilitySet }
+        val effectiveAbilityUsageDouble = overlay?.abilityUsageDouble.orEmpty()
+            .filterKeys { it in effectiveAbilitySet }
 
         return PokemonSpecies(
             id = base.id,
@@ -324,6 +329,8 @@ class MasterDataRepository(
             learnableMoveIds = effectiveLearnableMoves,
             moveUsageSingle = effectiveUsageSingle,
             moveUsageDouble = effectiveUsageDouble,
+            abilityUsageSingle = effectiveAbilityUsageSingle,
+            abilityUsageDouble = effectiveAbilityUsageDouble,
             removedMoveIds = removedMoves.toList(),
             spPresets = overlay?.spPresets?.map(::mapSpPreset).orEmpty(),
             searchKeys = base.searchKeys

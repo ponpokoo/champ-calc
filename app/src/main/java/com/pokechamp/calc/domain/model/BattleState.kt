@@ -40,12 +40,18 @@ data class SideConditions(
     val helpingHand: Boolean = false,
     val battery: Boolean = false,
     val powerSpot: Boolean = false,
+    val steelySpirit: Boolean = false,
+    val plusMinus: Boolean = false,
+    val flowerGift: Boolean = false,
     val stealthRock: Boolean = false,
     val spikesLayers: Int = 0
 ) {
     init {
         require(spikesLayers in 0..3) { "spikesLayers must be in 0..3, was $spikesLayers" }
     }
+
+    fun activeAllyAbilityCount(): Int =
+        listOf(powerSpot, battery, steelySpirit, plusMinus, flowerGift).count { it }
 }
 
 data class RuinAbilitiesState(

@@ -732,7 +732,7 @@ fun MyPokemonEditorDialog(
     if (showAbilityPicker) {
         AbilityQuickPickerSheet(
             abilities = allAbilities,
-            speciesAbilityIds = editor.species.abilityIds,
+            speciesAbilityIds = editor.species.orderedAbilityIds(battleFormat),
             onSelect = { ab -> callbacks.onSelectEditorAbility(ab) },
             onDismiss = { showAbilityPicker = false }
         )
@@ -741,6 +741,7 @@ fun MyPokemonEditorDialog(
     if (showItemPicker) {
         ItemQuickPickerSheet(
             items = allItems,
+            prioritizeMegaStone = editor.species.supportsMegaEvolution,
             onSelect = { item -> callbacks.onSelectEditorItem(item) },
             onDismiss = { showItemPicker = false }
         )

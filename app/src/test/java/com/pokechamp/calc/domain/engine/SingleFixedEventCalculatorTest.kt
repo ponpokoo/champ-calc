@@ -153,7 +153,7 @@ class SingleFixedEventCalculatorTest {
     }
 
     @Test
-    fun calculateFromTimeline_appliesRepeatedEventsAndIgnoresDisabled() {
+    fun calculateFromTimeline_appliesDamagesAndIgnoresRecoveryAndDisabled() {
         val atk = BattleSide(species = attackerSpecies, spread = StatSpread(atk = 32))
         val def = BattleSide(species = defenderFireFlying, spread = StatSpread(hp = 32))
         val field = FieldState()
@@ -175,14 +175,24 @@ class SingleFixedEventCalculatorTest {
                 field = field
             ),
             TimelineStep.FixedEvent(
-                id = "leftovers_1",
+                id = "f16_1",
+                enabled = true,
+                eventType = FixedEventType.FRACTION_1_16
+            ),
+            TimelineStep.FixedEvent(
+                id = "f16_2",
+                enabled = true,
+                eventType = FixedEventType.FRACTION_1_16
+            ),
+            TimelineStep.FixedEvent(
+                id = "leftovers_ignored",
                 enabled = true,
                 eventType = FixedEventType.LEFTOVERS
             ),
             TimelineStep.FixedEvent(
-                id = "leftovers_2",
+                id = "sitrus_ignored",
                 enabled = true,
-                eventType = FixedEventType.LEFTOVERS
+                eventType = FixedEventType.SITRUS_BERRY
             ),
             TimelineStep.FixedEvent(
                 id = "disabled_helm",
@@ -205,9 +215,9 @@ class SingleFixedEventCalculatorTest {
         assertNotNull(summary)
         summary!!
         val expectedSr = base.defenderMaxHp / 2
-        val expectedHeal = (base.defenderMaxHp / 16) * 2
+        val expectedChip = (base.defenderMaxHp / 16) * 2
         assertEquals(3, summary.appliedEvents.size)
-        assertEquals(expectedSr - expectedHeal, summary.netFixedDamage)
+        assertEquals(expectedSr + expectedChip, summary.netFixedDamage)
     }
 
     @Test

@@ -159,7 +159,16 @@ class CalcHistorySnapshotCodecTest {
     fun timelineSnapshot_roundTripRestoresAttackAndFixedSteps() {
         val attacker = BattleSide(species = garchomp, nature = Nature.JOLLY, spread = StatSpread(atk = 32))
         val defender = BattleSide(species = megaHeatran, spread = StatSpread(hp = 32))
-        val field = FieldState(format = BattleFormat.SINGLES)
+        val field = FieldState(
+            format = BattleFormat.DOUBLES,
+            attackerSide = SideConditions(
+                powerSpot = true,
+                battery = true,
+                steelySpirit = true,
+                plusMinus = true,
+                flowerGift = true
+            )
+        )
         val steps = listOf(
             TimelineStep.FixedEvent(
                 id = "step_sr",
@@ -174,7 +183,10 @@ class CalcHistorySnapshotCodecTest {
                 attacker = attacker,
                 move = earthquake,
                 field = field,
-                hitCountOverride = null
+                hitCountOverride = null,
+                defenderItemId = "shuca_berry",
+                defenderItemActive = true,
+                useDefenderItemSnapshot = true
             ),
             TimelineStep.FixedEvent(
                 id = "step_custom",
@@ -202,7 +214,24 @@ class CalcHistorySnapshotCodecTest {
         val restored = CalcHistorySnapshotCodec.restore(decoded!!, speciesMap, movesMap)
         assertNotNull(restored)
         assertTrue(restored!!.isTimeline)
+        assertEquals(field, restored.field)
         assertEquals(steps, restored.timelineSteps)
+
+        // Legacy JSON without new SideConditions / defenderItemSnapshot fields still decodes cleanly
+        val legacyJson = """
+            {"version":1,"attacker":{"speciesId":"garchomp"},"defender":{"speciesId":"heatran_mega"},"moveId":"earthquake","field":{"formatName":"SINGLES","attackerSide":{"powerSpot":true},"defenderSide":{}},"timelineSteps":[{"kind":"ATTACK","id":"legacy","attacker":{"speciesId":"garchomp"},"moveId":"earthquake","field":{"formatName":"SINGLES","attackerSide":{},"defenderSide":{}}}],"isTimeline":true}
+        """.trimIndent()
+        val legacyRestored = CalcHistorySnapshotCodec.restore(
+            checkNotNull(CalcHistorySnapshotCodec.decodeOrNull(legacyJson)),
+            speciesMap,
+            movesMap
+        )
+        assertNotNull(legacyRestored)
+        assertTrue(legacyRestored!!.field.attackerSide.powerSpot)
+        assertFalse(legacyRestored.field.attackerSide.steelySpirit)
+        val legacyStep = legacyRestored.timelineSteps.single() as TimelineStep.AttackSnapshot
+        assertFalse(legacyStep.useDefenderItemSnapshot)
+        assertNull(legacyStep.defenderItemId)
     }
 
     @Test

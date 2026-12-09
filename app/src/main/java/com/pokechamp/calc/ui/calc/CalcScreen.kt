@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -196,6 +198,9 @@ interface CalcScreenCallbacks {
     fun onToggleFriendGuard()
     fun onToggleBattery()
     fun onTogglePowerSpot()
+    fun onToggleSteelySpirit()
+    fun onTogglePlusMinus()
+    fun onToggleFlowerGift()
     fun onSwapSides()
     fun onResetBattleInputs()
     fun onAddCurrentToQueue(): Boolean
@@ -467,7 +472,7 @@ fun CalcScreen(
         CalcPickerTarget.ATTACKER_ABILITY -> AbilityQuickPickerSheet(
             title = "攻撃側の特性を選択",
             abilities = state.allAbilities,
-            speciesAbilityIds = attacker.species.abilityIds,
+            speciesAbilityIds = attacker.species.orderedAbilityIds(state.field.format),
             onSelect = callbacks::onSelectAttackerAbility,
             onDismiss = callbacks::onDismissPicker
         )
@@ -475,7 +480,7 @@ fun CalcScreen(
         CalcPickerTarget.DEFENDER_ABILITY -> AbilityQuickPickerSheet(
             title = "防御側の特性を選択",
             abilities = state.allAbilities,
-            speciesAbilityIds = defender.species.abilityIds,
+            speciesAbilityIds = defender.species.orderedAbilityIds(state.field.format),
             onSelect = callbacks::onSelectDefenderAbility,
             onDismiss = callbacks::onDismissPicker
         )
@@ -483,6 +488,7 @@ fun CalcScreen(
         CalcPickerTarget.ATTACKER_ITEM -> ItemQuickPickerSheet(
             title = "攻撃側の道具を選択",
             items = state.allItems,
+            prioritizeMegaStone = attacker.species.supportsMegaEvolution,
             onSelect = callbacks::onSelectAttackerItem,
             onDismiss = callbacks::onDismissPicker
         )
@@ -490,6 +496,7 @@ fun CalcScreen(
         CalcPickerTarget.DEFENDER_ITEM -> ItemQuickPickerSheet(
             title = "防御側の道具を選択",
             items = state.allItems,
+            prioritizeMegaStone = defender.species.supportsMegaEvolution,
             onSelect = callbacks::onSelectDefenderItem,
             onDismiss = callbacks::onDismissPicker
         )
@@ -501,6 +508,8 @@ fun CalcScreen(
         AdditiveTimelineSheet(
             steps = state.timelineSteps,
             result = state.timelineResult,
+            allAbilities = state.allAbilities,
+            allItems = state.allItems,
             onMoveStep = callbacks::onMoveTimelineStep,
             onToggleStep = callbacks::onToggleTimelineStep,
             onRemoveStep = callbacks::onRemoveTimelineStep,
@@ -613,6 +622,7 @@ private fun AttackSectionCard(
     callbacks: CalcScreenCallbacks
 ) {
     val stats = StatCalculator.calculateAll(attacker)
+    var showAllyAbilitiesSheet by remember { mutableStateOf(false) }
     val primaryAtkStat = when {
         move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
         move.category == MoveCategory.SPECIAL -> StatType.SPA
@@ -888,16 +898,14 @@ private fun AttackSectionCard(
                         selected = field.attackerSide.helpingHand,
                         onToggle = callbacks::onToggleHelpingHand
                     )
-                    ExpressiveMorphToggleChip(
-                        label = "パワースポット",
-                        selected = field.attackerSide.powerSpot,
-                        onToggle = callbacks::onTogglePowerSpot
-                    )
-                    ExpressiveMorphToggleChip(
-                        label = "バッテリー",
-                        selected = field.attackerSide.battery,
-                        onToggle = callbacks::onToggleBattery
-                    )
+                    if (field.format == BattleFormat.DOUBLES) {
+                        val allyCount = field.attackerSide.activeAllyAbilityCount()
+                        ExpressiveMorphToggleChip(
+                            label = if (allyCount > 0) "味方の特性（${allyCount}件）" else "味方の特性",
+                            selected = allyCount > 0,
+                            onToggle = { showAllyAbilitiesSheet = true }
+                        )
+                    }
                     if (field.format == BattleFormat.DOUBLES && move.isSpread) {
                         ExpressiveMorphToggleChip(
                             label = "単体当て(1.0x)",
@@ -908,6 +916,18 @@ private fun AttackSectionCard(
                 }
             }
         }
+    }
+
+    if (showAllyAbilitiesSheet && field.format == BattleFormat.DOUBLES) {
+        AllyAbilitiesBottomSheet(
+            attackerSide = field.attackerSide,
+            onTogglePowerSpot = callbacks::onTogglePowerSpot,
+            onToggleBattery = callbacks::onToggleBattery,
+            onToggleSteelySpirit = callbacks::onToggleSteelySpirit,
+            onTogglePlusMinus = callbacks::onTogglePlusMinus,
+            onToggleFlowerGift = callbacks::onToggleFlowerGift,
+            onDismiss = { showAllyAbilitiesSheet = false }
+        )
     }
 }
 
@@ -1194,7 +1214,7 @@ private fun DefenseSectionCard(
                     )
                 }
 
-                // Fixed-Event Chips grouped into 定数ダメージ & 回復 (single ON/OFF toggle here; repeatable additions in Queue sheet)
+                // Fixed-Event Chips for 定数ダメージ (recovery events are handled in the Additive Queue sheet)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "定数ダメージ",
@@ -1206,7 +1226,7 @@ private fun DefenseSectionCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        DAMAGE_QUICK_FIXED_EVENTS.take(6).forEach { chip ->
+                        DAMAGE_QUICK_FIXED_EVENTS.take(5).forEach { chip ->
                             val count = fixedCounts[chip.type] ?: 0
                             val active = count > 0
                             val chipTone = semantics.fixedDamageEvent
@@ -1242,68 +1262,6 @@ private fun DefenseSectionCard(
                                         ItemSpriteIcon(
                                             itemId = spriteItemId,
                                             category = ItemCategory.FIXED_EVENT,
-                                            size = 17.dp,
-                                            tintFallback = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(
-                                        text = chipLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "回復",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
-                            val count = fixedCounts[chip.type] ?: 0
-                            val active = count > 0
-                            val chipTone = semantics.recoveryEvent
-                            val spriteItemId = fixedEventItemId(chip.type)
-                            val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-                            val chipLabel = when {
-                                count > 1 -> "${chip.shortLabel} ×$count"
-                                active -> "✓ ${chip.shortLabel}"
-                                else -> chip.shortLabel
-                            }
-                            Surface(
-                                shape = shape,
-                                color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
-                                contentColor = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (active) 1.5.dp else 0.9.dp,
-                                    color = if (active) chipTone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                ),
-                                modifier = Modifier
-                                    .heightIn(min = 40.dp)
-                                    .clip(shape)
-                                    .clickable {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        callbacks.onToggleFixedEventInQueue(chip.type, singleToggleOnly = true)
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    if (spriteItemId != null) {
-                                        ItemSpriteIcon(
-                                            itemId = spriteItemId,
-                                            category = ItemCategory.SURVIVAL_BERRY,
                                             size = 17.dp,
                                             tintFallback = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -2571,4 +2529,125 @@ private fun NatureModifier.toSign(): Int = when (this) {
     NatureModifier.UP -> 1
     NatureModifier.NEUTRAL -> 0
     NatureModifier.DOWN -> -1
+}
+
+private data class AllyAbilityOption(
+    val title: String,
+    val conditionDesc: String,
+    val checked: Boolean,
+    val onToggle: () -> Unit
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllyAbilitiesBottomSheet(
+    attackerSide: com.pokechamp.calc.domain.model.SideConditions,
+    onTogglePowerSpot: () -> Unit,
+    onToggleBattery: () -> Unit,
+    onToggleSteelySpirit: () -> Unit,
+    onTogglePlusMinus: () -> Unit,
+    onToggleFlowerGift: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    @Suppress("DEPRECATION")
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val options = listOf(
+        AllyAbilityOption(
+            title = "パワースポット",
+            conditionDesc = "条件: 味方の攻撃技の威力 1.3倍",
+            checked = attackerSide.powerSpot,
+            onToggle = onTogglePowerSpot
+        ),
+        AllyAbilityOption(
+            title = "バッテリー",
+            conditionDesc = "条件: 味方の特殊技の威力 1.3倍",
+            checked = attackerSide.battery,
+            onToggle = onToggleBattery
+        ),
+        AllyAbilityOption(
+            title = "はがねのせいしん",
+            conditionDesc = "条件: はがねタイプ技の威力 1.5倍（本人特性とは別枠で重複）",
+            checked = attackerSide.steelySpirit,
+            onToggle = onToggleSteelySpirit
+        ),
+        AllyAbilityOption(
+            title = "プラス／マイナス",
+            conditionDesc = "条件: 攻撃側の特性がプラスまたはマイナス時に特攻 1.5倍",
+            checked = attackerSide.plusMinus,
+            onToggle = onTogglePlusMinus
+        ),
+        AllyAbilityOption(
+            title = "フラワーギフト",
+            conditionDesc = "条件: 天候がはれ時に物理攻撃（ボディプレス除く）の攻撃 1.5倍（本人特性とは別枠で重複）",
+            checked = attackerSide.flowerGift,
+            onToggle = onToggleFlowerGift
+        )
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "味方の特性（ダブル）",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = "味方の場にいるポケモンの特性による火力補正（本人の特性と別枠で判定）",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            options.forEachIndexed { index, opt ->
+                val shape = ListItemDefaults.segmentedShapes(index = index, count = options.size).shape
+                Surface(
+                    shape = shape,
+                    color = if (opt.checked) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .clickable { opt.onToggle() }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = opt.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = opt.conditionDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = opt.checked,
+                            onCheckedChange = { opt.onToggle() }
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

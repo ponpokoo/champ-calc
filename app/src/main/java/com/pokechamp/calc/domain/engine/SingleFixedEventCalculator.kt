@@ -93,7 +93,9 @@ object SingleFixedEventCalculator {
         timelineSteps: List<TimelineStep>,
         liveStepId: String
     ): SingleFixedEventSummary? {
-        val enabledFixed = timelineSteps.filterIsInstance<TimelineStep.FixedEvent>().filter { it.enabled }
+        val enabledFixed = timelineSteps
+            .filterIsInstance<TimelineStep.FixedEvent>()
+            .filter { it.enabled && !isRecoveryForDefender(it, defender) }
         if (enabledFixed.isEmpty()) return null
 
         val liveIndex = timelineSteps.indexOfFirst { it.id == liveStepId }
@@ -102,10 +104,10 @@ object SingleFixedEventCalculator {
         if (liveIndex >= 0) {
             preSteps = timelineSteps.subList(0, liveIndex)
                 .filterIsInstance<TimelineStep.FixedEvent>()
-                .filter { it.enabled }
+                .filter { it.enabled && !isRecoveryForDefender(it, defender) }
             postSteps = timelineSteps.subList(liveIndex + 1, timelineSteps.size)
                 .filterIsInstance<TimelineStep.FixedEvent>()
-                .filter { it.enabled }
+                .filter { it.enabled && !isRecoveryForDefender(it, defender) }
         } else {
             preSteps = enabledFixed.filter { isPreAttackEvent(it.eventType) }
             postSteps = enabledFixed.filterNot { isPreAttackEvent(it.eventType) }
@@ -205,7 +207,7 @@ object SingleFixedEventCalculator {
         )
     }
 
-    private fun isRecoveryForDefender(step: TimelineStep.FixedEvent, defender: BattleSide): Boolean {
+    internal fun isRecoveryForDefender(step: TimelineStep.FixedEvent, defender: BattleSide): Boolean {
         step.isRecoveryOverride?.let { return it }
         return when (step.eventType) {
             FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes

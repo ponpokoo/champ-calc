@@ -341,7 +341,7 @@ class PartyViewModel(
             val updated = ed.copy(
                 species = species,
                 isMegaDefault = species.isMega,
-                abilityId = species.abilityIds.firstOrNull(),
+                abilityId = species.defaultAbilityId(),
                 itemId = nextItemId,
                 moveIds = nextMoveIds
             )
@@ -359,7 +359,7 @@ class PartyViewModel(
                     editor = ed.copy(
                         species = baseSpecies,
                         isMegaDefault = false,
-                        abilityId = baseSpecies.abilityIds.firstOrNull(),
+                        abilityId = baseSpecies.defaultAbilityId(),
                         itemId = null
                     )
                 )
@@ -378,7 +378,7 @@ class PartyViewModel(
                     editor = ed.copy(
                         species = megaSpecies,
                         isMegaDefault = true,
-                        abilityId = megaSpecies.abilityIds.firstOrNull(),
+                        abilityId = megaSpecies.defaultAbilityId(),
                         itemId = stoneId
                     )
                 )

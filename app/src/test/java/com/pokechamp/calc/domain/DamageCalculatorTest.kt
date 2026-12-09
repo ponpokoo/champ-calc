@@ -829,4 +829,138 @@ class DamageCalculatorTest {
         assertEquals(8, gravityEq.typeEffectivenessQuarter)
         assertEquals(groundedEq.maxDamage, gravityEq.maxDamage)
     }
+
+    @Test
+    fun allyDoublesAbilities_applyOnlyInDoublesWithExactConditionsAndStackWithOwnAbility() {
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+        val atkPhys = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val atkSpec = BattleSide(megaHeatran, Nature.MODEST, StatSpread(spa = 32))
+        val flashCannon = MoveData(
+            id = "flash_cannon", nameJa = "ラスターカノン", nameEn = "Flash Cannon",
+            type = PokemonType.STEEL, category = MoveCategory.SPECIAL, basePower = 80
+        )
+
+        // 1. Power Spot & Battery do not apply in Singles, apply in Doubles (Battery only on Special)
+        val singlesBase = DamageCalculator.calculate(
+            atkSpec, def, flashCannon,
+            FieldState(format = BattleFormat.SINGLES, attackerSide = SideConditions(powerSpot = true, battery = true))
+        )
+        val singlesNoAlly = DamageCalculator.calculate(atkSpec, def, flashCannon, FieldState(format = BattleFormat.SINGLES))
+        assertEquals(singlesNoAlly.maxDamage, singlesBase.maxDamage)
+
+        val doublesPowerSpot = DamageCalculator.calculate(
+            atkPhys, def, earthquake,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(powerSpot = true, battery = true))
+        )
+        val doublesPowerSpotOnly = DamageCalculator.calculate(
+            atkPhys, def, earthquake,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(powerSpot = true))
+        )
+        // Battery does NOT affect Physical move Earthquake
+        assertEquals(doublesPowerSpotOnly.maxDamage, doublesPowerSpot.maxDamage)
+        assertTrue(doublesPowerSpotOnly.finalMovePower > 100)
+
+        // 2. Steely Spirit ally boosts only Steel moves and stacks with attacker's own Steely Spirit
+        val ownSteelyAtk = BattleSide(megaHeatran, Nature.MODEST, StatSpread(spa = 32), abilityId = BattleIds.STEELY_SPIRIT)
+        val steelOwnOnly = DamageCalculator.calculate(ownSteelyAtk, def, flashCannon, FieldState(format = BattleFormat.DOUBLES))
+        val steelOwnPlusAlly = DamageCalculator.calculate(
+            ownSteelyAtk, def, flashCannon,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(steelySpirit = true))
+        )
+        assertTrue(steelOwnPlusAlly.minDamage > steelOwnOnly.maxDamage)
+        // Non-steel move is unaffected by Steely Spirit ally
+        val eqNoSteely = DamageCalculator.calculate(atkPhys, def, earthquake, FieldState(format = BattleFormat.DOUBLES))
+        val eqWithSteely = DamageCalculator.calculate(
+            atkPhys, def, earthquake,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(steelySpirit = true))
+        )
+        assertEquals(eqNoSteely.maxDamage, eqWithSteely.maxDamage)
+
+        // 3. Plus/Minus ally requires attacker to have Plus or Minus and affects Special moves only
+        val nonPlusAtk = DamageCalculator.calculate(
+            atkSpec, def, flashCannon,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(plusMinus = true))
+        )
+        assertEquals(
+            DamageCalculator.calculate(atkSpec, def, flashCannon, FieldState(format = BattleFormat.DOUBLES)).maxDamage,
+            nonPlusAtk.maxDamage
+        )
+        val plusAtk = atkSpec.copy(abilityId = BattleIds.PLUS, abilityActive = true)
+        val plusBase = DamageCalculator.calculate(plusAtk, def, flashCannon, FieldState(format = BattleFormat.DOUBLES))
+        val plusBoosted = DamageCalculator.calculate(
+            plusAtk, def, flashCannon,
+            FieldState(format = BattleFormat.DOUBLES, attackerSide = SideConditions(plusMinus = true))
+        )
+        assertTrue(plusBoosted.minDamage > plusBase.maxDamage)
+
+        // 4. Flower Gift ally requires Sun + Physical (non-Body Press) and stacks with own Flower Gift
+        val sunDoubles = FieldState(format = BattleFormat.DOUBLES, weather = Weather.SUN)
+        val noSunFlower = DamageCalculator.calculate(
+            atkPhys, def, earthquake,
+            FieldState(format = BattleFormat.DOUBLES, weather = Weather.NONE, attackerSide = SideConditions(flowerGift = true))
+        )
+        assertEquals(DamageCalculator.calculate(atkPhys, def, earthquake, FieldState(format = BattleFormat.DOUBLES)).maxDamage, noSunFlower.maxDamage)
+
+        val ownFlowerAtk = atkPhys.copy(abilityId = BattleIds.FLOWER_GIFT, abilityActive = true)
+        val sunOwnFlower = DamageCalculator.calculate(ownFlowerAtk, def, earthquake, sunDoubles)
+        val sunBothFlower = DamageCalculator.calculate(
+            ownFlowerAtk, def, earthquake,
+            sunDoubles.copy(attackerSide = SideConditions(flowerGift = true))
+        )
+        assertTrue(sunBothFlower.minDamage > sunOwnFlower.maxDamage)
+    }
+
+    @Test
+    fun normalGemAppliesToWholeMove_andResistBerryHalvesOnlyFirstHitInMultiHit() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32), itemId = BattleIds.NORMAL_GEM)
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32))
+        val tailSlap = MoveData(
+            id = "tail_slap", nameJa = "スイープビンタ", nameEn = "Tail Slap",
+            type = PokemonType.NORMAL, category = MoveCategory.PHYSICAL, basePower = 25,
+            hitRule = MoveHitRule.FIXED_MULTI, fixedHitCount = 3
+        )
+        val gemRes = DamageCalculator.calculate(atk, def, tailSlap)
+        // Normal Gem boosts power (25 * 1.3 -> 33) for ALL hits of the single move usage
+        assertEquals(33, gemRes.finalMovePower)
+        assertEquals(gemRes.rolls.first() * 3, gemRes.minDamage)
+
+        // Resist Berry (Chilan Berry) on Normal move halves ONLY hit 1, hits 2 and 3 take unhalved damage
+        val chilanDef = def.copy(itemId = "chilan_berry", itemActive = true)
+        val noGemAtk = atk.copy(itemId = null, itemActive = false)
+        val unhalvedSingle = DamageCalculator.calculate(noGemAtk, def, tailSlap.copy(hitRule = MoveHitRule.SINGLE, fixedHitCount = null))
+        val chilanMulti = DamageCalculator.calculate(noGemAtk, chilanDef, tailSlap)
+        val groups = requireNotNull(chilanMulti.multiHitRolls).groups
+        assertEquals(2, groups.size)
+        assertEquals(1..1, groups[0].hitNumbers)
+        assertEquals(2..3, groups[1].hitNumbers)
+        assertEquals(unhalvedSingle.rolls.toList(), groups[1].rolls)
+        assertEquals(groups[0].rolls.first() + 2 * unhalvedSingle.rolls.first(), chilanMulti.minDamage)
+    }
+
+    @Test
+    fun oranBerryExtendsTwoHitKoSummary() {
+        val bulkSpecies = PokemonSpecies(
+            id = "oran_test", dexNumber = 998, baseSpeciesId = "oran_test",
+            nameJa = "オレンテスト", nameEn = "OranTest",
+            types = listOf(PokemonType.NORMAL),
+            baseStats = BaseStats(25, 80, 100, 80, 100, 80),
+            weightKg = 50.0, abilityIds = emptyList()
+        )
+        // maxHp = 100 (25 + 75). Fixed-level 50 dmg:
+        // Without Oran: 100 -> 50 -> 0 (2HKO)
+        // With Oran:    100 -> 50 (<=50 -> +10 = 60) -> 10 (survives 2 hits -> 3HKO)
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val defNoBerry = BattleSide(bulkSpecies, Nature.SERIOUS, StatSpread.ZERO, itemId = null)
+        val defOran = defNoBerry.copy(itemId = BattleIds.ORAN_BERRY)
+        val fixed50 = MoveData(
+            id = "seismic_toss", nameJa = "ちきゅうなげ", nameEn = "Seismic Toss",
+            type = PokemonType.FIGHTING, category = MoveCategory.PHYSICAL, basePower = 0,
+            specialRule = MoveSpecialRule.FIXED_LEVEL
+        )
+        val resNoBerry = DamageCalculator.calculate(atk, defNoBerry, fixed50)
+        val resOran = DamageCalculator.calculate(atk, defOran, fixed50)
+        assertEquals(2, resNoBerry.hitsToKoMin)
+        assertEquals(2, resNoBerry.hitsToKoMax)
+        assertTrue("Expected Oran Berry to extend KO from 2HKO, got ${resOran.koSummaryJa}", resOran.hitsToKoMin >= 3)
+    }
 }

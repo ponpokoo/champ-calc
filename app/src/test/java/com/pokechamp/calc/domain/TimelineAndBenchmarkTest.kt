@@ -402,4 +402,150 @@ class TimelineAndBenchmarkTest {
         assertEquals(49, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f4", true, eventType = FixedEventType.FRACTION_1_4), defender, 198))
         assertEquals(1, TimelineSimulator.fixedEventAmount(TimelineStep.FixedEvent("f16_min", true, eventType = FixedEventType.FRACTION_1_16), defender, 1))
     }
+
+    @Test
+    fun manualSitrusOverridesAutoSitrus_andDisablingOrRemovingRestoresAuto() {
+        val bulkSpecies = PokemonSpecies(
+            id = "bulk", dexNumber = 999, baseSpeciesId = "bulk",
+            nameJa = "耐久テスト", nameEn = "Bulk",
+            types = listOf(PokemonType.NORMAL),
+            baseStats = BaseStats(93, 80, 100, 80, 100, 80),
+            weightKg = 50.0, abilityIds = emptyList()
+        )
+        // maxHp = 200, Sitrus heals +50 (1/4)
+        val sitrusDef = BattleSide(bulkSpecies, Nature.SERIOUS, StatSpread(hp = 32), itemId = BattleIds.SITRUS_BERRY)
+        val noItemDef = BattleSide(bulkSpecies, Nature.SERIOUS, StatSpread(hp = 32), itemId = null)
+
+        val d110 = TimelineStep.FixedEvent("d110", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 110)
+        val d50 = TimelineStep.FixedEvent("d50", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 50)
+        val d90 = TimelineStep.FixedEvent("d90", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 90)
+        val manualSitrus = TimelineStep.FixedEvent("sitrus", true, eventType = FixedEventType.SITRUS_BERRY)
+
+        // Manual Sitrus stops auto Sitrus at d110 (200 -> 90, NOT 140), then d90 KOs (0), manual Sitrus does NOT revive from 0!
+        val koBeforeManual = TimelineSimulator.simulate(sitrusDef, listOf(d110, d90, manualSitrus))
+        assertEquals(1.0, koBeforeManual.finalKoProbability, 1e-12)
+        assertEquals(0, koBeforeManual.remainingHpMax)
+
+        // Disabling manual Sitrus restores auto Sitrus at d110 (200 -> 90 -> 140 -> 50)
+        val disabledManual = TimelineSimulator.simulate(sitrusDef, listOf(d110, d90, manualSitrus.copy(enabled = false)))
+        assertEquals(0.0, disabledManual.finalKoProbability, 1e-12)
+        assertEquals(50, disabledManual.remainingHpMin)
+        assertEquals(1.0, disabledManual.sitrusTriggerProbability, 1e-12)
+
+        // Manual Sitrus heals even above 50% HP, capped at maxHp, and even when defender holds no item
+        val healAboveHalf = TimelineSimulator.simulate(noItemDef, listOf(d50, manualSitrus))
+        assertEquals(200, healAboveHalf.remainingHpMin)
+        assertEquals(200, healAboveHalf.remainingHpMax)
+    }
+
+    @Test
+    fun oranBerryAutoTriggersAtHalfHpOrBelow_onceWithPlusTenAndDoesNotReportSitrusProb() {
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32), itemId = BattleIds.ORAN_BERRY) // maxHp = 192, <=96 triggers +10
+        val d100 = TimelineStep.FixedEvent("d100", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 100)
+        val d10 = TimelineStep.FixedEvent("d10", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 10)
+
+        // 192 - 100 = 92 (<=96) -> +10 = 102; then -10 = 92 (<=96) does NOT trigger a second time
+        val sim = TimelineSimulator.simulate(def, listOf(d100, d10))
+        assertEquals(92, sim.remainingHpMin)
+        assertEquals(92, sim.remainingHpMax)
+        assertEquals(0.0, sim.sitrusTriggerProbability, 1e-12)
+
+        // Fatal blow (200 dmg) does NOT revive with Oran Berry
+        val d200 = TimelineStep.FixedEvent("d200", true, eventType = FixedEventType.CUSTOM_FLAT, customValue = 200)
+        val fatalSim = TimelineSimulator.simulate(def, listOf(d200))
+        assertEquals(1.0, fatalSim.finalKoProbability, 1e-12)
+        assertEquals(0, fatalSim.remainingHpMax)
+    }
+
+    @Test
+    fun defenderItemSnapshotPerStep_doesNotLeakPreviousBerryOrBalloon() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val def = BattleSide(porygon2, Nature.SERIOUS, StatSpread(hp = 32), itemId = null) // current defender has NO item
+        val iceBeam = MoveData(
+            id = "ice_beam", nameJa = "れいとうビーム", nameEn = "Ice Beam",
+            type = PokemonType.ICE, category = MoveCategory.SPECIAL, basePower = 90
+        )
+        val garchompDef = BattleSide(garchomp, Nature.SERIOUS, StatSpread(hp = 32), itemId = null)
+
+        // Step 1 snapshot holds generic resist berry (halves 4x Ice Beam), Step 2 snapshot holds no item (full 4x Ice Beam)
+        val step1WithBerry = TimelineStep.AttackSnapshot(
+            id = "a1", enabled = true, labelJa = "れいビ(半減)", attacker = BattleSide(porygon2, Nature.MODEST, StatSpread(spa = 32)),
+            move = iceBeam, field = FieldState(),
+            defenderItemId = BattleIds.GENERIC_TYPE_RESIST_BERRY, defenderItemActive = true, useDefenderItemSnapshot = true
+        )
+        val step2NoBerry = TimelineStep.AttackSnapshot(
+            id = "a2", enabled = true, labelJa = "れいビ(なし)", attacker = BattleSide(porygon2, Nature.MODEST, StatSpread(spa = 32)),
+            move = iceBeam, field = FieldState(),
+            defenderItemId = null, defenderItemActive = false, useDefenderItemSnapshot = true
+        )
+
+        val sim = TimelineSimulator.simulate(garchompDef, listOf(step1WithBerry, step2NoBerry))
+        val afterStep1Min = sim.stepOutcomes[0].remainingHpMin
+        val afterStep2Max = sim.stepOutcomes[1].remainingHpMax
+        // Step 1 halved (~140 dmg -> ~75 HP left), Step 2 unhalved (~280+ dmg -> 0 HP!)
+        assertTrue(afterStep1Min > 0)
+        assertEquals(0, afterStep2Max)
+
+        // Air Balloon snapshot on Ground-weak Heatran: Step 1 immune, Step 2 (no item) hits 4x
+        val eq = MoveData(id = "earthquake", nameJa = "じしん", nameEn = "Earthquake", type = PokemonType.GROUND, category = MoveCategory.PHYSICAL, basePower = 100)
+        val tranDef = BattleSide(heatran, Nature.SERIOUS, StatSpread(hp = 32), itemId = null)
+        val s1Balloon = TimelineStep.AttackSnapshot(
+            id = "eq1", enabled = true, labelJa = "じしん(風船)", attacker = atk, move = eq, field = FieldState(),
+            defenderItemId = BattleIds.AIR_BALLOON, defenderItemActive = true, useDefenderItemSnapshot = true
+        )
+        val s2Popped = TimelineStep.AttackSnapshot(
+            id = "eq2", enabled = true, labelJa = "じしん(割れ)", attacker = atk, move = eq, field = FieldState(),
+            defenderItemId = null, defenderItemActive = false, useDefenderItemSnapshot = true
+        )
+        val balloonSim = TimelineSimulator.simulate(tranDef, listOf(s1Balloon, s2Popped))
+        assertEquals(198, balloonSim.stepOutcomes[0].remainingHpMin)
+        assertEquals(1.0, balloonSim.finalKoProbability, 1e-12)
+        assertEquals(192, StatCalculator_helper_unused_check(def))
+    }
+
+    private fun StatCalculator_helper_unused_check(def: BattleSide): Int =
+        com.pokechamp.calc.domain.engine.StatCalculator.calculateAll(def).hp
+
+    @Test
+    fun resistBerryWithinSingleMove_halvesOnlyFirstRealHitAndRespectsDisguise() {
+        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
+        val ghostFairyBerry = PokemonSpecies(
+            id = "mimikyu_test", dexNumber = 778, baseSpeciesId = "mimikyu_test",
+            nameJa = "ミミッキュ", nameEn = "Mimikyu",
+            types = listOf(PokemonType.GHOST, PokemonType.FAIRY),
+            baseStats = BaseStats(90, 90, 80, 50, 105, 96),
+            weightKg = 0.7, abilityIds = listOf(BattleIds.DISGUISE)
+        )
+        val multiSteel = MoveData(
+            id = "double_iron_bash", nameJa = "ダブルパンツァー", nameEn = "Double Iron Bash",
+            type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 60,
+            hitRule = MoveHitRule.FIXED_MULTI, fixedHitCount = 2
+        )
+        val defNoDisguise = BattleSide(
+            ghostFairyBerry, Nature.SERIOUS, StatSpread(hp = 32),
+            abilityId = BattleIds.DISGUISE, abilityActive = false,
+            itemId = "babiri_berry", itemActive = true
+        )
+        val defWithDisguise = defNoDisguise.copy(abilityActive = true)
+
+        // Without Disguise: Hit 1 is halved by Babiri Berry, Hit 2 is full damage
+        val expectedMulti = DamageCalculator.calculate(atk, defNoDisguise, multiSteel)
+        val simNoDisguise = TimelineSimulator.simulate(
+            defNoDisguise,
+            listOf(TimelineStep.AttackSnapshot("dib", true, "ダブパン", atk, multiSteel, FieldState()))
+        )
+        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.minDamage, simNoDisguise.remainingHpMax)
+        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.maxDamage, simNoDisguise.remainingHpMin)
+
+        // With Disguise: Hit 1 breaks Disguise (1/8 HP) WITHOUT consuming Babiri Berry; Hit 2 consumes Babiri Berry (halved)
+        val singleSteel60 = multiSteel.copy(hitRule = MoveHitRule.SINGLE, fixedHitCount = null)
+        val singleHalvedRolls = DamageCalculator.calculate(atk, defNoDisguise, singleSteel60).rolls
+        val disguiseSim = TimelineSimulator.simulate(
+            defWithDisguise,
+            listOf(TimelineStep.AttackSnapshot("dib_d", true, "ダブパン", atk, multiSteel, FieldState()))
+        )
+        val disguiseDmg = expectedMulti.defenderMaxHp / 8
+        assertEquals(expectedMulti.defenderMaxHp - disguiseDmg - singleHalvedRolls.first(), disguiseSim.remainingHpMax)
+        assertEquals(expectedMulti.defenderMaxHp - disguiseDmg - singleHalvedRolls.last(), disguiseSim.remainingHpMin)
+    }
 }

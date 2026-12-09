@@ -252,12 +252,17 @@ fun ItemSpriteIcon(
             modifier = modifier.size(size)
         )
     } else {
-        Icon(
-            painter = painterResource(fallbackItemDrawable(category)),
-            contentDescription = null,
-            tint = tintFallback,
-            modifier = modifier.size((size.value * 0.78f).dp)
-        )
+        Box(
+            modifier = modifier.size(size),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(fallbackItemDrawable(category)),
+                contentDescription = null,
+                tint = tintFallback,
+                modifier = Modifier.size((size.value * 0.78f).dp)
+            )
+        }
     }
 }
 

@@ -503,8 +503,18 @@ fun AbilityQuickPickerSheet(
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    val filtered = remember(abilities, query, speciesAbilityIds) {
-        val norm = normalizeJaSearch(query)
+    val noneAbility = remember(abilities) { abilities.firstOrNull { it.id == "none" } }
+    val norm = normalizeJaSearch(query)
+    val matchesNone = remember(noneAbility, norm) {
+        val noneLabel = noneAbility?.nameJa ?: "特性なし"
+        norm.isBlank() ||
+            normalizeJaSearch(noneLabel).contains(norm) ||
+            (noneAbility?.nameEn?.lowercase()?.contains(norm) == true) ||
+            (noneAbility?.searchKeys?.any { normalizeJaSearch(it).contains(norm) } == true) ||
+            "none".contains(norm)
+    }
+    val filtered = remember(abilities, norm, speciesAbilityIds) {
+        val rankMap = speciesAbilityIds.withIndex().associate { (idx, id) -> id to idx }
         abilities.filter { ab ->
             ab.id != "none" && (
                 norm.isBlank() ||
@@ -514,10 +524,14 @@ fun AbilityQuickPickerSheet(
                 )
         }.sortedWith(
             compareBy<AbilityData>(
-                { if (it.id in speciesAbilityIds) 0 else 1 },
+                { if (it.id in rankMap) 0 else 1 },
+                { rankMap[it.id] ?: Int.MAX_VALUE },
                 { it.nameJa }
             )
         )
+    }
+    val listEntries: List<AbilityData?> = remember(filtered, matchesNone) {
+        if (matchesNone) listOf<AbilityData?>(null) + filtered else filtered
     }
 
     @Suppress("DEPRECATION")
@@ -545,76 +559,76 @@ fun AbilityQuickPickerSheet(
                 onQueryChange = { query = it }
             )
 
-            // Top "特性なし" card replacing the old red-X clear button (and deduplicated from the list below)
-            val noneAbility = remember(abilities) { abilities.firstOrNull { it.id == "none" } }
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable {
-                        onSelect(null)
-                        onDismiss()
-                    },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = noneAbility?.nameJa ?: "特性なし",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = noneAbility?.shortDescJa?.ifBlank { "ダメージ計算に影響する特性なし" }
-                            ?: "ダメージ計算に影響する特性なし",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(filtered, key = { _, it -> it.id }) { index, ab ->
-                    val shape = ExpressiveSegmentedShapes.verticalItemShape(index, filtered.size)
-                    val isNative = ab.id in speciesAbilityIds
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .clickable {
-                                onSelect(ab)
-                                onDismiss()
-                            },
-                        shape = shape,
-                        color = if (isNative) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        }
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                itemsIndexed(listEntries, key = { _, it -> it?.id ?: "__none_ability__" }) { index, ab ->
+                    val shape = ExpressiveSegmentedShapes.verticalItemShape(index, listEntries.size)
+                    if (ab == null) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable {
+                                    onSelect(null)
+                                    onDismiss()
+                                },
+                            shape = shape,
+                            color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(text = ab.nameJa, style = MaterialTheme.typography.titleMedium)
-                                if (isNative) MiniTag("固有")
-                            }
-                            if (ab.shortDescJa.isNotBlank()) {
                                 Text(
-                                    text = ab.shortDescJa,
+                                    text = noneAbility?.nameJa ?: "特性なし",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = noneAbility?.shortDescJa?.ifBlank { "ダメージ計算に影響する特性なし" }
+                                        ?: "ダメージ計算に影響する特性なし",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                        }
+                    } else {
+                        val isNative = ab.id in speciesAbilityIds
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable {
+                                    onSelect(ab)
+                                    onDismiss()
+                                },
+                            shape = shape,
+                            color = if (isNative) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(text = ab.nameJa, style = MaterialTheme.typography.titleMedium)
+                                    if (isNative) MiniTag("固有")
+                                }
+                                if (ab.shortDescJa.isNotBlank()) {
+                                    Text(
+                                        text = ab.shortDescJa,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -624,58 +638,113 @@ fun AbilityQuickPickerSheet(
     }
 }
 
+private val ITEM_PICKER_DAMAGE_ORDER: List<String> = listOf(
+    BattleIds.CHOICE_BAND,
+    BattleIds.CHOICE_SPECS,
+    BattleIds.LIFE_ORB,
+    BattleIds.ASSAULT_VEST,
+    BattleIds.GENERIC_TYPE_BOOST_ITEM,
+    BattleIds.EXPERT_BELT,
+    BattleIds.GENERIC_TYPE_RESIST_BERRY,
+    BattleIds.MUSCLE_BAND,
+    BattleIds.WISE_GLASSES,
+    BattleIds.NORMAL_GEM,
+    BattleIds.LIGHT_BALL,
+    BattleIds.UTILITY_UMBRELLA
+)
+
+private val ITEM_PICKER_MEGA_ORDER: List<String> = listOf(
+    BattleIds.MEGA_STONE_COMPATIBLE,
+    BattleIds.MEGA_STONE_INCOMPATIBLE
+)
+
+private val ITEM_PICKER_SURVIVAL_UTILITY_ORDER: List<String> = listOf(
+    BattleIds.FOCUS_SASH,
+    BattleIds.SITRUS_BERRY,
+    BattleIds.ORAN_BERRY,
+    BattleIds.CHOICE_SCARF,
+    BattleIds.AIR_BALLOON,
+    BattleIds.IRON_BALL
+)
+
+private val ITEM_PICKER_PRIORITY_DEFAULT: Map<String, Int> =
+    (ITEM_PICKER_DAMAGE_ORDER + ITEM_PICKER_MEGA_ORDER + ITEM_PICKER_SURVIVAL_UTILITY_ORDER)
+        .withIndex()
+        .associate { (idx, id) -> id to idx }
+
+private val ITEM_PICKER_PRIORITY_MEGA: Map<String, Int> =
+    (listOf(BattleIds.MEGA_STONE_COMPATIBLE) +
+        ITEM_PICKER_DAMAGE_ORDER +
+        listOf(BattleIds.MEGA_STONE_INCOMPATIBLE) +
+        ITEM_PICKER_SURVIVAL_UTILITY_ORDER)
+        .withIndex()
+        .associate { (idx, id) -> id to idx }
+
+internal fun filterAndSortPickerItems(
+    items: List<ItemData>,
+    query: String = "",
+    prioritizeMegaStone: Boolean = false
+): List<ItemData> {
+    val norm = normalizeJaSearch(query)
+    val priorityMap = if (prioritizeMegaStone) ITEM_PICKER_PRIORITY_MEGA else ITEM_PICKER_PRIORITY_DEFAULT
+    val consolidated = items.filter { item ->
+        if (item.id == "none") return@filter false
+        // Hide individual Mega Stones in picker; show only メガストーン（対応）/（非対応）
+        if (item.category == ItemCategory.MEGA_STONE &&
+            item.id != BattleIds.MEGA_STONE_COMPATIBLE &&
+            item.id != BattleIds.MEGA_STONE_INCOMPATIBLE
+        ) return@filter false
+        // Hide individual 18 type-resist berries; show unified 半減きのみ
+        if (item.category == ItemCategory.TYPE_RESIST_BERRY &&
+            item.id != BattleIds.GENERIC_TYPE_RESIST_BERRY
+        ) return@filter false
+        // Hide individual 18 1.2x type-boost items; show unified タイプ強化（1.2倍）
+        if (item.category == ItemCategory.POWER_BOOST &&
+            item.targetType != null &&
+            item.id != BattleIds.NORMAL_GEM &&
+            item.id != BattleIds.GENERIC_TYPE_BOOST_ITEM
+        ) return@filter false
+        true
+    }
+    return consolidated.filter { item ->
+        norm.isBlank() ||
+            normalizeJaSearch(item.nameJa).contains(norm) ||
+            item.nameEn.lowercase().contains(norm) ||
+            item.searchKeys.any { normalizeJaSearch(it).contains(norm) }
+    }.sortedWith(
+        compareBy<ItemData>(
+            { item -> priorityMap[item.id] ?: Int.MAX_VALUE },
+            { item -> normalizeJaSearch(item.nameJa) },
+            { item -> item.nameJa }
+        )
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemQuickPickerSheet(
     title: String = "持ち物を選択",
     items: List<ItemData>,
+    prioritizeMegaStone: Boolean = false,
     onSelect: (ItemData?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    val filtered = remember(items, query) {
-        val norm = normalizeJaSearch(query)
-        val consolidated = items.filter { item ->
-            if (item.id == "none") return@filter false
-            // Hide individual Mega Stones in picker; show only メガストーン（対応）/（非対応）
-            if (item.category == ItemCategory.MEGA_STONE &&
-                item.id != BattleIds.MEGA_STONE_COMPATIBLE &&
-                item.id != BattleIds.MEGA_STONE_INCOMPATIBLE
-            ) return@filter false
-            // Hide individual 18 type-resist berries; show unified 半減きのみ
-            if (item.category == ItemCategory.TYPE_RESIST_BERRY &&
-                item.id != BattleIds.GENERIC_TYPE_RESIST_BERRY
-            ) return@filter false
-            // Hide individual 18 1.2x type-boost items; show unified タイプ強化（1.2倍）
-            if (item.category == ItemCategory.POWER_BOOST &&
-                item.targetType != null &&
-                item.id != BattleIds.NORMAL_GEM &&
-                item.id != BattleIds.GENERIC_TYPE_BOOST_ITEM
-            ) return@filter false
-            true
-        }
-        consolidated.filter { item ->
-            norm.isBlank() ||
-                normalizeJaSearch(item.nameJa).contains(norm) ||
-                item.nameEn.lowercase().contains(norm) ||
-                item.searchKeys.any { normalizeJaSearch(it).contains(norm) }
-        }.sortedWith(
-            compareBy<ItemData>(
-                { item ->
-                    when {
-                        item.category == ItemCategory.UTILITY && item.shortDescJa == "対戦用どうぐ" -> 3
-                        item.category == ItemCategory.UTILITY -> 2
-                        item.category == ItemCategory.MEGA_STONE -> 1
-                        else -> 0
-                    }
-                },
-                { item ->
-                    if (item.id == BattleIds.MEGA_STONE_COMPATIBLE) 0
-                    else if (item.id == BattleIds.MEGA_STONE_INCOMPATIBLE) 1
-                    else 2
-                }
-            )
+    val norm = normalizeJaSearch(query)
+    val matchesNone = remember(norm) {
+        norm.isBlank() ||
+            normalizeJaSearch("道具なし").contains(norm) ||
+            "none".contains(norm)
+    }
+    val filtered = remember(items, query, prioritizeMegaStone) {
+        filterAndSortPickerItems(
+            items = items,
+            query = query,
+            prioritizeMegaStone = prioritizeMegaStone
         )
+    }
+    val listEntries: List<ItemData?> = remember(filtered, matchesNone) {
+        if (matchesNone) listOf<ItemData?>(null) + filtered else filtered
     }
 
     @Suppress("DEPRECATION")
@@ -703,73 +772,74 @@ fun ItemQuickPickerSheet(
                 onQueryChange = { query = it }
             )
 
-            // Top "道具なし" card unified with AbilityQuickPickerSheet
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable {
-                        onSelect(null)
-                        onDismiss()
-                    },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "道具なし",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "ダメージ計算に影響する道具なし",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(filtered, key = { _, it -> it.id }) { index, item ->
-                    val shape = ExpressiveSegmentedShapes.verticalItemShape(index, filtered.size)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .clickable {
-                                onSelect(item)
-                                onDismiss()
-                            },
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                itemsIndexed(listEntries, key = { _, it -> it?.id ?: "__none_item__" }) { index, item ->
+                    val shape = ExpressiveSegmentedShapes.verticalItemShape(index, listEntries.size)
+                    if (item == null) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable {
+                                    onSelect(null)
+                                    onDismiss()
+                                },
+                            shape = shape,
+                            color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
-                            ItemSpriteIcon(
-                                itemId = item.id,
-                                category = item.category,
-                                size = 28.dp
-                            )
                             Column(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(text = item.nameJa, style = MaterialTheme.typography.titleMedium)
-                                if (item.shortDescJa.isNotBlank()) {
-                                    Text(
-                                        text = item.shortDescJa,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                Text(
+                                    text = "道具なし",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = "ダメージ計算に影響する道具なし",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable {
+                                    onSelect(item)
+                                    onDismiss()
+                                },
+                            shape = shape,
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ItemSpriteIcon(
+                                    itemId = item.id,
+                                    category = item.category,
+                                    size = 28.dp
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(text = item.nameJa, style = MaterialTheme.typography.titleMedium)
+                                    if (item.shortDescJa.isNotBlank()) {
+                                        Text(
+                                            text = item.shortDescJa,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }

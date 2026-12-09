@@ -2232,12 +2232,14 @@
       "searchKeys": [
         "おれんのみ",
         "オレンのみ",
+        "おれん",
+        "オレン",
         "oran berry"
       ],
       "category": "UTILITY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
-      "shortDescJa": "対戦用どうぐ"
+      "shortDescJa": "HPが半分以下になったときHPを10回復（1回）"
     },
     {
       "id": "passho_berry",

@@ -463,4 +463,21 @@ class MasterDataRepositoryTest {
         assertEquals(135, updated.getPokemon("heatran")!!.baseStats.spa)
         assertEquals(updated, isolatedRepo.snapshotFlow.value)
     }
+
+    @Test
+    fun `loads abilityUsageSingle and abilityUsageDouble and orders abilities by format`() {
+        val maushold = checkNotNull(snapshot.getPokemon("maushold"))
+        assertTrue(maushold.abilityUsageSingle.isNotEmpty())
+        assertTrue(maushold.abilityUsageDouble.isNotEmpty())
+        assertEquals("technician", maushold.defaultAbilityId(BattleFormat.SINGLES))
+        assertEquals("friend_guard", maushold.defaultAbilityId(BattleFormat.DOUBLES))
+        assertEquals(
+            listOf("technician", "friend_guard", "cheek_pouch"),
+            maushold.orderedAbilityIds(BattleFormat.SINGLES)
+        )
+        assertEquals(
+            listOf("friend_guard", "technician", "cheek_pouch"),
+            maushold.orderedAbilityIds(BattleFormat.DOUBLES)
+        )
+    }
 }
