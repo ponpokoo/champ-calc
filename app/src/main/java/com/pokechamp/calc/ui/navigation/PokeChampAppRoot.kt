@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,9 @@ import com.pokechamp.calc.ui.settings.SettingsViewModel
 import com.pokechamp.calc.ui.theme.AppThemeMode
 import com.pokechamp.calc.ui.theme.ChampionsCalcTheme
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 enum class AppDestination(
     val labelJa: String,
@@ -78,19 +86,32 @@ fun PokeChampAppRoot(
     modifier: Modifier = Modifier
 ) {
     val prefs by userPreferencesRepository.preferences.collectAsState(initial = UserPreferences())
-    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.CALC) }
+    var tabHistory by rememberSaveable { mutableStateOf(arrayListOf(AppDestination.CALC)) }
+    val currentDestination = tabHistory.last()
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var openedPartyId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    BackHandler(enabled = !isSettingsOpen && currentDestination == AppDestination.PARTY && openedPartyId != null) {
-        openedPartyId = null
+    fun openTab(destination: AppDestination) {
+        if (destination != tabHistory.last()) {
+            tabHistory = ArrayList(tabHistory + destination)
+        }
     }
-    BackHandler(enabled = !isSettingsOpen && currentDestination != AppDestination.CALC && (currentDestination != AppDestination.PARTY || openedPartyId == null)) {
-        currentDestination = AppDestination.CALC
+
+    val isPartyDetailOpen = currentDestination == AppDestination.PARTY && openedPartyId != null
+    BackHandler(enabled = isSettingsOpen || isPartyDetailOpen || tabHistory.size > 1) {
+        when {
+            isSettingsOpen -> isSettingsOpen = false
+            tabHistory.last() == AppDestination.PARTY && openedPartyId != null -> openedPartyId = null
+            tabHistory.size > 1 -> tabHistory = ArrayList(tabHistory.dropLast(1))
+        }
     }
-    BackHandler(enabled = isSettingsOpen) {
-        isSettingsOpen = false
-    }
+
+    val scrollScope = rememberCoroutineScope()
+    val calcScrollState = rememberScrollState()
+    val historyListState = rememberLazyListState()
+    val partyScreenState = rememberSaveableStateHolder()
+    val partyScrollRequests = remember { Channel<Unit>(Channel.CONFLATED) }
+    val partyScrollRequestsFlow = remember(partyScrollRequests) { partyScrollRequests.receiveAsFlow() }
 
     val calcViewModel: CalcViewModel = viewModel(
         factory = CalcViewModel.Factory(
@@ -153,7 +174,8 @@ fun PokeChampAppRoot(
                                     AppDestination.CALC -> CalcScreen(
                                         state = calcState,
                                         callbacks = calcViewModel,
-                                        onOpenSettings = { isSettingsOpen = true }
+                                        onOpenSettings = { isSettingsOpen = true },
+                                        scrollState = calcScrollState
                                     )
 
                                     AppDestination.HISTORY -> {
@@ -168,13 +190,14 @@ fun PokeChampAppRoot(
                                             state = historyState,
                                             onSendToCalc = { item ->
                                                 if (calcViewModel.loadFromHistory(item.entity)) {
-                                                    currentDestination = AppDestination.CALC
+                                                    openTab(AppDestination.CALC)
                                                 }
                                             },
                                             onTogglePin = historyViewModel::togglePinned,
                                             onDeleteItem = historyViewModel::deleteResult,
                                             onClearAll = historyViewModel::clearAll,
-                                            onBuildShareAllText = historyViewModel::buildShareAllText
+                                            onBuildShareAllText = historyViewModel::buildShareAllText,
+                                            listState = historyListState
                                         )
                                     }
 
@@ -185,21 +208,24 @@ fun PokeChampAppRoot(
                                                 masterDataRepository = masterDataRepository,
                                                 onRequestLoadToCalc = { savedItem, asAttacker ->
                                                     calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
-                                                    currentDestination = AppDestination.CALC
+                                                    openTab(AppDestination.CALC)
                                                 }
                                             )
                                         )
                                         val partyState by partyViewModel.uiState.collectAsState()
-                                        PartyScreen(
-                                            state = partyState,
-                                            callbacks = partyViewModel,
-                                            openedPartyId = openedPartyId,
-                                            onOpenPartyDetail = { partyId ->
-                                                partyViewModel.onSelectParty(partyId)
-                                                openedPartyId = partyId
-                                            },
-                                            onClosePartyDetail = { openedPartyId = null }
-                                        )
+                                        partyScreenState.SaveableStateProvider(AppDestination.PARTY) {
+                                            PartyScreen(
+                                                state = partyState,
+                                                callbacks = partyViewModel,
+                                                openedPartyId = openedPartyId,
+                                                onOpenPartyDetail = { partyId ->
+                                                    partyViewModel.onSelectParty(partyId)
+                                                    openedPartyId = partyId
+                                                },
+                                                onClosePartyDetail = { openedPartyId = null },
+                                                scrollToTopRequests = partyScrollRequestsFlow
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -208,7 +234,26 @@ fun PokeChampAppRoot(
                         // Shared M3 Expressive Floating 3-Tab Bottom Navigation Pill
                         FloatingThreeTabNavBar(
                             current = currentDestination,
-                            onSelect = { currentDestination = it }
+                            onSelect = { destination ->
+                                if (destination != tabHistory.last()) {
+                                    openTab(destination)
+                                } else {
+                                    when (destination) {
+                                        AppDestination.CALC -> scrollScope.launch {
+                                            calcScrollState.animateScrollTo(0)
+                                        }
+                                        AppDestination.HISTORY -> scrollScope.launch {
+                                            if (historyListState.canScrollBackward) {
+                                                historyListState.animateScrollToItem(0)
+                                            }
+                                        }
+                                        AppDestination.PARTY -> {
+                                            if (openedPartyId != null) openedPartyId = null
+                                            else partyScrollRequests.trySend(Unit)
+                                        }
+                                    }
+                                }
+                            }
                         )
                     }
                 }

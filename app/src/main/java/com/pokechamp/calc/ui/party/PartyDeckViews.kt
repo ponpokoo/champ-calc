@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -122,6 +123,7 @@ private fun isMegaStoneItem(poke: SavedPokemonUiItem): Boolean {
 @Composable
 internal fun PartyDeckListSection(
     parties: List<PartyUiItem>,
+    listState: LazyListState,
     onOpenPartyDetail: (Long) -> Unit,
     onCreatePartyClick: () -> Unit,
     onImportClick: () -> Unit,
@@ -166,6 +168,7 @@ internal fun PartyDeckListSection(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 20.dp)

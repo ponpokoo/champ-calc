@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,9 @@ import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 fun PartyScreen(
@@ -97,7 +103,8 @@ fun PartyScreen(
     openedPartyId: Long? = null,
     onOpenPartyDetail: (Long) -> Unit = { callbacks.onSelectParty(it) },
     onClosePartyDetail: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollToTopRequests: Flow<Unit> = emptyFlow()
 ) {
     var showCreatePartyDialog by remember { mutableStateOf(false) }
     var editingPartyMeta by remember { mutableStateOf<PartyUiItem?>(null) }
@@ -105,7 +112,20 @@ fun PartyScreen(
     var pendingDeletePokemon by remember { mutableStateOf<SavedPokemonUiItem?>(null) }
     var actionSlotIndex by remember { mutableStateOf<Int?>(null) }
     var swapSourceSlotIndex by remember { mutableStateOf<Int?>(null) }
-    var boxSearchQuery by remember { mutableStateOf("") }
+    var boxSearchQuery by rememberSaveable { mutableStateOf("") }
+    val partyListState = rememberLazyListState()
+    val pokemonBoxListState = rememberLazyListState()
+    val activeListState = when (state.activeSection) {
+        PartySectionTab.PARTIES -> partyListState
+        PartySectionTab.BOX -> pokemonBoxListState
+    }
+    LaunchedEffect(scrollToTopRequests, activeListState, openedPartyId) {
+        if (openedPartyId == null) {
+            scrollToTopRequests.collectLatest {
+                if (activeListState.canScrollBackward) activeListState.animateScrollToItem(0)
+            }
+        }
+    }
 
     val openedParty = remember(state.parties, openedPartyId) {
         openedPartyId?.let { id -> state.parties.firstOrNull { it.id == id } }
@@ -246,6 +266,7 @@ fun PartyScreen(
                         PartySectionTab.PARTIES -> {
                             PartyDeckListSection(
                                 parties = state.parties,
+                                listState = partyListState,
                                 onOpenPartyDetail = { partyId ->
                                     swapSourceSlotIndex = null
                                     onOpenPartyDetail(partyId)
@@ -261,6 +282,7 @@ fun PartyScreen(
                         PartySectionTab.BOX -> {
                             SavedPokemonBoxSection(
                                 items = state.savedPokemon,
+                                listState = pokemonBoxListState,
                                 searchQuery = boxSearchQuery,
                                 onSearchQueryChange = { boxSearchQuery = it },
                                 onNewPokemon = { callbacks.onOpenPokemonRegistration() },
@@ -1044,6 +1066,7 @@ internal fun PartyMoveChip(
 @Composable
 private fun SavedPokemonBoxSection(
     items: List<SavedPokemonUiItem>,
+    listState: LazyListState,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNewPokemon: () -> Unit,
@@ -1111,6 +1134,7 @@ private fun SavedPokemonBoxSection(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 20.dp)
