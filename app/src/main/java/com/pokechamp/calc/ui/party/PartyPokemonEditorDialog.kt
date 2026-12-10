@@ -106,9 +106,11 @@ import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
 import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.EffectiveTypeColumn
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.MegaFormPicker
+import com.pokechamp.calc.ui.components.MegaToggleChip
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -325,6 +327,7 @@ fun MyPokemonEditorDialog(
                         species = editor.species,
                         isMegaEvolved = editor.isMegaDefault || editor.species.isMega,
                         megaForms = megaForms,
+                        allSpecies = allSpecies,
                         itemId = editor.itemId,
                         onOpenSpeciesPicker = {
                             focusManager.clearFocus()
@@ -760,6 +763,7 @@ private fun EditorPokemonHeaderCard(
     species: PokemonSpecies,
     isMegaEvolved: Boolean,
     megaForms: List<MegaFormLink>,
+    allSpecies: List<PokemonSpecies>,
     itemId: String?,
     onOpenSpeciesPicker: () -> Unit,
     onToggleMega: (String?) -> Unit
@@ -767,136 +771,95 @@ private fun EditorPokemonHeaderCard(
     val bs = species.baseStats
     val hasMega = megaForms.isNotEmpty() || species.isMega
 
-    // Unified single card: Left 56dp Sprite | Center Name + Mega + Base Stats | Right Stacked Type Pills (inside card)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onOpenSpeciesPicker),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    // Unified with CalcScreen PokemonHeaderBlock: Left Pokemon Card (56dp Sprite + Name + Mega + Base Stats) + Right Stacked Type Column
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
+        Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onOpenSpeciesPicker),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         ) {
-            PokemonSpriteIcon(
-                species = species,
-                isMegaEvolved = isMegaEvolved,
-                size = 56.dp
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val nameStyle = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp
+                PokemonSpriteIcon(
+                    species = species,
+                    isMegaEvolved = isMegaEvolved,
+                    size = 56.dp
                 )
-                val formSubStyle = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 12.5.sp,
-                    lineHeight = 16.sp
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    AdaptivePokemonNameText(
-                        nameJa = species.nameJa,
-                        isMega = species.isMega,
-                        primaryStyle = nameStyle,
-                        secondaryStyle = formSubStyle,
-                        modifier = Modifier.weight(1f)
+                    val nameStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp
                     )
-                    if (hasMega) {
-                        MegaFormPicker(species, itemId, megaForms, onToggleMega) { megaStateDesc, megaClickLabel, onClick ->
-                            val isCurrentlyMega = species.isMega
-                            val chipShape = if (isCurrentlyMega) RoundedCornerShape(12.dp) else CircleShape
-                            Surface(
-                                shape = chipShape,
-                                color = if (isCurrentlyMega) {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerLowest
-                                },
-                                contentColor = if (isCurrentlyMega) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                border = BorderStroke(
-                                    width = 1.3.dp,
-                                    color = MaterialTheme.colorScheme.outline.copy(
-                                        alpha = if (isCurrentlyMega) 0.85f else 0.7f
-                                    )
-                                ),
-                                modifier = Modifier
-                                    .heightIn(min = 38.dp)
-                                    .widthIn(min = 54.dp)
-                                    .clip(chipShape)
-                                    .semantics { stateDescription = megaStateDesc }
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = megaClickLabel,
-                                        onClick = onClick
-                                    )
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "メガ",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontSize = 13.sp,
-                                            lineHeight = 16.sp
-                                        ),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = "▸",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    val formSubStyle = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.sp
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 34.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        AdaptivePokemonNameText(
+                            nameJa = species.nameJa,
+                            isMega = species.isMega,
+                            primaryStyle = nameStyle,
+                            secondaryStyle = formSubStyle,
+                            modifier = Modifier.weight(1f)
                         )
+                        if (hasMega) {
+                            MegaFormPicker(species, itemId, megaForms, allSpecies, onToggleMega) { canChoose, megaStateDesc, megaClickLabel, onClick ->
+                                MegaToggleChip(
+                                    active = species.isMega,
+                                    canChoose = canChoose,
+                                    stateDesc = megaStateDesc,
+                                    clickLabel = megaClickLabel,
+                                    onClick = onClick
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "▸",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                }
 
-                Text(
-                    text = "${bs.hp}-${bs.atk}-${bs.def}-${bs.spa}-${bs.spd}-${bs.spe}",
-                    style = ExpressiveTextStyles.microNumeric.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Inside Right: Stacked Type Pills
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.End
-            ) {
-                TypePillBadge(type = species.primaryType.toVisualKey(), compact = true)
-                val secondary = species.secondaryType
-                if (secondary != null && secondary != species.primaryType) {
-                    TypePillBadge(type = secondary.toVisualKey(), compact = true)
+                    Text(
+                        text = "${bs.hp}-${bs.atk}-${bs.def}-${bs.spa}-${bs.spd}-${bs.spe}",
+                        style = ExpressiveTextStyles.microNumeric.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
+
+        // Far Right: Stacked type pills matching CalcScreen
+        EffectiveTypeColumn(types = species.types)
     }
 }
 

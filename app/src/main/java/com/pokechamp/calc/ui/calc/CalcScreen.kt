@@ -109,6 +109,7 @@ import com.pokechamp.calc.ui.components.ContextualSpeedPanel
 import com.pokechamp.calc.ui.components.ContextualSpeedState
 import com.pokechamp.calc.ui.components.DefenderHpGauge
 import com.pokechamp.calc.ui.components.DefenderHpGaugeState
+import com.pokechamp.calc.ui.components.HpBoundaryInfo
 import com.pokechamp.calc.ui.components.EffectiveTypeColumn
 import com.pokechamp.calc.ui.components.EffectiveTypeRow
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
@@ -116,6 +117,7 @@ import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.MegaFormPicker
+import com.pokechamp.calc.ui.components.MegaToggleChip
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.NatureAndStageRow
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
@@ -330,6 +332,7 @@ fun CalcScreen(
                 defender = defender,
                 move = move,
                 field = state.field,
+                damageResult = state.damageResult,
                 defenderHpPercent = state.defenderHpInput.percent,
                 fixedSteps = state.singleFixedSteps,
                 showBothDefenseStats = state.showBothDefenseStats,
@@ -947,7 +950,9 @@ private fun AttackSectionCard(
                         ExpressiveMorphToggleChip(
                             label = if (allyCount > 0) "味方の特性（${allyCount}件）" else "味方の特性",
                             selected = allyCount > 0,
-                            onToggle = { showAllyAbilitiesSheet = true }
+                            onToggle = { showAllyAbilitiesSheet = true },
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                     if (field.format == BattleFormat.DOUBLES && move.isSpread) {
@@ -984,6 +989,7 @@ private fun DefenseSectionCard(
     defender: BattleSide,
     move: MoveData,
     field: FieldState,
+    damageResult: DamageResult?,
     defenderHpPercent: Int,
     fixedSteps: List<TimelineStep>,
     showBothDefenseStats: Boolean,
@@ -1174,13 +1180,24 @@ private fun DefenseSectionCard(
                 HorizontalDivider(color = tone.border.copy(alpha = 0.55f))
 
                 val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpPercent, stats.hp)
+                val boundaryInfo = damageResult
+                    ?.takeIf { it.hasHpBoundaryDivergence }
+                    ?.let { res ->
+                        HpBoundaryInfo(
+                            minHp = res.defenderStartHpRange.minHp,
+                            maxHp = res.defenderStartHpRange.maxHp,
+                            conservativeKoProbability = res.singleTurnKoProbability,
+                            optimisticKoProbability = res.singleTurnKoProbabilityOptimistic
+                        )
+                    }
                 DefenderHpGauge(
                     state = DefenderHpGaugeState(
                         startHpPercent = defenderHpPercent,
                         maxHp = stats.hp,
                         startHpMin = hpRange.minHp,
                         startHpMax = hpRange.maxHp,
-                        hasRecoveryBerry = item?.id == BattleIds.SITRUS_BERRY || item?.id == BattleIds.ORAN_BERRY
+                        hasRecoveryBerry = item?.id == BattleIds.SITRUS_BERRY || item?.id == BattleIds.ORAN_BERRY,
+                        boundaryInfo = boundaryInfo
                     ),
                     onHpPercentChange = callbacks::onDefenderHpPercentChange
                 )
@@ -1276,10 +1293,10 @@ private fun DefenseSectionCard(
                             Surface(
                                 shape = shape,
                                 color = if (active) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
-                                contentColor = if (active) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
                                 border = BorderStroke(
-                                    width = if (active) 1.5.dp else 0.9.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    width = if (active) 1.4.dp else 0.9.dp,
+                                    color = if (active) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 40.dp)
@@ -1373,16 +1390,16 @@ private fun FieldSectionCard(
                     ) {
                         val isSingles = field.format == BattleFormat.SINGLES
                         val isDoubles = field.format == BattleFormat.DOUBLES
-                        val singlesShape = if (isSingles) CircleShape else RoundedCornerShape(14.dp)
-                        val doublesShape = if (isDoubles) CircleShape else RoundedCornerShape(14.dp)
+                        val singlesShape = if (isSingles) RoundedCornerShape(12.dp) else CircleShape
+                        val doublesShape = if (isDoubles) RoundedCornerShape(12.dp) else CircleShape
 
                         Surface(
                             shape = singlesShape,
                             color = if (isSingles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
-                                width = if (isSingles) 1.5.dp else 0.8.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                width = if (isSingles) 1.4.dp else 0.8.dp,
+                                color = if (isSingles) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -1417,8 +1434,8 @@ private fun FieldSectionCard(
                             color = if (isDoubles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
-                                width = if (isDoubles) 1.5.dp else 0.8.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                width = if (isDoubles) 1.4.dp else 0.8.dp,
+                                color = if (isDoubles) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -1471,7 +1488,7 @@ private fun FieldSectionCard(
                                 selected -> MaterialTheme.colorScheme.outline
                                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                             }
-                            val shape = if (selected) CircleShape else RoundedCornerShape(12.dp)
+                            val shape = if (selected) RoundedCornerShape(12.dp) else CircleShape
                             val label = when (weather) {
                                 Weather.SANDSTORM -> "すな"
                                 else -> weather.labelJa
@@ -1796,8 +1813,6 @@ private fun BottomFloatingResultBar(
                 }
             }
 
-            result?.takeIf { it.hasHpBoundaryDivergence }?.let { HpBoundaryWarning(it) }
-
             // 2. Compact active weather/terrain & fixed-event strip (only when present)
             val envImpacts = result?.environmentImpacts.orEmpty()
             val appliedFixed = singleFixedSummary?.appliedEvents.orEmpty()
@@ -1884,7 +1899,7 @@ private fun BottomFloatingResultBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp),
+                    .height(38.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -1981,8 +1996,8 @@ private fun BottomFloatingResultBar(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                     modifier = Modifier
-                        .width(40.dp)
-                        .height(34.dp)
+                        .width(44.dp)
+                        .height(38.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .clickable(onClick = onOpenVoiceInput)
                 ) {
@@ -2059,7 +2074,9 @@ private fun PokemonHeaderBlock(
                     }
                     // Row 1: Pokemon Name (1 line if it fits, else semantic form wrap) + Inline Form / Mega Button
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 34.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -2077,13 +2094,14 @@ private fun PokemonHeaderBlock(
                                 onClick = onToggleBattleForm
                             )
                         } else if (hasMega) {
-                            MegaFormPicker(side.species, side.itemId, megaForms, onToggleMega) { stateDesc, clickLabel, onClick ->
-                                InlineMegaChip(
-                                    tone = tone,
+                            MegaFormPicker(side.species, side.itemId, megaForms, allSpecies, onToggleMega) { canChoose, stateDesc, clickLabel, onClick ->
+                                MegaToggleChip(
                                     active = side.species.isMega,
+                                    canChoose = canChoose,
                                     stateDesc = stateDesc,
                                     clickLabel = clickLabel,
-                                    onClick = onClick
+                                    onClick = onClick,
+                                    tone = tone
                                 )
                             }
                         } else {
@@ -2121,36 +2139,6 @@ private fun PokemonHeaderBlock(
 }
 
 @Composable
-private fun HpBoundaryWarning(result: DamageResult) {
-    var expanded by remember { mutableStateOf(false) }
-    SlimPillButton(
-        label = "HP境界",
-        iconRes = R.drawable.ic_warning,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        onClick = { expanded = true }
-    )
-    if (expanded) {
-        val range = result.defenderStartHpRange
-        val conservative = result.singleTurnKoProbability
-        val optimistic = result.singleTurnKoProbabilityOptimistic
-        val detail = if (conservative > 1e-12 || optimistic > 1e-12) {
-            String.format(Locale.JAPAN, "撃破率は上限側で %.1f%%、下限側で %.1f%% です。", conservative * 100, optimistic * 100)
-        } else {
-            "実HPによって撃破に必要な攻撃回数が変わります。"
-        }
-        AlertDialog(
-            onDismissRequest = { expanded = false },
-            title = { Text("開始HP%の境界") },
-            text = {
-                Text("このHP%に対応する実HPは ${range.minHp}〜${range.maxHp} です。\n\n$detail 計算結果は実HPの上限を基準に表示しています。")
-            },
-            confirmButton = { TextButton(onClick = { expanded = false }) { Text("閉じる") } }
-        )
-    }
-}
-
-@Composable
 private fun InlineBattleFormChip(tone: SectionCardTone, form: BattleForm, onClick: () -> Unit) {
     val active = form.isAlternate
     val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
@@ -2176,52 +2164,6 @@ private fun InlineBattleFormChip(tone: SectionCardTone, form: BattleForm, onClic
             Text(
                 text = form.label,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
-}
-
-@Composable
-private fun InlineMegaChip(
-    tone: SectionCardTone,
-    active: Boolean,
-    stateDesc: String,
-    clickLabel: String,
-    onClick: () -> Unit
-) {
-    val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
-    Surface(
-        shape = shape,
-        color = if (active) tone.headerContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = if (active) tone.headerOnContainer else tone.accent,
-        border = BorderStroke(
-            width = 1.3.dp,
-            color = tone.accent.copy(alpha = if (active) 0.85f else 0.7f)
-        ),
-        modifier = Modifier
-            .heightIn(min = 40.dp)
-            .widthIn(min = 58.dp)
-            .clip(shape)
-            .semantics { stateDescription = stateDesc }
-            .clickable(
-                role = Role.Button,
-                onClickLabel = clickLabel,
-                onClick = onClick
-            )
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "メガ",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp
-                ),
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false

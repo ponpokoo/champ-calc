@@ -444,7 +444,7 @@ fun EffectiveTypeRow(
 fun EffectiveTypeColumn(
     types: List<PokemonType>,
     isCustomized: Boolean = false,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val typeColors = LocalTypeColorScheme.current
@@ -468,7 +468,7 @@ fun EffectiveTypeColumn(
                     .width(pillWidth)
                     .heightIn(min = 30.dp)
                     .clip(shape)
-                    .clickable(onClick = onClick)
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             ) {
                 Box(
                     modifier = Modifier.padding(
@@ -503,7 +503,7 @@ fun EffectiveTypeColumn(
                         .width(pillWidth)
                         .heightIn(min = 30.dp)
                         .clip(shape)
-                        .clickable(onClick = onClick)
+                        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 ) {
                     TypeBadgeContent(
                         type = visualKey,

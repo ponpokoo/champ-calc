@@ -18,14 +18,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -36,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -56,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,6 +67,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,13 +92,18 @@ import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.domain.model.TimelineStepOutcome
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
+import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.fixedEventItemId
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
+import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.SectionCardTone
+import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
 import kotlin.math.abs
 
@@ -254,22 +264,55 @@ fun AdditiveTimelineSheet(
                 }
             }
 
+            val sectionTones = LocalSectionToneScheme.current
             if (start != null && result != null) {
+                val defTone = sectionTones.defense
                 val range = result.startHpRange
                 val hpText = if (range.hasMultipleCandidates) "${range.minHp}〜${range.maxHp}" else "${range.maxHp}"
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = defTone.cardContainer,
+                    border = BorderStroke(1.dp, defTone.border),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(start.defender.species.nameJa, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "開始HP $hpText / ${start.maxHp}（${range.percent}%）",
-                            style = ExpressiveTextStyles.microNumeric
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PokemonSpriteIcon(
+                            species = start.defender.species,
+                            isMegaEvolved = start.defender.gimmick is GimmickState.MegaEvolved || start.defender.species.isMega,
+                            size = 40.dp
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(
+                                text = start.defender.species.nameJa,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "開始HP $hpText/${start.maxHp}（${range.percent}%）",
+                                style = ExpressiveTextStyles.microNumeric.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        SlimPillButton(
+                            onClick = { editingHp = true },
+                            label = "HP編集",
+                            border = BorderStroke(0.9.dp, defTone.border)
                         )
                     }
-                    SlimPillButton(onClick = { editingHp = true }, label = "HPを編集")
                 }
             }
 
@@ -283,18 +326,26 @@ fun AdditiveTimelineSheet(
                 val maxHpF = result.defenderMaxHp.coerceAtLeast(1).toFloat()
                 val remMinFrac = (result.remainingHpMin / maxHpF).coerceIn(0f, 1f)
                 val remMaxFrac = (result.remainingHpMax / maxHpF).coerceIn(0f, 1f)
-                val (finalHpText, finalPctText) = remainingHpParts(
-                    minHp = result.remainingHpMin,
-                    maxHp = result.remainingHpMax,
-                    totalHp = result.defenderMaxHp,
-                    minPercent = result.remainingPctMin,
-                    maxPercent = result.remainingPctMax
-                )
+                val remHpRangeText = if (result.remainingHpMin == result.remainingHpMax) {
+                    "${result.remainingHpMin}"
+                } else {
+                    "${result.remainingHpMin}〜${result.remainingHpMax}"
+                }
+                val remPctRangeText = if (result.remainingPctMin == result.remainingPctMax) {
+                    "(${result.remainingPctMin}%)"
+                } else {
+                    "(${result.remainingPctMin}〜${result.remainingPctMax}%)"
+                }
+                val verdictLabel = when (result.finalKoVerdict) {
+                    KoVerdict.GUARANTEED_KO -> "確定撃破"
+                    KoVerdict.RANDOM_KO -> "撃破率 $koPctText"
+                    KoVerdict.GUARANTEED_SURVIVE -> "確定耐え"
+                }
 
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = tone.container,
-                    contentColor = tone.onContainer,
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.3.dp, tone.accent.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -304,57 +355,68 @@ fun AdditiveTimelineSheet(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Bottom
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    text = when (result.finalKoVerdict) {
-                                        KoVerdict.GUARANTEED_KO -> "確定 (100%)"
-                                        KoVerdict.RANDOM_KO -> "撃破の割合 $koPctText"
-                                        KoVerdict.GUARANTEED_SURVIVE -> "確定耐え"
-                                    },
-                                    style = ExpressiveTextStyles.koHero,
-                                    color = tone.onContainer
+                                    text = "残りHP",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    itemVerticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(
-                                        text = finalHpText,
-                                        style = ExpressiveTextStyles.statNumeric.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = tone.onContainer,
+                                        text = remHpRangeText,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontSize = 20.sp,
+                                            lineHeight = 24.sp,
+                                            fontWeight = FontWeight.Black,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        modifier = Modifier.alignByBaseline()
                                     )
                                     Text(
-                                        text = finalPctText,
-                                        style = ExpressiveTextStyles.microNumeric,
-                                        color = tone.onContainer.copy(alpha = 0.85f),
+                                        text = "/ ${result.defenderMaxHp}",
+                                        style = ExpressiveTextStyles.statNumeric.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        modifier = Modifier.alignByBaseline()
+                                    )
+                                    Text(
+                                        text = remPctRangeText,
+                                        style = ExpressiveTextStyles.microNumeric.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.alignByBaseline()
                                     )
                                 }
                             }
-                            Column(horizontalAlignment = Alignment.End) {
-                                if (result.sitrusTriggerProbability > 0.0) {
-                                    Text(
-                                        text = "オボン発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sitrusTriggerProbability * 100.0)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (result.sashTriggerProbability > 0.0) {
-                                    Text(
-                                        text = "タスキ発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sashTriggerProbability * 100.0)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = tone.accent
-                                    )
-                                }
+                            Surface(
+                                shape = CircleShape,
+                                color = tone.container,
+                                contentColor = tone.onContainer,
+                                border = BorderStroke(0.9.dp, tone.accent.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = verdictLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.sp,
+                                        lineHeight = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
 
@@ -363,7 +425,7 @@ fun AdditiveTimelineSheet(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(CircleShape)
-                                .background(tone.onContainer.copy(alpha = 0.14f))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
                             if (remMaxFrac > 0f) {
                                 Box(
@@ -371,7 +433,7 @@ fun AdditiveTimelineSheet(
                                         .fillMaxWidth(remMaxFrac)
                                         .fillMaxHeight()
                                         .clip(CircleShape)
-                                        .background(tone.accent.copy(alpha = 0.35f))
+                                        .background(tone.accent.copy(alpha = 0.38f))
                                 )
                             }
                             if (remMinFrac > 0f) {
@@ -385,19 +447,61 @@ fun AdditiveTimelineSheet(
                             }
                         }
 
-                        if (result.hasHpBoundaryDivergence) {
-                            val cons = String.format(Locale.JAPAN, "%.1f%%", result.conservativeKoProbability * 100.0)
-                            val opt = String.format(Locale.JAPAN, "%.1f%%", result.optimisticKoProbability * 100.0)
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        val hasExtras = result.hasHpBoundaryDivergence ||
+                            result.sitrusTriggerProbability > 0.0 ||
+                            result.sashTriggerProbability > 0.0
+                        if (hasExtras) {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = "⚠ 開始HP${result.startHpRange.percent}%の境界幅(${result.startHpRange.minHp}〜${result.startHpRange.maxHp})で撃破の割合が変動: 安全側 $cons / 楽観側 $opt",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                                if (result.hasHpBoundaryDivergence) {
+                                    val cons = String.format(Locale.JAPAN, "%.1f%%", result.conservativeKoProbability * 100.0)
+                                    val opt = String.format(Locale.JAPAN, "%.1f%%", result.optimisticKoProbability * 100.0)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ) {
+                                        Text(
+                                            text = "⚠ 境界 ${result.startHpRange.minHp}〜${result.startHpRange.maxHp}：上限 $cons / 下限 $opt",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                if (result.sitrusTriggerProbability > 0.0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Text(
+                                            text = "オボン発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sitrusTriggerProbability * 100.0)}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                if (result.sashTriggerProbability > 0.0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Text(
+                                            text = "タスキ発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sashTriggerProbability * 100.0)}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -724,13 +828,14 @@ fun AdditiveTimelineSheet(
                         }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             border = BorderStroke(
                                 width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                             ),
                             modifier = Modifier
+                                .heightIn(min = 36.dp)
                                 .clip(shape)
                                 .clickable(enabled = !atLimit) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -738,7 +843,7 @@ fun AdditiveTimelineSheet(
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -788,13 +893,14 @@ fun AdditiveTimelineSheet(
                         }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             border = BorderStroke(
                                 width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                             ),
                             modifier = Modifier
+                                .heightIn(min = 36.dp)
                                 .clip(shape)
                                 .clickable(enabled = !atLimit) {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -802,7 +908,7 @@ fun AdditiveTimelineSheet(
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -833,6 +939,8 @@ fun AdditiveTimelineSheet(
     inspectedAttackStep?.let { targetStep ->
         AttackSnapshotDetailDialog(
             step = targetStep,
+            outcome = result?.stepOutcomes?.firstOrNull { it.stepId == targetStep.id },
+            defenderMaxHp = result?.defenderMaxHp ?: start?.maxHp,
             fallbackDefender = start?.defender,
             allAbilities = allAbilities,
             allItems = allItems,
@@ -859,6 +967,7 @@ private fun QueueHpEditDialog(
     onSave: (Int, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val defTone = LocalSectionToneScheme.current.defense
     val initialHp = if (result.boundaryMode == HpBoundaryMode.OPTIMISTIC_MIN) {
         result.startHpRange.minHp
     } else result.startHpRange.maxHp
@@ -867,29 +976,65 @@ private fun QueueHpEditDialog(
     val maxHpLimit = StatCalculator.maxPossibleHp(start.defender.species)
     val maxHp = maxText.toIntOrNull()?.takeIf { it in 1..maxHpLimit }
     val hp = hpText.toIntOrNull()?.takeIf { maxHp != null && it in 0..maxHp }
+    val maxHpError = maxText.isNotEmpty() && maxHp == null
+    val hpError = maxHp != null && hpText.isNotEmpty() && hp == null
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("キューのHPを編集") },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PokemonSpriteIcon(
+                    species = start.defender.species,
+                    isMegaEvolved = start.defender.gimmick is GimmickState.MegaEvolved || start.defender.species.isMega,
+                    size = 36.dp
+                )
+                Column {
+                    Text(
+                        text = "HPを編集",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = start.defender.species.nameJa,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = maxText,
-                    onValueChange = { maxText = it.filter { char -> char in '0'..'9' } },
-                    label = { Text("最大HP") },
-                    singleLine = true,
-                    isError = maxText.isNotEmpty() && maxHp == null,
-                    supportingText = { Text("上限 $maxHpLimit") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    value = hpText,
-                    onValueChange = { hpText = it.filter { char -> char in '0'..'9' }.take(3) },
-                    label = { Text("開始HP") },
-                    singleLine = true,
-                    isError = maxHp != null && hpText.isNotEmpty() && hp == null,
-                    supportingText = { Text("開始HPは最大HP以下に設定") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = defTone.cardContainer,
+                border = BorderStroke(1.dp, defTone.border),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QueueHpNumericInputRow(
+                        label = "最大HP",
+                        helperText = "上限 $maxHpLimit",
+                        value = maxText,
+                        isError = maxHpError,
+                        accentColor = defTone.accent,
+                        onValueChange = { maxText = it.filter { char -> char in '0'..'9' }.take(3) }
+                    )
+                    HorizontalDivider(color = defTone.border.copy(alpha = 0.55f))
+                    QueueHpNumericInputRow(
+                        label = "開始HP",
+                        helperText = if (maxHp != null) "0〜$maxHp" else "最大HP以下",
+                        value = hpText,
+                        isError = hpError,
+                        accentColor = defTone.accent,
+                        onValueChange = { hpText = it.filter { char -> char in '0'..'9' }.take(3) }
+                    )
+                }
             }
         },
         confirmButton = {
@@ -909,24 +1054,100 @@ private fun QueueHpEditDialog(
 }
 
 @Composable
+private fun QueueHpNumericInputRow(
+    label: String,
+    helperText: String,
+    value: String,
+    isError: Boolean,
+    accentColor: androidx.compose.ui.graphics.Color,
+    onValueChange: (String) -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val borderColor = when {
+        isError -> MaterialTheme.colorScheme.error
+        focused -> accentColor
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = helperText,
+                style = ExpressiveTextStyles.microNumeric,
+                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(if (focused || isError) 1.5.dp else 1.dp, borderColor),
+            modifier = Modifier
+                .width(88.dp)
+                .height(42.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = ExpressiveTextStyles.statNumeric.copy(
+                        fontSize = 17.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun AttackSnapshotDetailDialog(
     step: TimelineStep.AttackSnapshot,
+    outcome: TimelineStepOutcome?,
+    defenderMaxHp: Int?,
     fallbackDefender: BattleSide?,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
     onDismiss: () -> Unit
 ) {
+    val sectionTones = LocalSectionToneScheme.current
     val atk = step.attacker
     val move = step.move
     val field = step.field
-    val stats = StatCalculator.calculateAll(atk)
+    val atkStats = StatCalculator.calculateAll(atk)
     val atkStatType = when {
         move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
         move.category == MoveCategory.SPECIAL -> StatType.SPA
         else -> StatType.ATK
     }
     val abilityName = if (atk.abilityId.isNullOrBlank()) {
-        "特性なし"
+        "なし"
     } else {
         val baseName = allAbilities.firstOrNull { it.id == atk.abilityId }?.nameJa ?: atk.abilityId
         when {
@@ -936,27 +1157,15 @@ private fun AttackSnapshotDetailDialog(
         }
     }
     val atkItemName = if (!atk.itemActive || atk.itemId.isNullOrBlank()) {
-        "道具なし"
+        "なし"
     } else {
         allItems.firstOrNull { it.id == atk.itemId }?.nameJa ?: atk.itemId
     }
     val defender = step.defender ?: fallbackDefender?.let(step::defenderFor)
-    val stageEntries = StatType.entries.mapNotNull { st ->
-        val v = atk.stages[st]
-        if (v != 0 || st == atkStatType) {
-            val sign = if (v > 0) "+$v" else "$v"
-            "${st.shortLabel} $sign"
-        } else null
-    }.joinToString(" / ")
-
-    val gimmickText = when (val g = atk.gimmick) {
-        is GimmickState.MegaEvolved -> "メガシンカ"
-        is GimmickState.Terastallized -> if (g.isStellar) "テラス: ステラ" else "テラス: ${g.teraType.labelJa}"
-        GimmickState.None -> null
-    }
-    val typeOverrideText = atk.customTypes?.let { types ->
-        if (types.isEmpty()) "タイプなし" else types.joinToString("/") { it.labelJa }
-    }
+    val atkStage = atk.stages[atkStatType]
+    val atkStageText = if (atkStage != 0) {
+        " (${if (atkStage > 0) "+$atkStage" else "$atkStage"})"
+    } else ""
 
     val conditionTags = buildList {
         add(field.format.labelJa)
@@ -982,14 +1191,13 @@ private fun AttackSnapshotDetailDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "${atk.species.nameJa} の ${move.nameJa}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+            Text(
+                text = "攻撃スナップショット",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
         },
         text = {
             Column(
@@ -998,55 +1206,170 @@ private fun AttackSnapshotDetailDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SnapshotDetailRow("攻撃側", buildString {
-                    append(atk.species.nameJa)
-                    if (gimmickText != null) append("（$gimmickText）")
-                    if (typeOverrideText != null) append(" [$typeOverrideText]")
-                })
-                SnapshotDetailRow(
-                    "能力値・ランク",
-                    "${atkStatType.labelJa} ${stats[atkStatType]}（SP ${atk.spread[atkStatType]} / ${atk.nature.labelJa}）\nランク: $stageEntries"
-                )
-                SnapshotDetailRow("攻撃側特性", abilityName)
-                SnapshotDetailRow("攻撃側持ち物", atkItemName)
-                if (atk.status != StatusCondition.NONE) {
-                    SnapshotDetailRow("状態異常", atk.status.labelJa)
-                }
-                val powerLabel = if (move.basePower > 0) "威力 ${move.basePower}" else "威力 変動"
-                val hitLabel = step.hitCountOverride?.let { " / ${it}回ヒット指定" }.orEmpty()
-                SnapshotDetailRow(
-                    "技",
-                    "${move.nameJa}（${move.type.labelJa} / ${move.category.labelJa} / $powerLabel$hitLabel）"
-                )
-                if (defender != null) {
-                    val defenderStats = StatCalculator.calculateAll(defender)
-                    SnapshotDetailRow("防御側", defender.species.nameJa)
-                    SnapshotDetailRow(
-                        "防御側の能力値・ランク",
-                        listOf(StatType.DEF, StatType.SPD).joinToString(" / ") { stat ->
-                            val rank = defender.stages[stat]
-                            val rankText = if (rank > 0) "+$rank" else rank.toString()
-                            "${stat.labelJa} ${defenderStats[stat]}（ランク $rankText）"
-                        }
+                // 1. Side-by-side Attacker & Defender Mini Cards
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val atkStatLines = buildList {
+                        add("${atkStatType.labelJa} ${atkStats[atkStatType]}$atkStageText")
+                        if (atk.status != StatusCondition.NONE) add("状態: ${atk.status.labelJa}")
+                    }
+                    SnapshotSideMiniCard(
+                        roleLabel = "攻撃",
+                        tone = sectionTones.attack,
+                        side = atk,
+                        statLines = atkStatLines,
+                        abilityName = abilityName,
+                        itemName = atkItemName,
+                        modifier = Modifier.weight(1f)
                     )
-                    val ability = defender.abilityId?.let { id ->
-                        val name = allAbilities.firstOrNull { it.id == id }?.nameJa ?: id
-                        when {
-                            !defender.abilityActive -> "$name（無効）"
-                            defender.isAbilityBoosted -> "$name（発動）"
-                            else -> name
+                    if (defender != null) {
+                        val defStats = StatCalculator.calculateAll(defender)
+                        val defAbility = defender.abilityId?.let { id ->
+                            val name = allAbilities.firstOrNull { it.id == id }?.nameJa ?: id
+                            when {
+                                !defender.abilityActive -> "$name（無効）"
+                                defender.isAbilityBoosted -> "$name（発動）"
+                                else -> name
+                            }
+                        } ?: "なし"
+                        val defItem = defender.itemId?.takeIf { defender.itemActive }?.let { id ->
+                            allItems.firstOrNull { it.id == id }?.nameJa ?: id
+                        } ?: "なし"
+                        val primaryDefStat = when {
+                            move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
+                            move.category == MoveCategory.SPECIAL -> StatType.SPD
+                            else -> StatType.DEF
                         }
-                    } ?: "特性なし"
-                    SnapshotDetailRow("防御側特性", ability)
-                    val item = defender.itemId?.takeIf { defender.itemActive }?.let { id ->
-                        allItems.firstOrNull { it.id == id }?.nameJa ?: id
-                    } ?: "道具なし"
-                    SnapshotDetailRow("防御側持ち物", item)
-                    if (defender.status != StatusCondition.NONE) {
-                        SnapshotDetailRow("防御側の状態異常", defender.status.labelJa)
+                        val defRank = defender.stages[primaryDefStat]
+                        val defRankText = if (defRank != 0) {
+                            " (${if (defRank > 0) "+$defRank" else "$defRank"})"
+                        } else ""
+                        val defStatLines = buildList {
+                            add("${primaryDefStat.labelJa} ${defStats[primaryDefStat]}$defRankText")
+                            if (defender.status != StatusCondition.NONE) add("状態: ${defender.status.labelJa}")
+                        }
+                        SnapshotSideMiniCard(
+                            roleLabel = "防御",
+                            tone = sectionTones.defense,
+                            side = defender,
+                            statLines = defStatLines,
+                            abilityName = defAbility,
+                            itemName = defItem,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
-                SnapshotDetailRow("場・条件", conditionTags.joinToString("・"))
+
+                // 2. Move Card
+                val powerLabel = if (move.basePower > 0) "威力 ${move.basePower}" else "威力 変動"
+                val hitLabel = step.hitCountOverride?.let { "・${it}回ヒット" }.orEmpty()
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TypePillBadge(type = move.type.toVisualKey(), compact = false)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = move.nameJa,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${move.category.labelJa}・$powerLabel$hitLabel",
+                                style = ExpressiveTextStyles.microNumeric.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                // 3. Remaining HP after this step (when available)
+                if (outcome != null && defenderMaxHp != null) {
+                    val (remHpText, remPctText) = remainingHpParts(
+                        minHp = outcome.remainingHpMin,
+                        maxHp = outcome.remainingHpMax,
+                        totalHp = defenderMaxHp,
+                        minPercent = outcome.remainingPctMin,
+                        maxPercent = outcome.remainingPctMax
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "この攻撃後",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "$remHpText ($remPctText)",
+                                style = ExpressiveTextStyles.microNumeric.copy(
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                // 4. Field & Condition Pills
+                if (conditionTags.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = "場・条件",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            conditionTags.forEach { tag ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ) {
+                                    Text(
+                                        text = tag,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -1058,22 +1381,80 @@ private fun AttackSnapshotDetailDialog(
 }
 
 @Composable
-private fun SnapshotDetailRow(
-    label: String,
-    value: String
+private fun SnapshotSideMiniCard(
+    roleLabel: String,
+    tone: SectionCardTone,
+    side: BattleSide,
+    statLines: List<String>,
+    abilityName: String,
+    itemName: String,
+    modifier: Modifier = Modifier
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = tone.cardContainer,
+        border = BorderStroke(0.9.dp, tone.border),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PokemonSpriteIcon(
+                    species = side.species,
+                    isMegaEvolved = side.gimmick is GimmickState.MegaEvolved || side.species.isMega,
+                    size = 34.dp
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = tone.accent,
+                    contentColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        text = roleLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+            }
+            Text(
+                text = side.species.nameJa,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            statLines.forEach { line ->
+                Text(
+                    text = line,
+                    style = ExpressiveTextStyles.microNumeric.copy(fontSize = 11.5.sp, lineHeight = 14.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = "特性: $abilityName",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "道具: $itemName",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

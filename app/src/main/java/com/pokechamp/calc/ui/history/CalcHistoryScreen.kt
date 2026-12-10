@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -343,9 +344,16 @@ private fun CalcHistoryCard(
         !e.isTimeline && e.hitsToKoMax in 1..2 -> semantics.twoHitKo
         else -> semantics.safeSurvive
     }
-    val resultBandColor = koTone.container
-        .copy(alpha = 0.20f)
-        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
+    val (atkSpreadLabel, defSpreadLabel) = remember(e.spreadSummaryJa, e.isTimeline, e.timelineStepCount, e.defenderMaxHp) {
+        val parts = e.spreadSummaryJa.split("→").map { it.trim() }
+        if (parts.size >= 2) {
+            parts[0] to parts[1]
+        } else {
+            val left = if (e.isTimeline) "${e.timelineStepCount}手順" else ""
+            val right = "H${e.defenderMaxHp}"
+            left to right
+        }
+    }
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -365,13 +373,13 @@ private fun CalcHistoryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-            // 1. Meta Row: Pin badge + Battle format / Timeline badge + Timestamp
+            // 1. Compact Header Row: Pin + Move/Timeline + Battle format & Timestamp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -380,28 +388,64 @@ private fun CalcHistoryCard(
                 ) {
                     if (e.isPinned) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            Box(
+                                modifier = Modifier.padding(4.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_push_pin),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Text(
-                                    text = "ピン留め",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
+                                    contentDescription = "ピン留め中",
+                                    modifier = Modifier.size(12.dp)
                                 )
                             }
                         }
                     }
+                    if (!e.isTimeline) {
+                        TypePillBadge(type = moveTypeKey, compact = true)
+                        Text(
+                            text = e.moveNameJa,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Text(
+                                text = "加算 ${e.timelineStepCount}手順",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        if (e.conditionsSummaryJa.isNotBlank()) {
+                            Text(
+                                text = e.conditionsSummaryJa,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -413,132 +457,67 @@ private fun CalcHistoryCard(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
-                    if (e.isTimeline) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ) {
-                            Text(
-                                text = "加算 ${e.timelineStepCount}手順",
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = dateStr,
+                        style = ExpressiveTextStyles.microNumeric,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
-
-                Text(
-                    text = dateStr,
-                    style = ExpressiveTextStyles.microNumeric,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
-            // 2. Matchup Row: Sprites + Pokemon names + Spread summary
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // 2. Reused BottomFloatingResultBar-style Hero Result Card (Left Attacker | Center Result | Right Defender)
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.2.dp, koTone.accent.copy(alpha = 0.36f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 66.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (item.attackerSpecies != null) {
-                        PokemonSpriteIcon(
-                            species = item.attackerSpecies,
-                            isMegaEvolved = e.attackerIsMega,
-                            size = 36.dp
-                        )
-                    }
-                    Text(
-                        text = "→",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (item.defenderSpecies != null) {
-                        PokemonSpriteIcon(
-                            species = item.defenderSpecies,
-                            isMegaEvolved = e.defenderIsMega,
-                            size = 36.dp
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "${e.attackerNameJa} → ${e.defenderNameJa}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (e.spreadSummaryJa.isNotBlank()) {
-                        Text(
-                            text = e.spreadSummaryJa,
-                            style = ExpressiveTextStyles.microNumeric,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            // 3. Result Highlight Band: Prominent Move Header + Semantic KO badge & Damage Range
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = resultBandColor,
-                border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.28f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (!e.isTimeline) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            TypePillBadge(type = moveTypeKey, compact = false)
-                            Text(
-                                text = e.moveNameJa,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                    // Left: Attacker Sprite + Spread
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (item.attackerSpecies != null) {
+                            PokemonSpriteIcon(
+                                species = item.attackerSpecies,
+                                isMegaEvolved = e.attackerIsMega,
+                                size = 38.dp
                             )
                         }
-                    } else if (e.conditionsSummaryJa.isNotBlank()) {
-                        Text(
-                            text = e.conditionsSummaryJa,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (atkSpreadLabel.isNotBlank()) {
+                            Text(
+                                text = atkSpreadLabel,
+                                style = ExpressiveTextStyles.microNumeric.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
 
-                    HorizontalDivider(color = koTone.accent.copy(alpha = 0.16f))
-
-                    // Unified with CalcScreen Hero Result Card: Damage (left) + KO Verdict Pill (right) -> HP Bar -> % & Max HP
+                    // Center: Damage Range + KO Verdict Pill + Dual-tone Remaining HP Bar + % (& Start HP%)
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -616,7 +595,7 @@ private fun CalcHistoryCard(
                             Text(
                                 text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
                                 style = ExpressiveTextStyles.statNumeric.copy(
-                                    fontSize = 14.sp,
+                                    fontSize = 13.5.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
@@ -624,10 +603,38 @@ private fun CalcHistoryCard(
                                 maxLines = 1,
                                 softWrap = false
                             )
+                            if (e.defenderStartHpPercent < 100) {
+                                Text(
+                                    text = "開始${e.defenderStartHpPercent}%",
+                                    style = ExpressiveTextStyles.microNumeric,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    // Right: Defender Sprite + Spread / HP
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (item.defenderSpecies != null) {
+                            PokemonSpriteIcon(
+                                species = item.defenderSpecies,
+                                isMegaEvolved = e.defenderIsMega,
+                                size = 38.dp
+                            )
+                        }
+                        if (defSpreadLabel.isNotBlank()) {
                             Text(
-                                text = "HP ${e.defenderMaxHp}" +
-                                    if (e.defenderStartHpPercent < 100) " (開始${e.defenderStartHpPercent}%)" else "",
-                                style = ExpressiveTextStyles.microNumeric,
+                                text = defSpreadLabel,
+                                style = ExpressiveTextStyles.microNumeric.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 softWrap = false
