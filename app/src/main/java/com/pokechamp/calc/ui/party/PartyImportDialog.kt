@@ -64,7 +64,6 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
-import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.toVisualKey
 
 @Composable
@@ -349,7 +348,7 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
                         }
 
                         if (preview.canSave) {
-                            val semantics = LocalBattleSemanticColors.current
+
                             val countText = if (preview.memberCount == preview.members.size) {
                                 "${preview.memberCount}体"
                             } else {
@@ -374,12 +373,12 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
                                     if (preview.members.any { it.notes.isNotEmpty() }) {
                                         Surface(
                                             shape = RoundedCornerShape(10.dp),
-                                            color = semantics.boundaryWarning.container,
-                                            contentColor = semantics.boundaryWarning.onContainer,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Text(
-                                                text = "取り込みに関する注意があります。各ポケモンの注記を確認してください。",
+                                                text = "⚠ 取り込みに関する注意があります。各ポケモンの注記を確認してください。",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
@@ -424,7 +423,7 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
 @Composable
 private fun ImportedMemberPreviewCard(member: ImportedPartyMember) {
     val species = member.species
-    val semantics = LocalBattleSemanticColors.current
+
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -559,12 +558,12 @@ private fun ImportedMemberPreviewCard(member: ImportedPartyMember) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (species != null) {
-                        semantics.boundaryWarning.container
+                        MaterialTheme.colorScheme.surfaceContainerHighest
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
                     contentColor = if (species != null) {
-                        semantics.boundaryWarning.onContainer
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         MaterialTheme.colorScheme.onErrorContainer
                     },

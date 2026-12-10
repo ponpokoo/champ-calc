@@ -279,12 +279,12 @@ private fun PartyDeckCard(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("このパーティを削除", color = MaterialTheme.colorScheme.error) },
+                            text = { Text("このパーティを削除", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_delete_outline),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                             },
@@ -451,12 +451,12 @@ internal fun PartyDetailScreenContent(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("このパーティを削除", color = MaterialTheme.colorScheme.error) },
+                        text = { Text("このパーティを削除", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete_outline),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         },

@@ -345,7 +345,7 @@ fun AdditiveTimelineSheet(
                                     Text(
                                         text = "オボン発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sitrusTriggerProbability * 100.0)}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = semantics.recoveryEvent.accent
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (result.sashTriggerProbability > 0.0) {
@@ -390,8 +390,8 @@ fun AdditiveTimelineSheet(
                             val opt = String.format(Locale.JAPAN, "%.1f%%", result.optimisticKoProbability * 100.0)
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = semantics.boundaryWarning.container,
-                                contentColor = semantics.boundaryWarning.onContainer
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ) {
                                 Text(
                                     text = "⚠ 開始HP${result.startHpRange.percent}%の境界幅(${result.startHpRange.minHp}〜${result.startHpRange.maxHp})で撃破の割合が変動: 安全側 $cons / 楽観側 $opt",
@@ -714,7 +714,6 @@ fun AdditiveTimelineSheet(
                         val active = count > 0
                         val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
                         val highlighted = active && !atLimit
-                        val tone = semantics.fixedDamageEvent
                         val spriteItemId = fixedEventItemId(chip.type)
                         val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
                         val chipLabel = when {
@@ -725,11 +724,11 @@ fun AdditiveTimelineSheet(
                         }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) tone.container else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             border = BorderStroke(
                                 width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) tone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .clip(shape)
@@ -748,7 +747,7 @@ fun AdditiveTimelineSheet(
                                         itemId = spriteItemId,
                                         category = ItemCategory.FIXED_EVENT,
                                         size = 16.dp,
-                                        tintFallback = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text(
@@ -779,7 +778,6 @@ fun AdditiveTimelineSheet(
                         val active = count > 0
                         val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
                         val highlighted = active && !atLimit
-                        val tone = semantics.recoveryEvent
                         val spriteItemId = fixedEventItemId(chip.type)
                         val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
                         val chipLabel = when {
@@ -790,11 +788,11 @@ fun AdditiveTimelineSheet(
                         }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) tone.container else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             border = BorderStroke(
                                 width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) tone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .clip(shape)
@@ -813,7 +811,7 @@ fun AdditiveTimelineSheet(
                                         itemId = spriteItemId,
                                         category = ItemCategory.SURVIVAL_BERRY,
                                         size = 16.dp,
-                                        tintFallback = if (highlighted) tone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text(
@@ -1082,8 +1080,6 @@ private fun TimelineStepLeadingIcon(
     step: TimelineStep,
     orderNumber: Int
 ) {
-    val semantics = LocalBattleSemanticColors.current
-
     Box(
         modifier = Modifier.size(50.dp),
         contentAlignment = Alignment.Center
@@ -1098,13 +1094,12 @@ private fun TimelineStepLeadingIcon(
             }
 
             is TimelineStep.FixedEvent -> {
-                val tone = if (step.effectiveIsRecovery) semantics.recoveryEvent else semantics.fixedDamageEvent
                 val itemId = fixedEventItemId(step.eventType)
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(tone.container),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center
                 ) {
                     if (itemId != null) {
@@ -1112,7 +1107,7 @@ private fun TimelineStepLeadingIcon(
                             itemId = itemId,
                             category = if (step.effectiveIsRecovery) ItemCategory.SURVIVAL_BERRY else ItemCategory.FIXED_EVENT,
                             size = 30.dp,
-                            tintFallback = tone.onContainer
+                            tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Icon(
@@ -1120,7 +1115,7 @@ private fun TimelineStepLeadingIcon(
                                 if (step.effectiveIsRecovery) R.drawable.ic_healing else R.drawable.ic_warning
                             ),
                             contentDescription = null,
-                            tint = tone.onContainer,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
                     }

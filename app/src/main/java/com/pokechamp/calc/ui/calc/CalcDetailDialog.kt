@@ -77,7 +77,6 @@ import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
-import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
 
@@ -245,25 +244,15 @@ fun CalcDetailDialog(
                                 result.typeEffectivenessQuarter == 8 -> "抜群 2倍"
                                 else -> "抜群 4倍"
                             }
-                            val (multBg, multFg) = when {
-                                result.typeEffectivenessQuarter >= 16 ->
-                                    semantics.guaranteedKo.container to semantics.guaranteedKo.onContainer
-                                result.typeEffectivenessQuarter >= 8 ->
-                                    semantics.rollKo.container to semantics.rollKo.onContainer
-                                result.typeEffectivenessQuarter in 1..2 ->
-                                    sectionTones.defense.headerContainer to sectionTones.defense.accent
-                                else ->
-                                    MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
-                            }
                             Surface(
                                 shape = CircleShape,
-                                color = multBg
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest
                             ) {
                                 Text(
                                     text = multLabel,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = multFg,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -276,7 +265,6 @@ fun CalcDetailDialog(
                     val envNames = result.environmentImpacts.map { it.nameJa }.toSet()
                     val nonEnvConditionTags = activeConditionTags.filterNot { it in envNames }
                     if (result.environmentImpacts.isNotEmpty() || nonEnvConditionTags.isNotEmpty()) {
-                        val typeColors = LocalTypeColorScheme.current
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
                                 text = "適用中の条件",
@@ -290,17 +278,16 @@ fun CalcDetailDialog(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 result.environmentImpacts.forEach { impact ->
-                                    val palette = typeColors[impact.toVisualKey()]
-                                    val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
-                                    val fg = if (impact.isApplied) palette.onContainer else palette.onContainer.copy(alpha = 0.8f)
-                                    val dotColor = if (impact.isApplied) palette.accent else palette.accent.copy(alpha = 0.5f)
+                                    val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
+                                    val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                    val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                                     Surface(
                                         shape = CircleShape,
                                         color = bg,
                                         contentColor = fg,
                                         border = BorderStroke(
                                             width = if (impact.isApplied) 1.2.dp else 0.9.dp,
-                                            color = if (impact.isApplied) palette.accent.copy(alpha = 0.8f) else palette.accent.copy(alpha = 0.35f)
+                                            color = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                                         )
                                     ) {
                                         Row(
@@ -454,8 +441,6 @@ fun CalcDetailDialog(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     singleFixedSummary.appliedEvents.forEach { ev ->
-                                        val isHeal = ev.netDamageDelta < 0
-                                        val chipTone = if (isHeal) semantics.recoveryEvent else semantics.fixedDamageEvent
                                         val deltaText = when {
                                             ev.netDamageDelta > 0 -> "-${ev.netDamageDelta}"
                                             ev.netDamageDelta < 0 -> "+${-ev.netDamageDelta}"
@@ -463,9 +448,9 @@ fun CalcDetailDialog(
                                         }
                                         Surface(
                                             shape = CircleShape,
-                                            color = chipTone.container,
-                                            contentColor = chipTone.onContainer,
-                                            border = BorderStroke(0.8.dp, chipTone.accent.copy(alpha = 0.6f))
+                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                                         ) {
                                             Text(
                                                 text = "${ev.labelJa} $deltaText",

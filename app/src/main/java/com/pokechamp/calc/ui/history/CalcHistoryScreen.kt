@@ -193,7 +193,7 @@ fun CalcHistoryScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .clip(RoundedCornerShape(20.dp))
-                                        .background(MaterialTheme.colorScheme.errorContainer)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                         .padding(horizontal = 20.dp),
                                     contentAlignment = Alignment.CenterEnd
                                 ) {
@@ -204,13 +204,13 @@ fun CalcHistoryScreen(
                                         Text(
                                             text = "削除",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Icon(
                                             painter = painterResource(R.drawable.ic_delete),
                                             contentDescription = "削除",
-                                            tint = MaterialTheme.colorScheme.onErrorContainer
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

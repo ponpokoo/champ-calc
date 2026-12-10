@@ -617,7 +617,7 @@ private fun PartyGridSection(
                                     Icon(
                                         painter = painterResource(R.drawable.ic_delete_outline),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 },
@@ -1476,7 +1476,7 @@ private fun PartySlotActionSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_outline),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     content = {

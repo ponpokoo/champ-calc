@@ -271,12 +271,12 @@ private fun TypeNoneOptionChip(
     val shape = if (isSelected) RoundedCornerShape(10.dp) else CircleShape
     val bgColor = when {
         !enabled -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.45f)
-        isSelected -> MaterialTheme.colorScheme.primary
+        isSelected -> MaterialTheme.colorScheme.surfaceContainerHighest
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val fgColor = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-        isSelected -> MaterialTheme.colorScheme.onPrimary
+        isSelected -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface
     }
     val borderColor = when {

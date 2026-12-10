@@ -305,7 +305,7 @@ fun VoiceInputSheet(
 
     val micContainerColor by animateColorAsState(
         targetValue = if (isListening) {
-            MaterialTheme.colorScheme.errorContainer
+            MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
             MaterialTheme.colorScheme.secondaryContainer
         },
@@ -314,7 +314,7 @@ fun VoiceInputSheet(
     )
     val micContentColor by animateColorAsState(
         targetValue = if (isListening) {
-            MaterialTheme.colorScheme.onErrorContainer
+            MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSecondaryContainer
         },
@@ -420,7 +420,7 @@ fun VoiceInputSheet(
                 border = BorderStroke(
                     width = if (isListening) 1.5.dp else 1.dp,
                     color = if (isListening) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
+                        MaterialTheme.colorScheme.outline
                     } else if (!busy && parsed != null) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     } else {
@@ -441,7 +441,7 @@ fun VoiceInputSheet(
                         Surface(
                             shape = CircleShape,
                             color = if (isListening) {
-                                MaterialTheme.colorScheme.error
+                                MaterialTheme.colorScheme.onSurface
                             } else if (!busy && parsed != null) {
                                 MaterialTheme.colorScheme.primary
                             } else {

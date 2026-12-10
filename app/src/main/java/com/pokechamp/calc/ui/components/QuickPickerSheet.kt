@@ -259,12 +259,12 @@ fun PokemonQuickPickerSheet(
                                         if (sp.megaForms.isNotEmpty() && !sp.isMega) {
                                             Surface(
                                                 shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.tertiaryContainer
+                                                color = MaterialTheme.colorScheme.surfaceContainerHighest
                                             ) {
                                                 Text(
                                                     text = "メガ可",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                                 )
                                             }
@@ -479,11 +479,7 @@ fun MoveQuickPickerSheet(
                                 text = move.category.labelJa,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = when (move.category) {
-                                    MoveCategory.PHYSICAL -> MaterialTheme.colorScheme.tertiary
-                                    MoveCategory.SPECIAL -> MaterialTheme.colorScheme.primary
-                                    MoveCategory.STATUS -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -918,12 +914,12 @@ private fun UnlearnedTag() {
 private fun MiniTag(text: String) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.tertiaryContainer
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)

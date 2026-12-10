@@ -827,18 +827,18 @@ private fun EditorPokemonHeaderCard(
                             Surface(
                                 shape = chipShape,
                                 color = if (isCurrentlyMega) {
-                                    MaterialTheme.colorScheme.tertiaryContainer
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerLowest
                                 },
                                 contentColor = if (isCurrentlyMega) {
-                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                    MaterialTheme.colorScheme.onSurface
                                 } else {
-                                    MaterialTheme.colorScheme.tertiary
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 border = BorderStroke(
                                     width = 1.3.dp,
-                                    color = MaterialTheme.colorScheme.tertiary.copy(
+                                    color = MaterialTheme.colorScheme.outline.copy(
                                         alpha = if (isCurrentlyMega) 0.85f else 0.7f
                                     )
                                 ),

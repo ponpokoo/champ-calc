@@ -86,10 +86,7 @@ data class BattleSemanticColors(
     val safeSurvive: TonalAccent,
     val hpHigh: TonalAccent,
     val hpMidSitrus: TonalAccent,
-    val hpLowDanger: TonalAccent,
-    val recoveryEvent: TonalAccent,
-    val fixedDamageEvent: TonalAccent,
-    val boundaryWarning: TonalAccent
+    val hpLowDanger: TonalAccent
 )
 
 val LightBattleSemanticColors = BattleSemanticColors(
@@ -104,9 +101,9 @@ val LightBattleSemanticColors = BattleSemanticColors(
         accent = Color(0xFFC76B00)
     ),
     twoHitKo = TonalAccent(
-        container = Color(0xFFDCE1FF),
-        onContainer = Color(0xFF001552),
-        accent = Color(0xFF3555C8)
+        container = Color(0xFFE3E3E7),
+        onContainer = Color(0xFF25262C),
+        accent = Color(0xFF55575F)
     ),
     safeSurvive = TonalAccent(
         container = Color(0xFFE1E0EC),
@@ -127,21 +124,6 @@ val LightBattleSemanticColors = BattleSemanticColors(
         container = Color(0xFFFFDAD6),
         onContainer = Color(0xFF410002),
         accent = Color(0xFFC62828)
-    ),
-    recoveryEvent = TonalAccent(
-        container = Color(0xFFC8F3EA),
-        onContainer = Color(0xFF00201C),
-        accent = Color(0xFF00796B)
-    ),
-    fixedDamageEvent = TonalAccent(
-        container = Color(0xFFF3DCFF),
-        onContainer = Color(0xFF300049),
-        accent = Color(0xFF8338B0)
-    ),
-    boundaryWarning = TonalAccent(
-        container = Color(0xFFFFECC7),
-        onContainer = Color(0xFF3D2500),
-        accent = Color(0xFFB36200)
     )
 )
 
@@ -157,9 +139,9 @@ val DarkBattleSemanticColors = BattleSemanticColors(
         accent = Color(0xFFFFB95C)
     ),
     twoHitKo = TonalAccent(
-        container = Color(0xFF163B9E),
-        onContainer = Color(0xFFDCE1FF),
-        accent = Color(0xFFB5C4FF)
+        container = Color(0xFF35363D),
+        onContainer = Color(0xFFE3E3E7),
+        accent = Color(0xFFB8B9C2)
     ),
     safeSurvive = TonalAccent(
         container = Color(0xFF2C2F3A),
@@ -180,21 +162,6 @@ val DarkBattleSemanticColors = BattleSemanticColors(
         container = Color(0xFF8C1D18),
         onContainer = Color(0xFFFFDAD6),
         accent = Color(0xFFF28B82)
-    ),
-    recoveryEvent = TonalAccent(
-        container = Color(0xFF005046),
-        onContainer = Color(0xFFA8EFE2),
-        accent = Color(0xFF5FD4C3)
-    ),
-    fixedDamageEvent = TonalAccent(
-        container = Color(0xFF5B1B83),
-        onContainer = Color(0xFFF3DCFF),
-        accent = Color(0xFFDFB4FF)
-    ),
-    boundaryWarning = TonalAccent(
-        container = Color(0xFF593800),
-        onContainer = Color(0xFFFFDFB0),
-        accent = Color(0xFFFFB84D)
     )
 )
 

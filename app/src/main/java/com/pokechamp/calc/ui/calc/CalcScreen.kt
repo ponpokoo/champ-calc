@@ -74,6 +74,7 @@ import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
+import com.pokechamp.calc.domain.engine.HpPercentRangeCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
 import com.pokechamp.calc.domain.model.AbilityData
@@ -329,7 +330,6 @@ fun CalcScreen(
                 move = move,
                 field = state.field,
                 defenderHpPercent = state.defenderHpInput.percent,
-                damageResult = state.damageResult,
                 fixedSteps = state.singleFixedSteps,
                 showBothDefenseStats = state.showBothDefenseStats,
                 allSpecies = state.allSpecies,
@@ -723,6 +723,7 @@ private fun AttackSectionCard(
                 // Unified Pokemon Header: Large Sprite (56dp) + Name + Base Stats, and Types + Single Mega Cycle Button
                 PokemonHeaderBlock(
                     side = attacker,
+                    tone = tone,
                     allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.ATTACKER_POKEMON) },
                     onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = true) },
@@ -906,30 +907,40 @@ private fun AttackSectionCard(
                         ExpressiveMorphToggleChip(
                             label = atkConditionalAbility,
                             selected = isOn,
-                            onToggle = callbacks::onToggleAttackerAbilityBoosted
+                            onToggle = callbacks::onToggleAttackerAbilityBoosted,
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                     if (shouldShowGroundedToggle(attacker)) {
                         ExpressiveMorphToggleChip(
                             label = "接地",
                             selected = attacker.isGroundedOverride == true,
-                            onToggle = callbacks::onToggleAttackerGrounded
+                            onToggle = callbacks::onToggleAttackerGrounded,
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                     ExpressiveMorphToggleChip(
                         label = "やけど",
                         selected = attacker.status == StatusCondition.BURN,
-                        onToggle = callbacks::onToggleAttackerBurn
+                        onToggle = callbacks::onToggleAttackerBurn,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "急所",
                         selected = field.isCriticalHit,
-                        onToggle = callbacks::onToggleCriticalHit
+                        onToggle = callbacks::onToggleCriticalHit,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "てだすけ",
                         selected = field.attackerSide.helpingHand,
-                        onToggle = callbacks::onToggleHelpingHand
+                        onToggle = callbacks::onToggleHelpingHand,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     if (field.format == BattleFormat.DOUBLES) {
                         val allyCount = field.attackerSide.activeAllyAbilityCount()
@@ -943,7 +954,9 @@ private fun AttackSectionCard(
                         ExpressiveMorphToggleChip(
                             label = "単体当て(1.0x)",
                             selected = field.isSingleTargetOverride,
-                            onToggle = callbacks::onToggleSingleTargetOverride
+                            onToggle = callbacks::onToggleSingleTargetOverride,
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                 }
@@ -972,7 +985,6 @@ private fun DefenseSectionCard(
     move: MoveData,
     field: FieldState,
     defenderHpPercent: Int,
-    damageResult: DamageResult?,
     fixedSteps: List<TimelineStep>,
     showBothDefenseStats: Boolean,
     allSpecies: List<PokemonSpecies>,
@@ -980,7 +992,6 @@ private fun DefenseSectionCard(
     allItems: List<ItemData>,
     callbacks: CalcScreenCallbacks
 ) {
-    val semantics = LocalBattleSemanticColors.current
     val haptics = LocalHapticFeedback.current
     val stats = StatCalculator.calculateAll(defender)
     val primaryDefStat = when {
@@ -1077,6 +1088,7 @@ private fun DefenseSectionCard(
             ) {
                 PokemonHeaderBlock(
                     side = defender,
+                    tone = tone,
                     allSpecies = allSpecies,
                     onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.DEFENDER_POKEMON) },
                     onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = false) },
@@ -1161,39 +1173,17 @@ private fun DefenseSectionCard(
 
                 HorizontalDivider(color = tone.border.copy(alpha = 0.55f))
 
-                // Draggable Expressive Remaining HP% Wave Bar (NO % preset chips, zero vertical jitter!)
-                if (damageResult != null) {
-                    val maxHpF = damageResult.defenderMaxHp.coerceAtLeast(1).toFloat()
-                    val startMax = damageResult.defenderStartHpRange.maxHp
-                    val remMin = (startMax - damageResult.maxDamage).coerceAtLeast(0) / maxHpF
-                    val remMax = (startMax - damageResult.minDamage).coerceAtLeast(0) / maxHpF
-                    val boundaryWarning = if (damageResult.hasHpBoundaryDivergence) {
-                        val hasOneTurnKo = damageResult.singleTurnKoProbability > 1e-12 ||
-                            damageResult.singleTurnKoProbabilityOptimistic > 1e-12
-                        if (hasOneTurnKo) {
-                            val cPct = String.format(Locale.JAPAN, "%.1f%%", damageResult.singleTurnKoProbability * 100.0)
-                            val oPct = String.format(Locale.JAPAN, "%.1f%%", damageResult.singleTurnKoProbabilityOptimistic * 100.0)
-                            "実HP ${damageResult.defenderStartHpRange.minHp}〜${damageResult.defenderStartHpRange.maxHp} 境界ズレあり (安全側 $cPct / 楽観側 $oPct)"
-                        } else {
-                            "実HP ${damageResult.defenderStartHpRange.minHp}〜${damageResult.defenderStartHpRange.maxHp} で確定数境界ズレあり"
-                        }
-                    } else {
-                        null
-                    }
-                    DefenderHpGauge(
-                        state = DefenderHpGaugeState(
-                            startHpPercent = defenderHpPercent,
-                            maxHp = damageResult.defenderMaxHp,
-                            startHpMin = damageResult.defenderStartHpRange.minHp,
-                            startHpMax = damageResult.defenderStartHpRange.maxHp,
-                            remainingHpMinFraction = remMin,
-                            remainingHpMaxFraction = remMax,
-                            isRollKoZone = damageResult.koVerdict == KoVerdict.RANDOM_KO,
-                            boundaryWarningText = boundaryWarning
-                        ),
-                        onHpPercentChange = callbacks::onDefenderHpPercentChange
-                    )
-                }
+                val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpPercent, stats.hp)
+                DefenderHpGauge(
+                    state = DefenderHpGaugeState(
+                        startHpPercent = defenderHpPercent,
+                        maxHp = stats.hp,
+                        startHpMin = hpRange.minHp,
+                        startHpMax = hpRange.maxHp,
+                        hasRecoveryBerry = item?.id == BattleIds.SITRUS_BERRY || item?.id == BattleIds.ORAN_BERRY
+                    ),
+                    onHpPercentChange = callbacks::onDefenderHpPercentChange
+                )
 
                 // Defense Toggle Chips
                 FlowRow(
@@ -1210,40 +1200,54 @@ private fun DefenseSectionCard(
                         ExpressiveMorphToggleChip(
                             label = defConditionalAbility,
                             selected = isOn,
-                            onToggle = callbacks::onToggleDefenderAbilityBoosted
+                            onToggle = callbacks::onToggleDefenderAbilityBoosted,
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                     if (shouldShowGroundedToggle(defender)) {
                         ExpressiveMorphToggleChip(
                             label = "接地",
                             selected = defender.isGroundedOverride == true,
-                            onToggle = callbacks::onToggleDefenderGrounded
+                            onToggle = callbacks::onToggleDefenderGrounded,
+                            selectedContainerColor = tone.headerContainer,
+                            selectedContentColor = tone.headerOnContainer
                         )
                     }
                     ExpressiveMorphToggleChip(
                         label = "まもる",
                         selected = field.isProtectActive,
-                        onToggle = callbacks::onToggleProtectActive
+                        onToggle = callbacks::onToggleProtectActive,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "リフレクター ($wallLabel)",
                         selected = field.defenderSide.reflect,
-                        onToggle = callbacks::onToggleReflect
+                        onToggle = callbacks::onToggleReflect,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "ひかりのかべ ($wallLabel)",
                         selected = field.defenderSide.lightScreen,
-                        onToggle = callbacks::onToggleLightScreen
+                        onToggle = callbacks::onToggleLightScreen,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "オーロラベール ($wallLabel)",
                         selected = field.defenderSide.auroraVeil,
-                        onToggle = callbacks::onToggleAuroraVeil
+                        onToggle = callbacks::onToggleAuroraVeil,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                     ExpressiveMorphToggleChip(
                         label = "フレンドガード",
                         selected = field.defenderSide.friendGuard,
-                        onToggle = callbacks::onToggleFriendGuard
+                        onToggle = callbacks::onToggleFriendGuard,
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer
                     )
                 }
 
@@ -1262,7 +1266,6 @@ private fun DefenseSectionCard(
                         DAMAGE_QUICK_FIXED_EVENTS.take(5).forEach { chip ->
                             val count = fixedCounts[chip.type] ?: 0
                             val active = count > 0
-                            val chipTone = semantics.fixedDamageEvent
                             val spriteItemId = fixedEventItemId(chip.type)
                             val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
                             val chipLabel = when {
@@ -1272,11 +1275,11 @@ private fun DefenseSectionCard(
                             }
                             Surface(
                                 shape = shape,
-                                color = if (active) chipTone.container else MaterialTheme.colorScheme.surfaceContainerLowest,
-                                contentColor = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurface,
+                                color = if (active) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                                contentColor = if (active) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 border = BorderStroke(
                                     width = if (active) 1.5.dp else 0.9.dp,
-                                    color = if (active) chipTone.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 40.dp)
@@ -1296,7 +1299,7 @@ private fun DefenseSectionCard(
                                             itemId = spriteItemId,
                                             category = ItemCategory.FIXED_EVENT,
                                             size = 17.dp,
-                                            tintFallback = if (active) chipTone.onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Text(
@@ -1361,7 +1364,7 @@ private fun FieldSectionCard(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 対戦形式: [シングル (Primary) | ダブル (Tertiary)] with distinct icons & colors
+                // 対戦形式
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("対戦形式", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
@@ -1375,11 +1378,11 @@ private fun FieldSectionCard(
 
                         Surface(
                             shape = singlesShape,
-                            color = if (isSingles) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = if (isSingles) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            color = if (isSingles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
                                 width = if (isSingles) 1.5.dp else 0.8.dp,
-                                color = if (isSingles) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -1395,7 +1398,7 @@ private fun FieldSectionCard(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_person),
                                     contentDescription = null,
-                                    tint = if (isSingles) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+                                    tint = if (isSingles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -1411,11 +1414,11 @@ private fun FieldSectionCard(
 
                         Surface(
                             shape = doublesShape,
-                            color = if (isDoubles) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = if (isDoubles) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
+                            color = if (isDoubles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
                                 width = if (isDoubles) 1.5.dp else 0.8.dp,
-                                color = if (isDoubles) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -1431,7 +1434,7 @@ private fun FieldSectionCard(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_groups),
                                     contentDescription = null,
-                                    tint = if (isDoubles) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
+                                    tint = if (isDoubles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -1447,8 +1450,7 @@ private fun FieldSectionCard(
                     }
                 }
 
-                // 天候: [なし | あめ | はれ | すな | ゆき] with weather-specific type colors
-                val typeColors = LocalTypeColorScheme.current
+                // 天候: [なし | あめ | はれ | すな | ゆき]
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("天候", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
@@ -1457,20 +1459,16 @@ private fun FieldSectionCard(
                     ) {
                         weatherOrder.forEach { weather ->
                             val selected = field.weather == weather
-                            val palette = weather.toVisualKey()?.let { typeColors[it] }
                             val bg = when {
-                                selected && palette != null -> palette.container
-                                selected -> MaterialTheme.colorScheme.secondaryContainer
+                                selected -> MaterialTheme.colorScheme.surfaceContainerHighest
                                 else -> MaterialTheme.colorScheme.surfaceContainerLowest
                             }
                             val fg = when {
-                                selected && palette != null -> palette.onContainer
-                                selected -> MaterialTheme.colorScheme.onSecondaryContainer
+                                selected -> MaterialTheme.colorScheme.onSurface
                                 else -> MaterialTheme.colorScheme.onSurface
                             }
                             val border = when {
-                                selected && palette != null -> palette.accent
-                                selected -> MaterialTheme.colorScheme.secondary
+                                selected -> MaterialTheme.colorScheme.outline
                                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                             }
                             val shape = if (selected) CircleShape else RoundedCornerShape(12.dp)
@@ -1503,7 +1501,7 @@ private fun FieldSectionCard(
                     }
                 }
 
-                // フィールド: [なし | エレキフィールド | グラスフィールド | サイコフィールド | ミストフィールド] with terrain-specific colors
+                // フィールド: [なし | エレキフィールド | グラスフィールド | サイコフィールド | ミストフィールド]
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("フィールド", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(
@@ -1512,13 +1510,12 @@ private fun FieldSectionCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Terrain.entries.forEach { terrain ->
-                            val palette = terrain.toVisualKey()?.let { typeColors[it] }
                             ExpressiveMorphToggleChip(
                                 label = terrain.labelJa,
                                 selected = field.terrain == terrain,
                                 onToggle = { callbacks.onSelectTerrain(terrain) },
-                                selectedContainerColor = palette?.container ?: MaterialTheme.colorScheme.secondaryContainer,
-                                selectedContentColor = palette?.onContainer ?: MaterialTheme.colorScheme.onSecondaryContainer
+                                selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                selectedContentColor = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -1535,7 +1532,9 @@ private fun FieldSectionCard(
                         ExpressiveMorphToggleChip(
                             label = "じゅうりょく",
                             selected = field.gravity,
-                            onToggle = callbacks::onToggleGravity
+                            onToggle = callbacks::onToggleGravity,
+                            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            selectedContentColor = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -1797,11 +1796,12 @@ private fun BottomFloatingResultBar(
                 }
             }
 
+            result?.takeIf { it.hasHpBoundaryDivergence }?.let { HpBoundaryWarning(it) }
+
             // 2. Compact active weather/terrain & fixed-event strip (only when present)
             val envImpacts = result?.environmentImpacts.orEmpty()
             val appliedFixed = singleFixedSummary?.appliedEvents.orEmpty()
             if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
-                val typeColors = LocalTypeColorScheme.current
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1810,8 +1810,6 @@ private fun BottomFloatingResultBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     appliedFixed.forEach { ev ->
-                        val isHeal = ev.netDamageDelta < 0
-                        val chipTone = if (isHeal) semantics.recoveryEvent else semantics.fixedDamageEvent
                         val deltaText = when {
                             ev.netDamageDelta > 0 -> "-${ev.netDamageDelta}"
                             ev.netDamageDelta < 0 -> "+${-ev.netDamageDelta}"
@@ -1819,9 +1817,9 @@ private fun BottomFloatingResultBar(
                         }
                         Surface(
                             shape = CircleShape,
-                            color = chipTone.container.copy(alpha = 0.72f),
-                            contentColor = chipTone.onContainer,
-                            border = BorderStroke(0.8.dp, chipTone.accent.copy(alpha = 0.45f))
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                         ) {
                             Text(
                                 text = "${ev.labelJa} $deltaText",
@@ -1834,11 +1832,10 @@ private fun BottomFloatingResultBar(
                         }
                     }
                     envImpacts.forEach { impact ->
-                        val palette = typeColors[impact.toVisualKey()]
-                        val bg = if (impact.isApplied) palette.container else palette.container.copy(alpha = 0.55f)
-                        val fg = if (impact.isApplied) palette.onContainer else palette.onContainer.copy(alpha = 0.8f)
-                        val dotColor = if (impact.isApplied) palette.accent else palette.accent.copy(alpha = 0.5f)
-                        val borderColor = if (impact.isApplied) palette.accent.copy(alpha = 0.65f) else palette.accent.copy(alpha = 0.3f)
+                        val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
+                        val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        val borderColor = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                         Surface(
                             shape = CircleShape,
                             color = bg,
@@ -2005,6 +2002,7 @@ private fun BottomFloatingResultBar(
 @Composable
 private fun PokemonHeaderBlock(
     side: BattleSide,
+    tone: SectionCardTone,
     allSpecies: List<PokemonSpecies>,
     onOpenPokemonPicker: () -> Unit,
     onEditTypes: () -> Unit,
@@ -2074,12 +2072,14 @@ private fun PokemonHeaderBlock(
                         )
                         if (battleForm != null) {
                             InlineBattleFormChip(
+                                tone = tone,
                                 form = battleForm,
                                 onClick = onToggleBattleForm
                             )
                         } else if (hasMega) {
                             MegaFormPicker(side.species, side.itemId, megaForms, onToggleMega) { stateDesc, clickLabel, onClick ->
                                 InlineMegaChip(
+                                    tone = tone,
                                     active = side.species.isMega,
                                     stateDesc = stateDesc,
                                     clickLabel = clickLabel,
@@ -2121,14 +2121,44 @@ private fun PokemonHeaderBlock(
 }
 
 @Composable
-private fun InlineBattleFormChip(form: BattleForm, onClick: () -> Unit) {
+private fun HpBoundaryWarning(result: DamageResult) {
+    var expanded by remember { mutableStateOf(false) }
+    SlimPillButton(
+        label = "HP境界",
+        iconRes = R.drawable.ic_warning,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = { expanded = true }
+    )
+    if (expanded) {
+        val range = result.defenderStartHpRange
+        val conservative = result.singleTurnKoProbability
+        val optimistic = result.singleTurnKoProbabilityOptimistic
+        val detail = if (conservative > 1e-12 || optimistic > 1e-12) {
+            String.format(Locale.JAPAN, "撃破率は上限側で %.1f%%、下限側で %.1f%% です。", conservative * 100, optimistic * 100)
+        } else {
+            "実HPによって撃破に必要な攻撃回数が変わります。"
+        }
+        AlertDialog(
+            onDismissRequest = { expanded = false },
+            title = { Text("開始HP%の境界") },
+            text = {
+                Text("このHP%に対応する実HPは ${range.minHp}〜${range.maxHp} です。\n\n$detail 計算結果は実HPの上限を基準に表示しています。")
+            },
+            confirmButton = { TextButton(onClick = { expanded = false }) { Text("閉じる") } }
+        )
+    }
+}
+
+@Composable
+private fun InlineBattleFormChip(tone: SectionCardTone, form: BattleForm, onClick: () -> Unit) {
     val active = form.isAlternate
     val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
     Surface(
         shape = shape,
-        color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
-        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.9f else 0.55f)),
+        color = if (active) tone.headerContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = if (active) tone.headerOnContainer else tone.accent,
+        border = BorderStroke(1.2.dp, tone.accent.copy(alpha = if (active) 0.9f else 0.55f)),
         modifier = Modifier
             .heightIn(min = 32.dp)
             .clip(shape)
@@ -2156,6 +2186,7 @@ private fun InlineBattleFormChip(form: BattleForm, onClick: () -> Unit) {
 
 @Composable
 private fun InlineMegaChip(
+    tone: SectionCardTone,
     active: Boolean,
     stateDesc: String,
     clickLabel: String,
@@ -2164,11 +2195,11 @@ private fun InlineMegaChip(
     val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
     Surface(
         shape = shape,
-        color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.tertiary,
+        color = if (active) tone.headerContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = if (active) tone.headerOnContainer else tone.accent,
         border = BorderStroke(
             width = 1.3.dp,
-            color = MaterialTheme.colorScheme.tertiary.copy(alpha = if (active) 0.85f else 0.7f)
+            color = tone.accent.copy(alpha = if (active) 0.85f else 0.7f)
         ),
         modifier = Modifier
             .heightIn(min = 40.dp)
