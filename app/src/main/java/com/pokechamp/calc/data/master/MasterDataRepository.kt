@@ -42,18 +42,14 @@ data class MasterDataSnapshot(
     val itemsList: List<ItemData>,
     val itemById: Map<String, ItemData>
 ) {
-    private val normalizedPokemonIndex: List<IndexedEntry<PokemonSpecies>> = pokemonList.map { species ->
-        IndexedEntry(
-            item = species,
-            primaryName = KanaSearchNormalizer.normalize(species.nameJa),
-            keys = buildList {
-                add(KanaSearchNormalizer.normalize(species.nameEn))
-                species.searchKeys.forEach { add(KanaSearchNormalizer.normalize(it)) }
-            }.distinct()
-        )
+    internal val pokemonSearchIndex = PokemonSearchIndex(pokemonList)
+    internal val pickerPokemonList = if (pokemonSearchIndex.hasLegalPokemon) {
+        pokemonList.filter { it.legalInCurrentReg }
+    } else {
+        pokemonList
     }
 
-    private val moveSearchIndex = MoveSearchIndex(movesList)
+    internal val moveSearchIndex = MoveSearchIndex(movesList)
 
     private val normalizedAbilityIndex: List<IndexedEntry<AbilityData>> = abilitiesList.map { ability ->
         IndexedEntry(
@@ -101,21 +97,15 @@ data class MasterDataSnapshot(
         includeMegas: Boolean = true
     ): List<PokemonSpecies> {
         val tokens = KanaSearchNormalizer.tokenize(query)
-        val matched = ArrayList<Pair<Int, PokemonSpecies>>()
-        for (entry in normalizedPokemonIndex) {
-            val species = entry.item
-            if (legalOnly && !species.legalInCurrentReg) continue
-            if (!includeMegas && species.isMega) continue
-            val score = KanaSearchNormalizer.matchScore(tokens, entry.primaryName, entry.keys) ?: continue
-            matched.add(score to species)
+        val matched = pokemonSearchIndex.matches(tokens) { species ->
+            (!legalOnly || species.legalInCurrentReg) && (includeMegas || !species.isMega)
         }
-        matched.sortWith(
+        return matched.sortedWith(
             compareBy<Pair<Int, PokemonSpecies>> { it.first }
                 .thenBy { metaRankFor(it.second, format) ?: Int.MAX_VALUE }
                 .thenBy { it.second.dexNumber }
                 .thenBy { it.second.isMega }
-        )
-        return matched.map { it.second }
+        ).map { it.second }
     }
 
     fun searchMoves(

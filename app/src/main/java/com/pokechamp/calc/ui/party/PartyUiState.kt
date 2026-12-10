@@ -1,6 +1,7 @@
 package com.pokechamp.calc.ui.party
 
 import androidx.compose.runtime.Immutable
+import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.data.master.PartyImportPreview
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -125,11 +126,13 @@ data class PartyUiState(
     val editor: PokemonEditorState? = null,
     val partyImport: PartyImportState? = null,
     val slotPickerSlotIndex: Int? = null,
-    val allSpecies: List<PokemonSpecies> = emptyList(),
-    val allMoves: List<MoveData> = emptyList(),
-    val allAbilities: List<AbilityData> = emptyList(),
-    val allItems: List<ItemData> = emptyList()
+    val catalog: MasterDataSnapshot? = null
 ) {
+    val allSpecies get() = catalog?.pickerPokemonList.orEmpty()
+    val allMoves get() = catalog?.movesList.orEmpty()
+    val allAbilities get() = catalog?.abilitiesList.orEmpty()
+    val allItems get() = catalog?.itemsList.orEmpty()
+
     val selectedParty: PartyUiItem?
         get() = parties.firstOrNull { it.id == selectedPartyId } ?: parties.firstOrNull()
 

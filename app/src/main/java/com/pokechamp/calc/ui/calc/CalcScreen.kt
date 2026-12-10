@@ -235,8 +235,9 @@ fun CalcScreen(
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val sectionTones = LocalSectionToneScheme.current
+    val catalog = state.catalog
 
-    if (state.isLoading || state.attacker == null || state.defender == null || state.selectedMove == null) {
+    if (state.isLoading || catalog == null || state.attacker == null || state.defender == null || state.selectedMove == null) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -462,7 +463,7 @@ fun CalcScreen(
     when (state.activePicker) {
         CalcPickerTarget.ATTACKER_POKEMON -> PokemonQuickPickerSheet(
             title = "攻撃側ポケモンを選択",
-            speciesList = state.allSpecies,
+            catalog = catalog,
             recentIds = state.recentPokemonIds,
             format = state.field.format,
             onSelect = { species ->
@@ -474,7 +475,7 @@ fun CalcScreen(
 
         CalcPickerTarget.DEFENDER_POKEMON -> PokemonQuickPickerSheet(
             title = "防御側ポケモンを選択",
-            speciesList = state.allSpecies,
+            catalog = catalog,
             recentIds = state.recentPokemonIds,
             format = state.field.format,
             onSelect = { species ->
@@ -486,14 +487,13 @@ fun CalcScreen(
 
         CalcPickerTarget.MOVE -> MoveQuickPickerSheet(
             title = "技を選択",
-            moves = remember(state.allMoves) {
-                state.allMoves.filter { it.category != MoveCategory.STATUS }
-            },
+            catalog = catalog,
             species = attacker.species,
             format = state.field.format,
             prioritizeDamaging = true,
             recommendedIds = state.attackerQuickMoves.map { it.id },
             initialLearnableOnly = true,
+            includeStatus = false,
             onSelect = callbacks::onSelectMove,
             onDismiss = callbacks::onDismissPicker
         )

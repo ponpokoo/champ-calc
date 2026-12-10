@@ -63,4 +63,21 @@ class MovePickerFiltersTest {
             assertEquals(PokemonType.entries, unavailable.typesFor(false))
         }
     }
+
+    @Test
+    fun oneIndexCanHideStatusMovesInTheCalculatorAndShowThemInThePartyEditor() {
+        val protect = MoveData("protect", "まもる", "Protect", PokemonType.NORMAL, MoveCategory.STATUS, 0)
+        val sharedIndex = MoveSearchIndex(catalog + protect)
+        val pokemon = species.copy(learnableMoveIds = listOf("protect"))
+        assertTrue(sharedIndex.filterOptions(pokemon.learnableMoveIdSet).hasLearnableMoves)
+        assertFalse(sharedIndex.filterOptions(pokemon.learnableMoveIdSet, includeStatus = false).hasLearnableMoves)
+        assertEquals(
+            listOf(protect),
+            sharedIndex.search("まもる", emptyList(), null, pokemon, BattleFormat.SINGLES, false, false)
+        )
+        assertTrue(
+            sharedIndex.search("まもる", emptyList(), null, pokemon, BattleFormat.SINGLES, false, true, includeStatus = false)
+                .isEmpty()
+        )
+    }
 }

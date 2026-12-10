@@ -1,6 +1,7 @@
 package com.pokechamp.calc.ui.components
 
 import com.pokechamp.calc.data.master.KanaSearchNormalizer
+import com.pokechamp.calc.data.master.PokemonSearchIndex
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
@@ -11,23 +12,16 @@ internal data class PokemonPickerSections(
 )
 
 internal fun pokemonPickerSections(
-    speciesList: List<PokemonSpecies>,
+    searchIndex: PokemonSearchIndex,
     query: String,
     selectedType: PokemonType?,
     recentIds: List<String>,
     format: BattleFormat
 ): PokemonPickerSections {
     val tokens = KanaSearchNormalizer.tokenize(query)
-    val catalog = speciesList.mapNotNull { species ->
-        if (selectedType != null && selectedType !in species.types) return@mapNotNull null
-        val score = if (tokens.isEmpty()) {
-            0
-        } else {
-            val primary = KanaSearchNormalizer.normalize(species.nameJa)
-            val keys = (listOf(species.nameEn) + species.searchKeys).map(KanaSearchNormalizer::normalize)
-            KanaSearchNormalizer.matchScore(tokens, primary, keys) ?: return@mapNotNull null
-        }
-        score to species
+    val catalog = searchIndex.matches(tokens) { species ->
+        (!searchIndex.hasLegalPokemon || species.legalInCurrentReg) &&
+            (selectedType == null || selectedType in species.types)
     }.sortedWith(
         compareBy<Pair<Int, PokemonSpecies>>({ it.first }, {
             when (format) {

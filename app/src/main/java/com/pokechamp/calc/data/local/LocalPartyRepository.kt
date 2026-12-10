@@ -6,8 +6,11 @@ import com.pokechamp.calc.data.local.dao.SavedPokemonDao
 import com.pokechamp.calc.data.local.entity.PartyEntity
 import com.pokechamp.calc.data.local.entity.PartySlotEntity
 import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -68,13 +71,15 @@ interface LocalPartyRepository {
 class RoomLocalPartyRepository(
     private val database: PokeChampDatabase,
     private val savedPokemonDao: SavedPokemonDao,
-    private val partyDao: PartyDao
+    private val partyDao: PartyDao,
+    scope: CoroutineScope
 ) : LocalPartyRepository {
 
     private val defaultPartyMutex = Mutex()
+    private val sharing = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
+    private val savedPokemon = savedPokemonDao.observeAll().shareIn(scope, sharing, replay = 1)
 
-    override fun observeSavedPokemon(): Flow<List<SavedPokemonEntity>> =
-        savedPokemonDao.observeAll()
+    override fun observeSavedPokemon(): Flow<List<SavedPokemonEntity>> = savedPokemon
 
     override fun observeSavedPokemonById(id: Long): Flow<SavedPokemonEntity?> =
         savedPokemonDao.observeById(id)
@@ -112,11 +117,11 @@ class RoomLocalPartyRepository(
         savedPokemonDao.deleteById(id)
     }
 
-    override fun observePartiesWithSlots(): Flow<List<PartyWithSlots>> =
+    private val partiesWithSlots =
         combine(
             partyDao.observeAllParties(),
             partyDao.observeAllSlots(),
-            savedPokemonDao.observeAll()
+            savedPokemon
         ) { parties, allSlots, allPokemon ->
             val pokemonById = allPokemon.associateBy { it.id }
             val slotsByParty = allSlots.groupBy { it.partyId }
@@ -130,13 +135,15 @@ class RoomLocalPartyRepository(
                     .sortedBy { it.slotIndex }
                 PartyWithSlots(party = party, slots = resolved)
             }
-        }
+        }.shareIn(scope, sharing, replay = 1)
+
+    override fun observePartiesWithSlots(): Flow<List<PartyWithSlots>> = partiesWithSlots
 
     override fun observePartyWithSlots(partyId: Long): Flow<PartyWithSlots?> =
         combine(
             partyDao.observePartyById(partyId),
             partyDao.observeSlotsForParty(partyId),
-            savedPokemonDao.observeAll()
+            savedPokemon
         ) { party, slots, allPokemon ->
             if (party == null) return@combine null
             val pokemonById = allPokemon.associateBy { it.id }

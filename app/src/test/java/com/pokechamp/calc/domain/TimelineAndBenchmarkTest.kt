@@ -488,6 +488,35 @@ class TimelineAndBenchmarkTest {
     }
 
     @Test
+    fun queueHpScalingMatchesEquivalentFixedPowerWithSurvivalEffects() {
+        val field = FieldState()
+        val attacker = BattleSide(garchomp, spread = StatSpread(spa = 32))
+        val parentalBondAttacker = attacker.copy(abilityId = BattleIds.PARENTAL_BOND)
+        val scaling = iceBeam.copy(basePower = 120, specialRule = MoveSpecialRule.HP_SCALING_TARGET)
+        val maxHp = 160
+        val cases = listOf(
+            BattleSide(mimikyu, itemId = BattleIds.SITRUS_BERRY) to 72,
+            BattleSide(dragonite, itemId = "yache_berry") to maxHp,
+            BattleSide(dragonite, abilityId = null, itemId = BattleIds.FOCUS_SASH) to maxHp
+        )
+
+        for ((defender, hp) in cases) {
+            val start = TimelineStart(defender, field, maxHp, DefenderHpInput(), exactHp = hp)
+            val fixedPower = scaling.copy(
+                basePower = scaling.basePower * hp / maxHp,
+                specialRule = MoveSpecialRule.NONE
+            )
+            for (side in listOf(attacker, parentalBondAttacker)) {
+                val attack = TimelineStep.AttackSnapshot("attack", labelJa = scaling.nameJa,
+                    attacker = side, move = scaling, field = field)
+                val expected = TimelineSimulator.simulateQueue(start, listOf(attack.copy(move = fixedPower)))
+                val actual = TimelineSimulator.simulateQueue(start, listOf(attack))
+                assertEquals(expected, actual)
+            }
+        }
+    }
+
+    @Test
     fun queueReportsOranOnlyOnTheRowWhereItTriggers() {
         val defender = BattleSide(porygon2, itemId = BattleIds.ORAN_BERRY)
         val start = TimelineStart(defender, FieldState(), 100, DefenderHpInput(50))

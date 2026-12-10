@@ -166,7 +166,7 @@ class CalcViewModel(
         initialFormat: BattleFormat,
         recentIds: List<String>
     ) {
-        val speciesList = catalog.pokemonList.filter { it.legalInCurrentReg }.ifEmpty { catalog.pokemonList }
+        val speciesList = catalog.pickerPokemonList
         val movesList = catalog.movesList
         val defaultAttackerSpecies = speciesList.firstOrNull { it.id == "garchomp" }
             ?: speciesList.firstOrNull()
@@ -183,10 +183,7 @@ class CalcViewModel(
         _uiState.update { current ->
             val baseState = current.copy(
                 isLoading = false,
-                allSpecies = speciesList,
-                allMoves = movesList,
-                allAbilities = catalog.abilitiesList,
-                allItems = catalog.itemsList,
+                catalog = catalog,
                 recentPokemonIds = recentIds
             )
             recalculate(withDefaultBattleInputs(baseState, defaultAttackerSpecies, defaultDefenderSpecies))
@@ -300,14 +297,12 @@ class CalcViewModel(
                 }
             } else emptyList()
             val restoredQueueStart = if (restoredQueueSteps.isNotEmpty()) {
-                val maxHp = restored.queueMaxHp?.takeIf { it in 1..MAX_EDITABLE_QUEUE_HP }
-                    ?: StatCalculator.calculateAll(restored.defender).hp
                 TimelineStart(
                     defender = restored.defender,
                     field = restored.field,
-                    maxHp = maxHp,
+                    maxHp = restored.queueMaxHp ?: StatCalculator.calculateAll(restored.defender).hp,
                     hpInput = restored.defenderHpInput,
-                    exactHp = restored.queueExactHp?.coerceIn(0, maxHp)
+                    exactHp = restored.queueExactHp
                 )
             } else null
             val restoredFixedSteps = when {
@@ -440,11 +435,11 @@ class CalcViewModel(
     }
 
     override fun onOpenDetailDialog() {
-        _uiState.update { it.copy(isDetailDialogOpen = true) }
+        _uiState.update { recalculate(it.copy(isDetailDialogOpen = true)) }
     }
 
     override fun onDismissDetailDialog() {
-        _uiState.update { it.copy(isDetailDialogOpen = false) }
+        _uiState.update { it.copy(isDetailDialogOpen = false, critDamageResult = null) }
     }
 
     override fun onOpenVoiceInputSheet() {
@@ -1278,9 +1273,10 @@ class CalcViewModel(
     }
 
     override fun onEditQueueHp(maxHp: Int, startHp: Int) {
-        if (maxHp !in 1..MAX_EDITABLE_QUEUE_HP || startHp !in 0..maxHp) return
+        if (maxHp < 1 || startHp !in 0..maxHp) return
         _uiState.update { cur ->
             val start = cur.timelineStart ?: return@update cur
+            if (maxHp > StatCalculator.maxPossibleHp(start.defender.species)) return@update cur
             recalculateQueue(cur.copy(timelineStart = start.copy(maxHp = maxHp, exactHp = startHp)))
         }
     }
@@ -1480,13 +1476,11 @@ class CalcViewModel(
             state.field
         }
 
-        val (normalResult, critResult) = DamageCalculator.calculateWithCrit(
-            attacker = atk,
-            defender = def,
-            move = mv,
-            field = field,
-            defenderHpInput = state.defenderHpInput
-        )
+        val (normalResult, critResult) = if (state.isDetailDialogOpen) {
+            DamageCalculator.calculateWithCrit(atk, def, mv, field, state.defenderHpInput)
+        } else {
+            DamageCalculator.calculate(atk, def, mv, field, state.defenderHpInput, collectTrace = false) to null
+        }
         val singleFixedSummary = SingleFixedEventCalculator.calculateFromTimeline(
             attacker = atk,
             defender = def,

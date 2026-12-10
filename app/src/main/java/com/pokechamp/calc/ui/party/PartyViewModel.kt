@@ -46,10 +46,7 @@ class PartyViewModel(
             val catalog = masterDataRepository.load()
             _uiState.update {
                 it.copy(
-                    allSpecies = catalog.pokemonList.filter { sp -> sp.legalInCurrentReg }.ifEmpty { catalog.pokemonList },
-                    allMoves = catalog.movesList,
-                    allAbilities = catalog.abilitiesList,
-                    allItems = catalog.itemsList
+                    catalog = catalog
                 )
             }
             // The collector can clear isLoading only after the picker data is published.

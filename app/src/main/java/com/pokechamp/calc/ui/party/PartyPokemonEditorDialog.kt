@@ -91,10 +91,9 @@ import androidx.core.view.WindowCompat
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.StatCalculator
-import com.pokechamp.calc.domain.model.AbilityData
+import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.ItemCategory
-import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MegaFormLink
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.Nature
@@ -138,12 +137,10 @@ import com.pokechamp.calc.ui.theme.toVisualKey
 fun MyPokemonEditorDialog(
     editor: PokemonEditorState,
     battleFormat: BattleFormat,
-    allSpecies: List<PokemonSpecies>,
-    allMoves: List<MoveData>,
-    allAbilities: List<AbilityData>,
-    allItems: List<ItemData>,
+    catalog: MasterDataSnapshot,
     callbacks: PartyScreenCallbacks
 ) {
+    val allSpecies = catalog.pickerPokemonList
     var showSpeciesPicker by remember { mutableStateOf(false) }
     var showAbilityPicker by remember { mutableStateOf(false) }
     var showItemPicker by remember { mutableStateOf(false) }
@@ -169,15 +166,11 @@ fun MyPokemonEditorDialog(
     val stats = remember(editor.species, editor.spread, editor.nature) {
         StatCalculator.calculateAll(editor.species, editor.spread, editor.nature)
     }
-    val abilityName = remember(allAbilities, editor.abilityId) {
-        allAbilities.firstOrNull { it.id == editor.abilityId }?.nameJa ?: "特性なし"
-    }
+    val abilityName = editor.abilityId?.let(catalog.abilityById::get)?.nameJa ?: "特性なし"
     val resolvedItemId = remember(editor.species, editor.itemId, allSpecies) {
         MegaItemSync.resolveConcreteMegaStoneId(editor.species, editor.itemId, allSpecies)
     }
-    val selectedItemObj = remember(allItems, resolvedItemId) {
-        allItems.firstOrNull { it.id == resolvedItemId }
-    }
+    val selectedItemObj = resolvedItemId?.let(catalog.itemById::get)
     val itemName = selectedItemObj?.nameJa ?: "道具なし"
     val canSave = editor.spread.isValid
     val isSlotAssignment = editor.assignToPartyId != null && editor.assignToSlotIndex != null
@@ -625,7 +618,7 @@ fun MyPokemonEditorDialog(
                                     for (col in 0 until 2) {
                                         val slot = row * 2 + col
                                         val moveId = editor.moveIds.getOrNull(slot)
-                                        val move = allMoves.firstOrNull { it.id == moveId }
+                                        val move = moveId?.let(catalog.moveById::get)
                                         EditorMoveSlotCard(
                                             slotIndex = slot,
                                             move = move,
@@ -717,7 +710,7 @@ fun MyPokemonEditorDialog(
     if (showSpeciesPicker) {
         PokemonQuickPickerSheet(
             title = "ポケモンを変更",
-            speciesList = allSpecies,
+            catalog = catalog,
             format = battleFormat,
             onSelect = { sp ->
                 showSpeciesPicker = false
@@ -729,7 +722,7 @@ fun MyPokemonEditorDialog(
 
     if (showAbilityPicker) {
         AbilityQuickPickerSheet(
-            abilities = allAbilities,
+            abilities = catalog.abilitiesList,
             speciesAbilityIds = editor.species.orderedAbilityIds(battleFormat),
             onSelect = { ab -> callbacks.onSelectEditorAbility(ab) },
             onDismiss = { showAbilityPicker = false }
@@ -738,7 +731,7 @@ fun MyPokemonEditorDialog(
 
     if (showItemPicker) {
         ItemQuickPickerSheet(
-            items = allItems,
+            items = catalog.itemsList,
             compatibleMegaStoneIds = megaForms.map { it.requiredItemId }.toSet(),
             onSelect = { item -> callbacks.onSelectEditorItem(item) },
             onDismiss = { showItemPicker = false }
@@ -749,7 +742,7 @@ fun MyPokemonEditorDialog(
     if (moveSlot != null) {
         MoveQuickPickerSheet(
             title = "技 ${moveSlot + 1} を選択",
-            moves = allMoves,
+            catalog = catalog,
             species = editor.species,
             format = battleFormat,
             prioritizeDamaging = false,

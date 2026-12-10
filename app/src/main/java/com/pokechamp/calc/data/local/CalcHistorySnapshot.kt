@@ -1,5 +1,6 @@
 package com.pokechamp.calc.data.local
 
+import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
@@ -300,6 +301,11 @@ object CalcHistorySnapshotCodec {
         val restoredSteps = snapshot.timelineSteps.mapNotNull {
             toTimelineStep(it, speciesById, movesById)
         }
+        val queueMaxHp = snapshot.queueMaxHp?.takeIf { it > 0 }
+            ?.coerceAtMost(StatCalculator.maxPossibleHp(defender.species))
+        val queueExactHp = snapshot.queueExactHp?.let { hp ->
+            hp.coerceIn(0, queueMaxHp ?: StatCalculator.calculateAll(defender).hp)
+        }
         return RestoredCalcSnapshot(
             attacker = attacker,
             defender = defender,
@@ -309,8 +315,8 @@ object CalcHistorySnapshotCodec {
             singleFixedEvents = singleFixedEvents,
             timelineSteps = restoredSteps,
             isTimeline = snapshot.isTimeline && restoredSteps.isNotEmpty(),
-            queueMaxHp = snapshot.queueMaxHp,
-            queueExactHp = snapshot.queueExactHp
+            queueMaxHp = queueMaxHp,
+            queueExactHp = queueExactHp
         )
     }
 

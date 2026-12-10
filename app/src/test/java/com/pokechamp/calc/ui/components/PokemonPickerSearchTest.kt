@@ -1,5 +1,6 @@
 package com.pokechamp.calc.ui.components
 
+import com.pokechamp.calc.data.master.PokemonSearchIndex
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.PokemonSpecies
@@ -21,7 +22,7 @@ class PokemonPickerSearchTest {
         nameEn = "Garchomp", types = listOf(PokemonType.DRAGON, PokemonType.GROUND),
         metaRankSingle = 1, metaRankDouble = 2
     )
-    private val catalog = listOf(base, other, blade)
+    private val catalog = PokemonSearchIndex(listOf(base, other, blade))
 
     @Test
     fun recentsKeepOrderAndDifferentFormsButRemoveDuplicatesAndUnavailableIds() {
@@ -50,5 +51,17 @@ class PokemonPickerSearchTest {
             assertTrue(result.recent.isEmpty())
             assertEquals(listOf(other.id, base.id, blade.id), result.catalog.map { it.id })
         }
+    }
+
+    @Test
+    fun indexedSearchMatchesAliasesAndPreservesTheLegalSpeciesFallback() {
+        val unavailable = blade.copy(legalInCurrentReg = false, searchKeys = listOf("blade form"))
+        val index = PokemonSearchIndex(listOf(base, unavailable))
+        val unavailableOnly = PokemonSearchIndex(listOf(unavailable))
+        assertTrue(pokemonPickerSections(index, "ＢＬＡＤＥ", null, emptyList(), BattleFormat.SINGLES).catalog.isEmpty())
+        assertEquals(
+            listOf(unavailable),
+            pokemonPickerSections(unavailableOnly, "ＢＬＡＤＥ", null, emptyList(), BattleFormat.SINGLES).catalog
+        )
     }
 }

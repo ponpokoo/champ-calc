@@ -12,6 +12,7 @@ import com.pokechamp.calc.data.master.AssetMasterDataSource
 import com.pokechamp.calc.data.master.DirectoryOverrideMasterDataSource
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSource
+import kotlinx.coroutines.CoroutineScope
 import java.io.File
 
 /**
@@ -26,7 +27,7 @@ interface AppContainer {
     val masterDataRepository: MasterDataRepository
 }
 
-class DefaultAppContainer(context: Context) : AppContainer {
+class DefaultAppContainer(context: Context, scope: CoroutineScope) : AppContainer {
     private val appContext = context.applicationContext
 
     override val database: PokeChampDatabase by lazy {
@@ -37,7 +38,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
         RoomLocalPartyRepository(
             database = database,
             savedPokemonDao = database.savedPokemonDao(),
-            partyDao = database.partyDao()
+            partyDao = database.partyDao(),
+            scope = scope
         )
     }
 

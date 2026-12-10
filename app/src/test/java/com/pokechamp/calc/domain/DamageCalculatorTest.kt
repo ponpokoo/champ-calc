@@ -35,6 +35,20 @@ import org.junit.Test
 
 class DamageCalculatorTest {
 
+    @Test
+    fun traceIsOptionalAndDetailsReuseAnAlreadyCriticalResult() {
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(porygon2)
+        val field = FieldState(isCriticalHit = true)
+        val hp = DefenderHpInput(61)
+        val (detailed, critical) = DamageCalculator.calculateWithCrit(attacker, defender, earthquake, field, hp)
+        val immediate = DamageCalculator.calculate(attacker, defender, earthquake, field, hp, collectTrace = false)
+
+        assertTrue(detailed.traceLines.isNotEmpty())
+        assertEquals(detailed, critical)
+        assertEquals(detailed.copy(traceLines = emptyList()), immediate)
+    }
+
     private val garchomp = PokemonSpecies(
         id = "garchomp", dexNumber = 445, baseSpeciesId = "garchomp",
         nameJa = "ガブリアス", nameEn = "Garchomp",

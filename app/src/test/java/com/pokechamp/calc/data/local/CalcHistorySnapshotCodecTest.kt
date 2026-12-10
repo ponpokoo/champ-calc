@@ -161,7 +161,7 @@ class CalcHistorySnapshotCodecTest {
         val attacker = BattleSide(garchomp)
         val defender = BattleSide(megaHeatran, itemId = "sitrus_berry")
         val field = FieldState()
-        val start = TimelineStart(defender, field, 210, DefenderHpInput(50), exactHp = 113)
+        val start = TimelineStart(defender, field, 198, DefenderHpInput(50), exactHp = 113)
         val rowDefender = defender.copy(stages = StatStages(def = -1), itemId = null)
         val step = TimelineStep.AttackSnapshot(
             "attack", labelJa = earthquake.nameJa, attacker = attacker, move = earthquake,
@@ -175,9 +175,30 @@ class CalcHistorySnapshotCodecTest {
         val restored = CalcHistorySnapshotCodec.restore(decoded, speciesMap, movesMap)!!
 
         assertEquals(defender, restored.defender)
-        assertEquals(210, restored.queueMaxHp)
+        assertEquals(198, restored.queueMaxHp)
         assertEquals(113, restored.queueExactHp)
         assertEquals(rowDefender, (restored.timelineSteps.single() as TimelineStep.AttackSnapshot).defender)
+    }
+
+    @Test
+    fun legacyQueueHpIsCappedByTheDefenderSpecies() {
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(megaHeatran)
+        val field = FieldState()
+        val start = TimelineStart(defender, field, 999, DefenderHpInput(), exactHp = 999)
+        val steps = listOf(TimelineStep.FixedEvent("burn", eventType = FixedEventType.BURN))
+        val saved = CalcHistorySnapshotCodec.fromTimeline(
+            attacker, defender, earthquake, field, start.hpInput, steps, start
+        )
+
+        val restored = CalcHistorySnapshotCodec.restore(saved, speciesMap, movesMap)!!
+        assertEquals(198, restored.queueMaxHp)
+        assertEquals(198, restored.queueExactHp)
+
+        val fixedHpSpecies = speciesMap + (megaHeatran.id to megaHeatran.copy(fixedMaxHp = 1))
+        val restoredFixedHp = CalcHistorySnapshotCodec.restore(saved, fixedHpSpecies, movesMap)!!
+        assertEquals(1, restoredFixedHp.queueMaxHp)
+        assertEquals(1, restoredFixedHp.queueExactHp)
     }
 
     @Test

@@ -51,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.data.master.KanaSearchNormalizer
-import com.pokechamp.calc.data.master.MoveSearchIndex
+import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.ItemCategory
@@ -147,7 +147,7 @@ private fun CompactPillSearchBar(
 @Composable
 fun PokemonQuickPickerSheet(
     title: String,
-    speciesList: List<PokemonSpecies>,
+    catalog: MasterDataSnapshot,
     recentIds: List<String> = emptyList(),
     format: BattleFormat = BattleFormat.SINGLES,
     onSelect: (PokemonSpecies) -> Unit,
@@ -156,8 +156,9 @@ fun PokemonQuickPickerSheet(
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<PokemonType?>(null) }
 
-    val sections = remember(speciesList, query, selectedType, recentIds, format) {
-        pokemonPickerSections(speciesList, query, selectedType, recentIds, format)
+    val searchIndex = catalog.pokemonSearchIndex
+    val sections = remember(searchIndex, query, selectedType, recentIds, format) {
+        pokemonPickerSections(searchIndex, query, selectedType, recentIds, format)
     }
     val filtered = remember(sections) { sections.recent + sections.catalog }
     val recentCount = sections.recent.size
@@ -308,18 +309,21 @@ fun PokemonQuickPickerSheet(
 @Composable
 fun MoveQuickPickerSheet(
     title: String = "技を選択",
-    moves: List<MoveData>,
+    catalog: MasterDataSnapshot,
     species: PokemonSpecies? = null,
     format: BattleFormat = BattleFormat.SINGLES,
     prioritizeDamaging: Boolean = true,
     recommendedIds: List<String> = emptyList(),
     initialLearnableOnly: Boolean = false,
+    includeStatus: Boolean = true,
     onSelect: (MoveData) -> Unit,
     onDismiss: () -> Unit
 ) {
     val learnedIds = species?.learnableMoveIdSet.orEmpty()
-    val searchIndex = remember(moves) { MoveSearchIndex(moves) }
-    val options = remember(searchIndex, learnedIds) { searchIndex.filterOptions(learnedIds) }
+    val searchIndex = catalog.moveSearchIndex
+    val options = remember(searchIndex, learnedIds, includeStatus) {
+        searchIndex.filterOptions(learnedIds, includeStatus)
+    }
     var query by remember { mutableStateOf("") }
     var selectedType by remember(species?.id) { mutableStateOf<PokemonType?>(null) }
     var learnableOnly by remember(species?.id, options.hasLearnableMoves, initialLearnableOnly) {
@@ -330,8 +334,10 @@ fun MoveQuickPickerSheet(
     val typeBadgeWidth = rememberFullTypePillBadgeWidth()
     val visibleTypes = options.typesFor(learnableOnly)
     val effectiveType = options.selectedTypeFor(selectedType, learnableOnly)
-    val filtered = remember(searchIndex, query, effectiveType, learnableOnly, species, format, prioritizeDamaging, recommendedIds) {
-        searchIndex.search(query, recommendedIds, effectiveType, species, format, learnableOnly, prioritizeDamaging)
+    val filtered = remember(
+        searchIndex, query, effectiveType, learnableOnly, species, format, prioritizeDamaging, recommendedIds, includeStatus
+    ) {
+        searchIndex.search(query, recommendedIds, effectiveType, species, format, learnableOnly, prioritizeDamaging, includeStatus)
     }
 
     @Suppress("DEPRECATION")

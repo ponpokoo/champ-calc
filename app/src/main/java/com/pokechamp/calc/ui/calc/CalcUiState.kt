@@ -1,14 +1,13 @@
 package com.pokechamp.calc.ui.calc
 
 import androidx.compose.runtime.Immutable
+import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
-import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
-import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.TimelineResult
@@ -20,7 +19,6 @@ import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 /** Marker for pre/post-attack fixed events in older calculation history. */
 internal const val LIVE_CURRENT_STEP_ID = "__live_current_attack__"
 internal const val MAX_REPEATED_FIXED_EVENTS_PER_TYPE = 10
-internal const val MAX_EDITABLE_QUEUE_HP = 999
 private const val MAX_MANUAL_ATTACK_STEPS = 10
 
 internal fun List<TimelineStep>.manualAttackCount(): Int =
@@ -109,9 +107,11 @@ data class CalcUiState(
     val recentlySaved: Boolean = false,
     val parties: List<PartyUiItem> = emptyList(),
     val savedPokemonList: List<SavedPokemonUiItem> = emptyList(),
-    val allSpecies: List<PokemonSpecies> = emptyList(),
-    val allMoves: List<MoveData> = emptyList(),
-    val allAbilities: List<AbilityData> = emptyList(),
-    val allItems: List<ItemData> = emptyList(),
+    val catalog: MasterDataSnapshot? = null,
     val recentPokemonIds: List<String> = emptyList()
-)
+) {
+    val allSpecies get() = catalog?.pickerPokemonList.orEmpty()
+    val allMoves get() = catalog?.movesList.orEmpty()
+    val allAbilities get() = catalog?.abilitiesList.orEmpty()
+    val allItems get() = catalog?.itemsList.orEmpty()
+}

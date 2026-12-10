@@ -504,10 +504,11 @@ fun PartyScreen(
         )
     }
 
-    if (state.pokemonRegistration != null) {
+    val catalog = state.catalog
+    if (state.pokemonRegistration != null && catalog != null) {
         PokemonQuickPickerSheet(
             title = "登録するポケモンを選択",
-            speciesList = state.allSpecies,
+            catalog = catalog,
             format = state.selectedPartyFormat,
             onSelect = callbacks::onSelectPokemonForRegistration,
             onDismiss = callbacks::onDismissPokemonRegistration
@@ -516,14 +517,11 @@ fun PartyScreen(
 
     // Full-Screen My Pokemon Editor Dialog
     val editor = state.editor
-    if (editor != null) {
+    if (editor != null && catalog != null) {
         MyPokemonEditorDialog(
             editor = editor,
             battleFormat = state.selectedPartyFormat,
-            allSpecies = state.allSpecies,
-            allMoves = state.allMoves,
-            allAbilities = state.allAbilities,
-            allItems = state.allItems,
+            catalog = catalog,
             callbacks = callbacks
         )
     }

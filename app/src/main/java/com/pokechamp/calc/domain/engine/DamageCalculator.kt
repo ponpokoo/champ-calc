@@ -74,7 +74,8 @@ object DamageCalculator {
         defenderHpInput: DefenderHpInput = DefenderHpInput()
     ): Pair<DamageResult, DamageResult> {
         val normal = calculate(attacker, defender, move, field, defenderHpInput)
-        val crit = calculate(attacker, defender, move, field.copy(isCriticalHit = true), defenderHpInput)
+        val crit = if (field.isCriticalHit) normal
+        else calculate(attacker, defender, move, field.copy(isCriticalHit = true), defenderHpInput)
         return normal to crit
     }
 
@@ -83,7 +84,8 @@ object DamageCalculator {
         defender: BattleSide,
         move: MoveData,
         field: FieldState = FieldState(),
-        defenderHpInput: DefenderHpInput = DefenderHpInput()
+        defenderHpInput: DefenderHpInput = DefenderHpInput(),
+        collectTrace: Boolean = true
     ): DamageResult {
         val defenderMaxHp = StatCalculator.calculateAll(defender).hp
         val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, defenderMaxHp)
@@ -94,7 +96,7 @@ object DamageCalculator {
             move = move,
             field = field,
             referenceDefenderCurrentHp = hpRange.maxHp,
-            collectTrace = true,
+            collectTrace = collectTrace,
             defenderAtFullHpForTrace = startAtFullHpConservative
         )
 
@@ -174,7 +176,7 @@ object DamageCalculator {
         val minPercent = (minTotalDamage * 100.0) / defenderMaxHp
         val maxPercent = (maxTotalDamage * 100.0) / defenderMaxHp
 
-        val fullTrace = buildList {
+        val fullTrace = if (collectTrace) buildList {
             addAll(rollComp.traceLines)
             add(
                 CalculationTraceLine(
@@ -196,7 +198,7 @@ object DamageCalculator {
                     )
                 )
             }
-        }
+        } else emptyList()
 
         return DamageResult(
             attackerNameJa = attacker.species.nameJa,

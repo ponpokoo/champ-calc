@@ -864,7 +864,8 @@ private fun QueueHpEditDialog(
     } else result.startHpRange.maxHp
     var maxText by remember(start) { mutableStateOf(start.maxHp.toString()) }
     var hpText by remember(start) { mutableStateOf(initialHp.toString()) }
-    val maxHp = maxText.toIntOrNull()?.takeIf { it in 1..MAX_EDITABLE_QUEUE_HP }
+    val maxHpLimit = StatCalculator.maxPossibleHp(start.defender.species)
+    val maxHp = maxText.toIntOrNull()?.takeIf { it in 1..maxHpLimit }
     val hp = hpText.toIntOrNull()?.takeIf { maxHp != null && it in 0..maxHp }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -873,10 +874,11 @@ private fun QueueHpEditDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = maxText,
-                    onValueChange = { maxText = it.filter { char -> char in '0'..'9' }.take(3) },
+                    onValueChange = { maxText = it.filter { char -> char in '0'..'9' } },
                     label = { Text("最大HP") },
                     singleLine = true,
                     isError = maxText.isNotEmpty() && maxHp == null,
+                    supportingText = { Text("上限 $maxHpLimit") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 OutlinedTextField(
@@ -884,7 +886,7 @@ private fun QueueHpEditDialog(
                     onValueChange = { hpText = it.filter { char -> char in '0'..'9' }.take(3) },
                     label = { Text("開始HP") },
                     singleLine = true,
-                    isError = hpText.isNotEmpty() && hp == null,
+                    isError = maxHp != null && hpText.isNotEmpty() && hp == null,
                     supportingText = { Text("開始HPは最大HP以下に設定") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )

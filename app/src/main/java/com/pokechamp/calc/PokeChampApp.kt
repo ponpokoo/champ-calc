@@ -16,7 +16,7 @@ class PokeChampApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = DefaultAppContainer(this)
+        container = DefaultAppContainer(this, appScope)
         // Warm up offline master data & default party asynchronously for instant cold start
         appScope.launch {
             runCatching { container.masterDataRepository.load() }

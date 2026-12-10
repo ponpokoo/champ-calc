@@ -101,24 +101,6 @@ fun PokeChampAppRoot(
         )
     )
 
-    val partyViewModel: PartyViewModel = viewModel(
-        factory = PartyViewModel.Factory(
-            localPartyRepository = localPartyRepository,
-            masterDataRepository = masterDataRepository,
-            onRequestLoadToCalc = { savedItem, asAttacker ->
-                calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
-                currentDestination = AppDestination.CALC
-            }
-        )
-    )
-
-    val historyViewModel: CalcHistoryViewModel = viewModel(
-        factory = CalcHistoryViewModel.Factory(
-            calcHistoryRepository = calcHistoryRepository,
-            masterDataRepository = masterDataRepository
-        )
-    )
-
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.Factory(
             userPreferencesRepository = userPreferencesRepository,
@@ -127,8 +109,6 @@ fun PokeChampAppRoot(
     )
 
     val calcState by calcViewModel.uiState.collectAsState()
-    val partyState by partyViewModel.uiState.collectAsState()
-    val historyState by historyViewModel.uiState.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
 
     ChampionsCalcTheme(
@@ -176,29 +156,51 @@ fun PokeChampAppRoot(
                                         onOpenSettings = { isSettingsOpen = true }
                                     )
 
-                                    AppDestination.HISTORY -> CalcHistoryScreen(
-                                        state = historyState,
-                                        onSendToCalc = { item ->
-                                            if (calcViewModel.loadFromHistory(item.entity)) {
-                                                currentDestination = AppDestination.CALC
-                                            }
-                                        },
-                                        onTogglePin = historyViewModel::togglePinned,
-                                        onDeleteItem = historyViewModel::deleteResult,
-                                        onClearAll = historyViewModel::clearAll,
-                                        onBuildShareAllText = historyViewModel::buildShareAllText
-                                    )
+                                    AppDestination.HISTORY -> {
+                                        val historyViewModel: CalcHistoryViewModel = viewModel(
+                                            factory = CalcHistoryViewModel.Factory(
+                                                calcHistoryRepository = calcHistoryRepository,
+                                                masterDataRepository = masterDataRepository
+                                            )
+                                        )
+                                        val historyState by historyViewModel.uiState.collectAsState()
+                                        CalcHistoryScreen(
+                                            state = historyState,
+                                            onSendToCalc = { item ->
+                                                if (calcViewModel.loadFromHistory(item.entity)) {
+                                                    currentDestination = AppDestination.CALC
+                                                }
+                                            },
+                                            onTogglePin = historyViewModel::togglePinned,
+                                            onDeleteItem = historyViewModel::deleteResult,
+                                            onClearAll = historyViewModel::clearAll,
+                                            onBuildShareAllText = historyViewModel::buildShareAllText
+                                        )
+                                    }
 
-                                    AppDestination.PARTY -> PartyScreen(
-                                        state = partyState,
-                                        callbacks = partyViewModel,
-                                        openedPartyId = openedPartyId,
-                                        onOpenPartyDetail = { partyId ->
-                                            partyViewModel.onSelectParty(partyId)
-                                            openedPartyId = partyId
-                                        },
-                                        onClosePartyDetail = { openedPartyId = null }
-                                    )
+                                    AppDestination.PARTY -> {
+                                        val partyViewModel: PartyViewModel = viewModel(
+                                            factory = PartyViewModel.Factory(
+                                                localPartyRepository = localPartyRepository,
+                                                masterDataRepository = masterDataRepository,
+                                                onRequestLoadToCalc = { savedItem, asAttacker ->
+                                                    calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
+                                                    currentDestination = AppDestination.CALC
+                                                }
+                                            )
+                                        )
+                                        val partyState by partyViewModel.uiState.collectAsState()
+                                        PartyScreen(
+                                            state = partyState,
+                                            callbacks = partyViewModel,
+                                            openedPartyId = openedPartyId,
+                                            onOpenPartyDetail = { partyId ->
+                                                partyViewModel.onSelectParty(partyId)
+                                                openedPartyId = partyId
+                                            },
+                                            onClosePartyDetail = { openedPartyId = null }
+                                        )
+                                    }
                                 }
                             }
                         }

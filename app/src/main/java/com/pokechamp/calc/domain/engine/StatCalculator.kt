@@ -27,6 +27,9 @@ object StatCalculator {
         return baseHp + spHp + 75
     }
 
+    fun maxPossibleHp(species: PokemonSpecies): Int =
+        calculateHp(species.baseStats.hp, StatSpread.MAX_PER_STAT, species.fixedMaxHp)
+
     /**
      * Non-HP Stat = ((Base + SP + 20) * {9, 10, 11}) / 10 (integer floor division).
      */

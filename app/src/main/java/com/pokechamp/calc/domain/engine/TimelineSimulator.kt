@@ -50,7 +50,13 @@ object TimelineSimulator {
         val hasFocusSash: Boolean,
         val hasSturdy: Boolean,
         val hasDisguise: Boolean
-    )
+    ) {
+        // Mold Breaker bypasses Sturdy and Disguise, but Focus Sash still works.
+        fun canUseSashOrSturdy(moldBreaker: Boolean): Boolean =
+            hasFocusSash || (hasSturdy && !moldBreaker)
+
+        fun canUseDisguise(moldBreaker: Boolean): Boolean = hasDisguise && !moldBreaker
+    }
 
     private data class RunSummary(
         val stepOutcomes: List<TimelineStepOutcome>,
@@ -452,19 +458,49 @@ object TimelineSimulator {
     ): Pair<DoubleArray, DoubleArray> {
         next.fill(0.0)
         curr.copyInto(next, endIndex = FLAG_COUNT)
-        val input = DoubleArray(curr.size)
-        val scratch = DoubleArray(curr.size)
+        val input by lazy { DoubleArray(curr.size) }
+        val scratch by lazy { DoubleArray(curr.size) }
         for (hp in 1..maxHp) {
             val first = stateIndex(hp, 0)
             val end = first + FLAG_COUNT
-            if ((first until end).none { curr[it] > 0.0 }) continue
+            val statesAtHp = first until end
+            if (statesAtHp.none { curr[it] > 0.0 }) continue
+
+            val comp = rollsByHp(hp)
+            if (comp.dealsNoDamage()) {
+                for (idx in statesAtHp) next[idx] += curr[idx]
+                continue
+            }
+            if (step.move.hitRule == MoveHitRule.SINGLE && comp.parentalBondSecondHitFullHp == null) {
+                // With one hit, all branches can go directly to the shared output.
+                applySingleHit(
+                    curr = curr,
+                    nextDisguiseOrZero = next,
+                    nextDamaged = next,
+                    maxHp = maxHp,
+                    autoBerry = survival.autoBerry,
+                    canUseSashOrSturdy = survival.canUseSashOrSturdy(comp.moldBreaker),
+                    canUseDisguise = survival.canUseDisguise(comp.moldBreaker),
+                    rollsFullHp = comp.rollsAtFullHp,
+                    rollsBelowFullHp = comp.rollsBelowFullHp,
+                    isHpHalving = comp.isHpHalving,
+                    stateIndices = statesAtHp
+                )
+                continue
+            }
+
+            // Additional hits need a separate distribution for each starting HP's rolls.
             input.fill(0.0)
             curr.copyInto(input, destinationOffset = first, startIndex = first, endIndex = end)
-            val outcome = applyAttackStep(input, scratch, maxHp, step, survival, rollsByHp(hp)).first
+            val outcome = applyAttackStep(input, scratch, maxHp, step, survival, comp).first
             for (i in outcome.indices) next[i] += outcome[i]
         }
         return next to curr
     }
+
+    private fun DamageCalculator.RollComputation.dealsNoDamage(): Boolean =
+        typeEffectivenessQuarter == 0 ||
+            (!isHpHalving && rollsAtFullHp[15] == 0 && rollsBelowFullHp[15] == 0)
 
     private fun applyAttackStep(
         curr: DoubleArray,
@@ -474,16 +510,10 @@ object TimelineSimulator {
         survival: DefenderSurvivalConfig,
         comp: DamageCalculator.RollComputation
     ): Pair<DoubleArray, DoubleArray> {
-        // Immune or 0-damage attack causes no state transitions
-        if (comp.typeEffectivenessQuarter == 0 ||
-            (!comp.isHpHalving && comp.rollsAtFullHp[15] == 0 && comp.rollsBelowFullHp[15] == 0)
-        ) {
-            return curr to next
-        }
+        if (comp.dealsNoDamage()) return curr to next
 
-        // Effective survival flags considering Mold Breaker (bypasses Sturdy & Disguise, NOT Focus Sash)
-        val canUseSashOrSturdy = survival.hasFocusSash || (survival.hasSturdy && !comp.moldBreaker)
-        val canUseDisguise = survival.hasDisguise && !comp.moldBreaker
+        val canUseSashOrSturdy = survival.canUseSashOrSturdy(comp.moldBreaker)
+        val canUseDisguise = survival.canUseDisguise(comp.moldBreaker)
 
         if (!comp.resistBerryTriggered) {
             var curBuf = curr
@@ -693,9 +723,10 @@ object TimelineSimulator {
         canUseDisguise: Boolean,
         rollsFullHp: IntArray,
         rollsBelowFullHp: IntArray,
-        isHpHalving: Boolean
+        isHpHalving: Boolean,
+        stateIndices: IntRange = curr.indices
     ) {
-        for (idx in curr.indices) {
+        for (idx in stateIndices) {
             val prob = curr[idx]
             if (prob == 0.0) continue
 
