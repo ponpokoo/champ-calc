@@ -1,33 +1,25 @@
 # ChampCalc
 
-『Pokémon Champions（ポケモンチャンピオンズ）』レギュレーション M-D に対応した、Android ネイティブのオフライン・ダメージ計算アプリです。
+ChampCalc は『Pokémon Champions（ポケモンチャンピオンズ）』のレギュレーション M-D に対応する、Android 向けの非公式ダメージ計算アプリです。Android 8.0（API 26）以上で動作します。計算に使うデータと画像はアプリに同梱しており、ダメージ計算やデータの保存はオフラインで使えます。
 
-## 主な特徴
+## 主な機能
 
-- **Pokémon Champions（Reg M-D）準拠の計算エンジン**
-  - シングル / ダブル（範囲技 0.75 倍・単体当て切替）対応
-  - **SP システム**（各ステータス `0..32`、合計最大 `66`、`実数値 = floor((2 × 種族値 + 31) / 2) + 5 + SP` / HP は `+ 60 + SP`）および実数値直接入力・性格補正・ランク補正
-  - 4096 スケール丸め・天候・フィールド・壁・急所・メガシンカ・レギュレーション M-D 固有の特性・技調整に対応
-- **加算タイムライン（複数ターン・複合ダメージキュー）**
-  - 複数の攻撃や定数ダメージ・回復（ステルスロック、すなあらし、やけど、しおづけ、たべのこし、オボンのみ等）をキューに追加し、正確な乱数畳み込みで累計撃破率と残 HP 範囲を算出
-- **直感的な残 HP% ゲージ & 逆算**
-  - 防御側 HP% ゲージをドラッグ操作でき、表示 HP% から整数 HP 範囲を逆算して確定・乱数判定に反映
-- **Material 3 Expressive UI & オフライン完結**
-  - 攻撃（Warm Coral）・防御（Cool Azure）・場/その他（Fresh Sage）の色分けレイアウト、固定ボトム結果バーによる片手親指ファースト操作
-  - バンドル済みオフラインスプライト（ポケモン・どうぐ）とマスター JSON により、通信不要で瞬時に動作
-  - 選んだポケモンの習得技を技一覧の上位に表示し、「習得技のみ」で絞り込める
-- **音声まとめて入力（試作）**
-  - 計算画面下部のマイクから「ガブリアスA182地震 ヒードランHP100％」のように発話・手入力すると、ポケモン・実数値・技・残り HP% をまとめて設定（仕様は [docs/voice-input-spec.md](docs/voice-input-spec.md)）
-- **マイパーティ & 計算履歴（Room）**
-  - よく使う育成個体（SP 配分・性格・特性・持ち物・技）の保存・ワンタップ呼び出し、計算結果の履歴保存とテキスト共有に対応
+- **ダメージ計算** — シングル・ダブルに対応。SP 配分（各ステータス最大 32、合計最大 66）または実数値を入力し、性格、ランク、持ち物、特性、メガシンカ、天候、壁、急所などを指定できます。ダメージ範囲、確定数、乱数ごとのダメージ、計算過程を確認できます。技は習得技に絞り込めます。
+- **残り HP の指定** — 防御側の HP バーで残り HP を指定できます。割合で入力した場合は、表示上の HP% に対応する整数 HP の範囲を求めて撃破判定に反映します。
+- **加算キュー** — 攻撃、定数ダメージ、回復を順番に並べ、防御側の残り HP と累計撃破率を計算できます。各攻撃は追加時の計算条件を保持し、行の並べ替えや無効化に応じて結果を更新します。
+- **マイポケモン・マイパーティ** — 育成個体や構築を保存し、計算の攻撃側・防御側に呼び出せます。ポケソルや Pokémon Showdown の構築テキストも取り込めます。
+- **計算履歴** — 結果の保存・ピン留め・テキスト共有に対応しています。保存した計算条件は計算画面に呼び戻せます。
+- **音声・テキストでまとめて入力** — 「ガブリアスA182地震 ヒードランHP100％」のように入力し、読み取った条件を確認してから反映できます。音声認識は Android の認識サービスを使い、端末の設定によって通信が必要な場合があります。手入力でも同じ機能を使えます。
 
-## 過去のテスト版
+天候や特性の発動など、対戦中の条件は手動で指定します。加算キューでは、各手順の乱数に応じた防御側の HP を次の手順へ引き継ぎます。
 
-公開済みのテスト版 APK は [GitHub Releases](https://github.com/ponpokoo/champ-calc/releases) から取得できます。
+下部のタブで、ダメージ計算・計算履歴・パーティを切り替えられます。選択中のタブをもう一度押すと、パーティ詳細では一覧へ、一覧や計算画面では先頭へ戻ります。Android の戻る操作では、詳細を開いていれば閉じ、タブの最上位では直前に表示していたタブへ戻ります。
 
-1. Release の Assets から `ChampCalc-*-debug.apk` を Android 端末（Android 8.0 / API 26 以上）にダウンロードします。
-2. ファイルを開き、「提供元不明のアプリ」のインストールを許可してインストールします（Debug 署名のテスト版です）。
-3. 不具合・要望は [GitHub Issues](https://github.com/ponpokoo/champ-calc/issues) へお寄せください（テンプレートあり）。
+## 配布について
+
+今後の GitHub Releases ではデバッグ APK を配布しません。ソースコードから動作を確認する場合は、手元でデバッグ APK をビルドしてください。 [ローカルでのビルド手順](#ローカルでのデバッグ-apk-のビルドとインストール)
+
+不具合や要望は GitHub Issues で受け付けています。 [GitHub Issues](https://github.com/ponpokoo/champ-calc/issues)
 
 ## 技術スタック
 
@@ -44,9 +36,10 @@
 ### 前提条件
 
 - **JDK 21 以上**（Android Studio 同梱の JBR を推奨）
-  - 環境変数 `JAVA_HOME` を Android Studio JBR に設定してください（例: Windows の場合 `C:\Users\<USER>\AppData\Local\Programs\android-studio\jbr`）。
+  - コマンドラインからビルドする場合は、環境変数 `JAVA_HOME` に JDK の場所を指定します。
 - **Android SDK**（API 37 / `platforms;android-37` および `build-tools;37.0.0`）
-- プロジェクトルートに `local.properties`（Git 管理外）を作成し、SDK パスを指定:
+- プロジェクトルートの `local.properties`（Git 管理外）に SDK のパスを指定します。
+
   ```properties
   sdk.dir=C\:\\path\\to\\Android\\Sdk
   ```
@@ -59,7 +52,9 @@ GitHub Actions では、`main` への push と `main` を対象とするプル�
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-### Debug APK のビルド & 実機インストール
+### ローカルでのデバッグ APK のビルドとインストール
+
+実機またはエミュレーターを接続し、プロジェクトルートで実行します。`adb` は Android SDK Platform-Tools に含まれます。
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
@@ -73,6 +68,13 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```powershell
 python scripts/fetch_sprites.py
 ```
+
+## 開発ドキュメント
+
+- [計算画面と加算キューの仕様](docs/damage-calculation-and-queue-spec.md)
+- [音声入力の仕様](docs/voice-input-spec.md)
+- [マスターデータ・スプライトの取得元と更新手順](docs/data-and-sprite-sources.md)
+- [開発ガイド](AGENTS.md)
 
 ## ディレクトリ構成
 
@@ -94,12 +96,4 @@ docs/                     # 設計・計算仕様ドキュメント
 
 同梱しているスプライト画像（Pokémon Showdown / PokeAPI / msikma/pokesprite 由来）、ゲームのデータ・名称・商標などの第三者の素材や権利は各権利者に帰属し、MIT License の適用対象外です。
 
-## 免責事項・クレジット
-
-- 本アプリ（ChampCalc）は個人開発の**非公式ファンメイドツール**です。株式会社ポケモン・任天堂株式会社・株式会社クリーチャーズ・株式会社ゲームフリークとは一切関係ありません。
-- ポケットモンスター・ポケモン・Pokémon は任天堂・クリーチャーズ・ゲームフリークの登録商標です。
-- M-D の参加ポケモンは[公式の参加一覧](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs179440087330payxlf/ja/pokemon.html)、習得技は [Pokémon Showdown の Champions 用データ](https://github.com/smogon/pokemon-showdown/blob/7aa073fb2e466ad984fa24619312f87e42543a46/data/mods/champions/learnsets.ts)を参照しています。
-- オフラインスプライトの取得元（オープンなコミュニティリポジトリ）:
-  - [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/)
-  - [PokeAPI/sprites](https://github.com/PokeAPI/sprites)
-  - [msikma/pokesprite](https://github.com/msikma/pokesprite)
+ChampCalc は個人開発のファンメイドツールであり、株式会社ポケモン、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリークとは一切関係ありません。ポケットモンスター・ポケモン・Pokémon は任天堂・クリーチャーズ・ゲームフリークの登録商標です。
