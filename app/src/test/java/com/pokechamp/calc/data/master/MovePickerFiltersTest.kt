@@ -67,16 +67,25 @@ class MovePickerFiltersTest {
     @Test
     fun oneIndexCanHideStatusMovesInTheCalculatorAndShowThemInThePartyEditor() {
         val protect = MoveData("protect", "まもる", "Protect", PokemonType.NORMAL, MoveCategory.STATUS, 0)
-        val sharedIndex = MoveSearchIndex(catalog + protect)
-        val pokemon = species.copy(learnableMoveIds = listOf("protect"))
+        val counter = MoveData("counter", "カウンター", "Counter", PokemonType.FIGHTING, MoveCategory.PHYSICAL, 0)
+        val sharedIndex = MoveSearchIndex(catalog + listOf(protect, counter))
+        val pokemon = species.copy(learnableMoveIds = listOf("protect", "counter"))
         assertTrue(sharedIndex.filterOptions(pokemon.learnableMoveIdSet).hasLearnableMoves)
-        assertFalse(sharedIndex.filterOptions(pokemon.learnableMoveIdSet, includeStatus = false).hasLearnableMoves)
+        assertFalse(sharedIndex.filterOptions(pokemon.learnableMoveIdSet, damageCalculableOnly = true).hasLearnableMoves)
         assertEquals(
             listOf(protect),
             sharedIndex.search("まもる", emptyList(), null, pokemon, BattleFormat.SINGLES, false, false)
         )
         assertTrue(
-            sharedIndex.search("まもる", emptyList(), null, pokemon, BattleFormat.SINGLES, false, true, includeStatus = false)
+            sharedIndex.search("まもる", emptyList(), null, pokemon, BattleFormat.SINGLES, false, true, damageCalculableOnly = true)
+                .isEmpty()
+        )
+        assertEquals(
+            listOf(counter),
+            sharedIndex.search("カウンター", emptyList(), null, pokemon, BattleFormat.SINGLES, true, false)
+        )
+        assertTrue(
+            sharedIndex.search("カウンター", emptyList(), null, pokemon, BattleFormat.SINGLES, false, true, damageCalculableOnly = true)
                 .isEmpty()
         )
     }

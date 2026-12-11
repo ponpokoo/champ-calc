@@ -2,7 +2,6 @@ package com.pokechamp.calc.ui.calc
 
 import androidx.compose.runtime.Immutable
 import com.pokechamp.calc.data.master.MasterDataSnapshot
-import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.DefenderHpInput
@@ -91,7 +90,6 @@ data class CalcUiState(
     val defenderHpInput: DefenderHpInput = DefenderHpInput(percent = 100),
     val damageResult: DamageResult? = null,
     val critDamageResult: DamageResult? = null,
-    val singleFixedSummary: SingleFixedEventSummary? = null,
     val singleFixedSteps: List<TimelineStep> = emptyList(),
     val timelineStart: TimelineStart? = null,
     val timelineSteps: List<TimelineStep> = emptyList(),

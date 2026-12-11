@@ -2,7 +2,6 @@ package com.pokechamp.calc.ui.calc
 
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.DamageCalculator
-import com.pokechamp.calc.domain.engine.SingleFixedEventCalculator
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DefenderHpInput
@@ -42,16 +41,12 @@ class CalcShareFormatterTest {
         val field = FieldState()
         val hp = DefenderHpInput()
         val base = DamageCalculator.calculate(side, side, move, field, hp)
-        val liveId = "live"
         val steps = listOf(
             TimelineStep.FixedEvent("fixed1", true, "固定ダメージ", FixedEventType.CUSTOM_FLAT, customValue = 80),
-            TimelineStep.FixedEvent("fixed2", true, "固定ダメージ", FixedEventType.CUSTOM_FLAT, customValue = 80),
-            TimelineStep.AttackSnapshot(liveId, true, move.nameJa, side, move, field)
+            TimelineStep.FixedEvent("fixed2", true, "固定ダメージ", FixedEventType.CUSTOM_FLAT, customValue = 80)
         )
-        val summary = checkNotNull(
-            SingleFixedEventCalculator.calculateFromTimeline(side, side, move, field, hp, base, steps, liveId)
-        )
-        assertEquals(KoVerdict.GUARANTEED_KO, summary.koVerdict)
+        val result = DamageCalculator.calculate(side, side, move, field, hp, fixedSteps = steps)
+        assertEquals(KoVerdict.GUARANTEED_KO, result.koVerdict)
         val raw = CalcShareFormatter.buildSingleShareText(
             side, side, move, field, hp.percent, base, emptyList(), emptyList()
         )
@@ -59,11 +54,10 @@ class CalcShareFormatterTest {
         assertTrue(raw.contains(": ${base.minDamage}〜${base.maxDamage}"))
 
         val share = CalcShareFormatter.buildSingleShareText(
-            side, side, move, field, hp.percent, base, emptyList(), emptyList(), summary
+            side, side, move, field, hp.percent, result, emptyList(), emptyList()
         )
         val saved = CalcShareFormatter.buildSingleSavedEntity(
-            side, side, move, field, hp, base, emptyList(), emptyList(),
-            singleFixedSummary = summary, fixedEventTimelineSteps = steps
+            side, side, move, field, hp, result, emptyList(), emptyList(), fixedEventTimelineSteps = steps
         )
         assertEquals(share, saved.shareTextJa)
         assertTrue(share.contains("[固定ダメージ×2]"))

@@ -234,13 +234,16 @@ object TypeChart {
             return 0
         }
 
-        val quarter = effectivenessQuarter(
+        val primaryQuarter = effectivenessQuarter(
             moveType = moveType,
             defenderTypes = defender.effectiveTypes,
             scrappyOrMindsEye = scrappy,
             isFreezeDry = isFreezeDry,
             isGroundBypassFlying = groundBypassFlying
         )
+        val quarter = if (move.id == "flying_press") {
+            primaryQuarter * effectivenessQuarter(PokemonType.FLYING, defender.effectiveTypes) / 4
+        } else primaryQuarter
 
         // Wonder Guard blocks all non-super-effective attacks
         if (!moldBreaker && defender.abilityActive && defender.abilityId == BattleIds.WONDER_GUARD && quarter < 8) {

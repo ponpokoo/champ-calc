@@ -15,7 +15,6 @@ import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.DamageCalculator
 import com.pokechamp.calc.domain.engine.MegaItemSync
-import com.pokechamp.calc.domain.engine.SingleFixedEventCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
@@ -237,10 +236,10 @@ class CalcViewModel(
         )
 
         if (asAttacker) {
-            val loadedMoves = item.moves.ifEmpty { resolveQuickMoves(species, current.allMoves) }
-            val firstAttackMove = loadedMoves.firstOrNull { it.category != MoveCategory.STATUS }
-                ?: loadedMoves.firstOrNull()
-                ?: current.selectedMove
+            val loadedMoves = item.moves.filter { it.isDamageCalculable }.ifEmpty {
+                resolveQuickMoves(species, current.allMoves)
+            }
+            val firstAttackMove = loadedMoves.firstOrNull() ?: current.selectedMove
             updateAndRecalc {
                 it.copy(
                     attacker = side,
@@ -250,10 +249,10 @@ class CalcViewModel(
                 )
             }
         } else {
-            val loadedMoves = item.moves.ifEmpty { resolveQuickMoves(species, current.allMoves) }
-            val firstAttackMove = loadedMoves.firstOrNull { it.category != MoveCategory.STATUS }
-                ?: loadedMoves.firstOrNull()
-                ?: current.defenderMove
+            val loadedMoves = item.moves.filter { it.isDamageCalculable }.ifEmpty {
+                resolveQuickMoves(species, current.allMoves)
+            }
+            val firstAttackMove = loadedMoves.firstOrNull() ?: current.defenderMove
             updateAndRecalc {
                 it.copy(
                     defender = side,
@@ -435,7 +434,7 @@ class CalcViewModel(
     }
 
     override fun onOpenDetailDialog() {
-        _uiState.update { recalculate(it.copy(isDetailDialogOpen = true)) }
+        _uiState.update { if (it.damageResult != null) recalculate(it.copy(isDetailDialogOpen = true)) else it }
     }
 
     override fun onDismissDetailDialog() {
@@ -630,6 +629,7 @@ class CalcViewModel(
     }
 
     override fun onSelectMove(move: MoveData) {
+        if (!move.isDamageCalculable) return
         viewModelScope.launch {
             runCatching { userPreferencesRepository.recordRecentMove(move.id) }
         }
@@ -952,6 +952,8 @@ class CalcViewModel(
                 }
                 MoveSpecialRule.RAGE_FIST -> conditions.copy(hitsTakenSinceEntry = value.coerceIn(0, 6))
                 MoveSpecialRule.LAST_RESPECTS -> conditions.copy(alliedFaintCount = value.coerceIn(0, 100))
+                MoveSpecialRule.SPIT_UP -> conditions.copy(stockpileCount = value.coerceIn(0, 3))
+                MoveSpecialRule.FICKLE_BEAM -> conditions.copy(fickleBeamDoubled = value == 160)
                 MoveSpecialRule.STORED_POWER -> conditions.copy(storedPowerBasePower = value.coerceIn(20, 860))
                 else -> return@updateAndRecalc cur
             }
@@ -1205,7 +1207,7 @@ class CalcViewModel(
             if (overwrite && !cur.isQueueOverwriteDialogOpen) return@getAndUpdate cur
             val atk = cur.attacker ?: return@getAndUpdate cur
             val def = cur.defender ?: return@getAndUpdate cur
-            val move = cur.selectedMove ?: return@getAndUpdate cur
+            val move = cur.selectedMove?.takeIf { it.isDamageCalculable } ?: return@getAndUpdate cur
             val replacesQueue = cur.hasDifferentQueueTarget
             if (replacesQueue && !overwrite) {
                 return@getAndUpdate cur.copy(isQueueOverwriteDialogOpen = true)
@@ -1230,7 +1232,7 @@ class CalcViewModel(
                 isQueueOverwriteDialogOpen = false
             ))
         }
-        if (previous.attacker == null || previous.defender == null || previous.selectedMove == null) return false
+        if (previous.attacker == null || previous.defender == null || previous.selectedMove?.isDamageCalculable != true) return false
         if (overwrite && !previous.isQueueOverwriteDialogOpen) return false
         return if (previous.hasDifferentQueueTarget) overwrite else !previous.timelineSteps.hasReachedManualAttackLimit()
     }
@@ -1269,7 +1271,7 @@ class CalcViewModel(
             labelJa = if (type == FixedEventType.SITRUS_BERRY) "オボン（1/4回復）" else type.labelJa,
             eventType = type
         )
-        return if (SingleFixedEventCalculator.isPreAttackEvent(type)) listOf(event) + steps else steps + event
+        return if (type.isEntryHazard) listOf(event) + steps else steps + event
     }
 
     override fun onEditQueueHp(maxHp: Int, startHp: Int) {
@@ -1304,7 +1306,7 @@ class CalcViewModel(
             val updated = cur.timelineSteps.map { step ->
                 if (step.id != stepId) step
                 else when (step) {
-                    is TimelineStep.AttackSnapshot -> step.copy(enabled = enabled)
+                    is TimelineStep.AttackSnapshot -> if (step.move.isDamageCalculable) step.copy(enabled = enabled) else step
                     is TimelineStep.FixedEvent -> step.copy(enabled = enabled)
                 }
             }
@@ -1336,15 +1338,8 @@ class CalcViewModel(
         val def = cur.defender ?: return
         val mv = cur.selectedMove ?: return
         val res = cur.damageResult ?: return
-        val enabledFixedSteps = cur.singleFixedSteps.filter { step ->
-            step.id == LIVE_CURRENT_STEP_ID ||
-                (step is TimelineStep.FixedEvent && step.enabled && !SingleFixedEventCalculator.isRecoveryForDefender(step, def))
-        }
-        val hasFixedEvents = enabledFixedSteps.any { it is TimelineStep.FixedEvent }
-        val enabledFixedTypes = enabledFixedSteps
-            .filterIsInstance<TimelineStep.FixedEvent>()
-            .map { it.eventType }
-            .toSet()
+        val enabledFixedSteps = DamageCalculator.fixedDamageSteps(cur.singleFixedSteps, def)
+        val enabledFixedTypes = enabledFixedSteps.map { it.eventType }.toSet()
         val entity = CalcShareFormatter.buildSingleSavedEntity(
             attacker = atk,
             defender = def,
@@ -1355,8 +1350,7 @@ class CalcViewModel(
             allAbilities = cur.allAbilities,
             allItems = cur.allItems,
             singleFixedEvents = enabledFixedTypes,
-            singleFixedSummary = cur.singleFixedSummary,
-            fixedEventTimelineSteps = if (hasFixedEvents) enabledFixedSteps else emptyList()
+            fixedEventTimelineSteps = enabledFixedSteps
         )
         viewModelScope.launch {
             calcHistoryRepository.saveResult(entity)
@@ -1402,8 +1396,7 @@ class CalcViewModel(
             defenderHpPercent = cur.defenderHpInput.percent,
             result = res,
             allAbilities = cur.allAbilities,
-            allItems = cur.allItems,
-            singleFixedSummary = cur.singleFixedSummary
+            allItems = cur.allItems
         )
     }
 
@@ -1467,6 +1460,9 @@ class CalcViewModel(
         val atk = state.attacker ?: return state
         val def = state.defender ?: return state
         val mv = state.selectedMove ?: return state
+        if (!mv.isDamageCalculable) {
+            return state.copy(damageResult = null, critDamageResult = null, isDetailDialogOpen = false)
+        }
         val requestedHits = state.field.manualHitCount
         val field = if (mv.hitRule == MoveHitRule.VARIABLE_2_TO_5 &&
             requestedHits != null && requestedHits !in variableHitCounts(atk)
@@ -1477,25 +1473,20 @@ class CalcViewModel(
         }
 
         val (normalResult, critResult) = if (state.isDetailDialogOpen) {
-            DamageCalculator.calculateWithCrit(atk, def, mv, field, state.defenderHpInput)
+            val (normal, crit) = DamageCalculator.calculateWithCrit(
+                atk, def, mv, field, state.defenderHpInput, fixedSteps = state.singleFixedSteps
+            )
+            normal to crit.takeUnless { it === normal }
         } else {
-            DamageCalculator.calculate(atk, def, mv, field, state.defenderHpInput, collectTrace = false) to null
+            DamageCalculator.calculate(
+                atk, def, mv, field, state.defenderHpInput,
+                collectTrace = false, fixedSteps = state.singleFixedSteps
+            ) to null
         }
-        val singleFixedSummary = SingleFixedEventCalculator.calculateFromTimeline(
-            attacker = atk,
-            defender = def,
-            move = mv,
-            field = field,
-            defenderHpInput = state.defenderHpInput,
-            baseResult = normalResult,
-            timelineSteps = state.singleFixedSteps,
-            liveStepId = LIVE_CURRENT_STEP_ID
-        )
         return state.copy(
             field = field,
             damageResult = normalResult,
-            critDamageResult = critResult,
-            singleFixedSummary = singleFixedSummary
+            critDamageResult = critResult
         )
     }
 
@@ -1546,7 +1537,7 @@ class CalcViewModel(
     ): List<MoveData> {
         val learnedIds = species.learnableMoveIdSet
         if (learnedIds.isEmpty()) {
-            return allMoves.filter { it.type in species.types && it.category != MoveCategory.STATUS }
+            return allMoves.filter { it.type in species.types && it.isDamageCalculable }
                 .sortedByDescending { it.basePower }
                 .take(4)
         }
@@ -1559,8 +1550,7 @@ class CalcViewModel(
             .distinct()
             .mapNotNull(byId::get)
             .toList()
-        val damaging = candidates.filter { it.category != MoveCategory.STATUS }
-        return damaging.ifEmpty { candidates }.take(4)
+        return candidates.filter { it.isDamageCalculable }.take(4)
     }
 
     private fun resolveNatureForStatSign(

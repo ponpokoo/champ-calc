@@ -3055,6 +3055,7 @@
       "accuracy": 100,
       "target": "SINGLE",
       "priority": 1,
+      "specialRule": "NONE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -3744,6 +3745,7 @@
       "accuracy": 100,
       "target": "SINGLE",
       "priority": 2,
+      "specialRule": "NONE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -4021,6 +4023,7 @@
       "accuracy": 100,
       "target": "SINGLE",
       "priority": 3,
+      "specialRule": "NONE",
       "flags": {
         "isContact": true,
         "isSlicing": false,
@@ -5909,7 +5912,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "FLING",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -7845,7 +7848,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "SPIT_UP",
       "flags": {
         "isContact": false,
         "isSlicing": false,
@@ -14742,7 +14745,7 @@
       "target": "SINGLE",
       "priority": 0,
       "hitRule": "SINGLE",
-      "specialRule": "NONE",
+      "specialRule": "FICKLE_BEAM",
       "flags": {
         "isContact": false,
         "isSlicing": false,

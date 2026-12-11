@@ -315,14 +315,14 @@ fun MoveQuickPickerSheet(
     prioritizeDamaging: Boolean = true,
     recommendedIds: List<String> = emptyList(),
     initialLearnableOnly: Boolean = false,
-    includeStatus: Boolean = true,
+    damageCalculableOnly: Boolean = false,
     onSelect: (MoveData) -> Unit,
     onDismiss: () -> Unit
 ) {
     val learnedIds = species?.learnableMoveIdSet.orEmpty()
     val searchIndex = catalog.moveSearchIndex
-    val options = remember(searchIndex, learnedIds, includeStatus) {
-        searchIndex.filterOptions(learnedIds, includeStatus)
+    val options = remember(searchIndex, learnedIds, damageCalculableOnly) {
+        searchIndex.filterOptions(learnedIds, damageCalculableOnly)
     }
     var query by remember { mutableStateOf("") }
     var selectedType by remember(species?.id) { mutableStateOf<PokemonType?>(null) }
@@ -335,9 +335,9 @@ fun MoveQuickPickerSheet(
     val visibleTypes = options.typesFor(learnableOnly)
     val effectiveType = options.selectedTypeFor(selectedType, learnableOnly)
     val filtered = remember(
-        searchIndex, query, effectiveType, learnableOnly, species, format, prioritizeDamaging, recommendedIds, includeStatus
+        searchIndex, query, effectiveType, learnableOnly, species, format, prioritizeDamaging, recommendedIds, damageCalculableOnly
     ) {
-        searchIndex.search(query, recommendedIds, effectiveType, species, format, learnableOnly, prioritizeDamaging, includeStatus)
+        searchIndex.search(query, recommendedIds, effectiveType, species, format, learnableOnly, prioritizeDamaging, damageCalculableOnly)
     }
 
     @Suppress("DEPRECATION")
@@ -685,7 +685,8 @@ private val ITEM_PICKER_PRIORITY_MEGA: Map<String, Int> =
 internal fun filterAndSortPickerItems(
     items: List<ItemData>,
     query: String = "",
-    compatibleMegaStoneIds: Set<String> = emptySet()
+    compatibleMegaStoneIds: Set<String> = emptySet(),
+    showConcreteTypeBoostItems: Boolean = false
 ): List<ItemData> {
     val norm = normalizeJaSearch(query)
     val priorityMap = if (compatibleMegaStoneIds.isNotEmpty()) ITEM_PICKER_PRIORITY_MEGA else ITEM_PICKER_PRIORITY_DEFAULT
@@ -700,8 +701,10 @@ internal fun filterAndSortPickerItems(
             item.id != BattleIds.GENERIC_TYPE_RESIST_BERRY
         ) return@filter false
         // Hide individual 18 1.2x type-boost items; show unified タイプ強化（1.2倍）
+        if (showConcreteTypeBoostItems && item.id == BattleIds.GENERIC_TYPE_BOOST_ITEM) return@filter false
         if (item.category == ItemCategory.POWER_BOOST &&
             item.targetType != null &&
+            !showConcreteTypeBoostItems &&
             item.id != BattleIds.NORMAL_GEM &&
             item.id != BattleIds.GENERIC_TYPE_BOOST_ITEM
         ) return@filter false
@@ -730,7 +733,8 @@ fun ItemQuickPickerSheet(
     items: List<ItemData>,
     compatibleMegaStoneIds: Set<String>,
     onSelect: (ItemData?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    showConcreteTypeBoostItems: Boolean = false
 ) {
     var query by remember { mutableStateOf("") }
     val norm = normalizeJaSearch(query)
@@ -739,11 +743,12 @@ fun ItemQuickPickerSheet(
             normalizeJaSearch("道具なし").contains(norm) ||
             "none".contains(norm)
     }
-    val filtered = remember(items, query, compatibleMegaStoneIds) {
+    val filtered = remember(items, query, compatibleMegaStoneIds, showConcreteTypeBoostItems) {
         filterAndSortPickerItems(
             items = items,
             query = query,
-            compatibleMegaStoneIds = compatibleMegaStoneIds
+            compatibleMegaStoneIds = compatibleMegaStoneIds,
+            showConcreteTypeBoostItems = showConcreteTypeBoostItems
         )
     }
     val listEntries: List<ItemData?> = remember(filtered, matchesNone) {

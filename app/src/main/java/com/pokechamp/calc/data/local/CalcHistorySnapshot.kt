@@ -107,7 +107,9 @@ data class BattlePowerConditionsSnapshot(
     val alliedFaintCountOnEntry: Int = 0,
     val attackerSpeedOverride: Int? = null,
     val defenderSpeedOverride: Int? = null,
-    val storedPowerBasePower: Int? = null
+    val storedPowerBasePower: Int? = null,
+    val stockpileCount: Int = 0,
+    val fickleBeamDoubled: Boolean = false
 ) {
     fun toDomain() = BattlePowerConditions(
         targetHasStatusForMove = targetHasStatusForMove,
@@ -124,7 +126,9 @@ data class BattlePowerConditionsSnapshot(
         alliedFaintCountOnEntry = alliedFaintCountOnEntry.coerceAtLeast(0),
         attackerSpeedOverride = attackerSpeedOverride?.takeIf { it in 1..10000 },
         defenderSpeedOverride = defenderSpeedOverride?.takeIf { it in 1..10000 },
-        storedPowerBasePower = storedPowerBasePower?.takeIf { it in 20..860 }
+        storedPowerBasePower = storedPowerBasePower?.takeIf { it in 20..860 },
+        stockpileCount = stockpileCount.coerceIn(0, 3),
+        fickleBeamDoubled = fickleBeamDoubled
     )
 
     companion object {
@@ -143,7 +147,9 @@ data class BattlePowerConditionsSnapshot(
             alliedFaintCountOnEntry = s.alliedFaintCountOnEntry,
             attackerSpeedOverride = s.attackerSpeedOverride,
             defenderSpeedOverride = s.defenderSpeedOverride,
-            storedPowerBasePower = s.storedPowerBasePower
+            storedPowerBasePower = s.storedPowerBasePower,
+            stockpileCount = s.stockpileCount,
+            fickleBeamDoubled = s.fickleBeamDoubled
         )
     }
 }

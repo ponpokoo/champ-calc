@@ -987,8 +987,6 @@
         "ガンジョウ",
         "sturdy"
       ],
-      "phase": "TIMELINE_SURVIVAL",
-      "ignoredByMoldBreaker": true,
       "shortDescJa": "HP満タンのとき致死ダメージをHP1で耐える"
     },
     {
@@ -1000,8 +998,6 @@
         "バケノカワ",
         "disguise"
       ],
-      "phase": "TIMELINE_SURVIVAL",
-      "ignoredByMoldBreaker": true,
       "shortDescJa": "攻撃ダメージを1度だけ防ぎ、最大HPの1/8のダメージを受ける"
     },
     {

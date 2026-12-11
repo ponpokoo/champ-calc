@@ -184,11 +184,6 @@
       "category": "SURVIVAL_BERRY",
       "unlockedInReg": "M-A",
       "isRemovable": true,
-      "timelineEffect": {
-        "trigger": "ON_FULL_HP_LETHAL",
-        "numerator": 1,
-        "denominator": 1
-      },
       "shortDescJa": "HP満タンのとき致死ダメージをHP1で耐える"
     },
     {

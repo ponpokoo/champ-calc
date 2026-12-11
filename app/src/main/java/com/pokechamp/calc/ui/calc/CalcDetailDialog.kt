@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pokechamp.calc.R
-import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleSide
@@ -96,7 +95,6 @@ fun CalcDetailDialog(
     move: MoveData,
     result: DamageResult,
     critResult: DamageResult?,
-    singleFixedSummary: SingleFixedEventSummary? = null,
     activeConditionTags: List<String>,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
@@ -263,7 +261,8 @@ fun CalcDetailDialog(
 
                     // Active Environment Modifiers & Conditions (placed prominently right above results)
                     val envNames = result.environmentImpacts.map { it.nameJa }.toSet()
-                    val nonEnvConditionTags = activeConditionTags.filterNot { it in envNames }
+                    val nonEnvConditionTags = activeConditionTags.filterNot { it in envNames } +
+                        result.appliedFixedDamage.map { "${it.labelJa} ${-it.damage}" }
                     if (result.environmentImpacts.isNotEmpty() || nonEnvConditionTags.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
@@ -326,139 +325,6 @@ fun CalcDetailDialog(
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Single-calc Fixed Event Combined Summary (when main-screen fixed damage/recovery toggles are active)
-                    if (singleFixedSummary != null) {
-                        val fixedTone = when {
-                            singleFixedSummary.koVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
-                            singleFixedSummary.koVerdict == KoVerdict.RANDOM_KO -> semantics.rollKo
-                            singleFixedSummary.hitsToKoMax <= 2 -> semantics.twoHitKo
-                            else -> semantics.safeSurvive
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(1.2.dp, fixedTone.accent.copy(alpha = 0.55f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = "定数込み",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = fixedTone.container,
-                                            contentColor = fixedTone.onContainer
-                                        ) {
-                                            Text(
-                                                text = singleFixedSummary.shortVerdictJa,
-                                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                                                fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = String.format(
-                                            Locale.JAPAN,
-                                            "%.1f%% 〜 %.1f%%",
-                                            singleFixedSummary.combinedMinPercent,
-                                            singleFixedSummary.combinedMaxPercent
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-
-                                val maxHpF = result.defenderMaxHp.coerceAtLeast(1).toFloat()
-                                val remMaxFrac = (singleFixedSummary.remainingHpMax / maxHpF).coerceIn(0f, 1f)
-                                val remMinFrac = (singleFixedSummary.remainingHpMin / maxHpF).coerceIn(0f, 1f)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(10.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                ) {
-                                    if (remMaxFrac > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(remMaxFrac)
-                                                .height(10.dp)
-                                                .clip(CircleShape)
-                                                .background(fixedTone.accent.copy(alpha = 0.42f))
-                                        )
-                                    }
-                                    if (remMinFrac > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(remMinFrac)
-                                                .height(10.dp)
-                                                .clip(CircleShape)
-                                                .background(fixedTone.accent)
-                                        )
-                                    }
-                                }
-
-                                Text(
-                                    text = "合計 ${singleFixedSummary.combinedMinDamage} 〜 ${singleFixedSummary.combinedMaxDamage} / 残HP ${singleFixedSummary.remainingHpMin} 〜 ${singleFixedSummary.remainingHpMax}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    singleFixedSummary.appliedEvents.forEach { ev ->
-                                        val deltaText = when {
-                                            ev.netDamageDelta > 0 -> "-${ev.netDamageDelta}"
-                                            ev.netDamageDelta < 0 -> "+${-ev.netDamageDelta}"
-                                            else -> "0"
-                                        }
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-                                        ) {
-                                            Text(
-                                                text = "${ev.labelJa} $deltaText",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -532,15 +398,14 @@ fun CalcDetailDialog(
                             }
 
                             DetailDamageBar(
-                                minDamage = result.minDamage,
-                                maxDamage = result.maxDamage,
-                                startHp = result.defenderStartHpRange.maxHp,
-                                maxHp = result.defenderMaxHp,
+                                result = result,
                                 barColor = normalTone.accent
                             )
 
+                            val hpText = result.remainingHpRange?.let { "残HP ${it.first} 〜 ${it.last}" }
+                                ?: "開始HP ${result.defenderStartHpRange.maxHp}"
                             Text(
-                                text = "ダメージ ${result.minDamage} 〜 ${result.maxDamage} / 開始HP ${result.defenderStartHpRange.maxHp} (最大 ${result.defenderMaxHp})",
+                                text = "ダメージ ${result.minDamage} 〜 ${result.maxDamage} / $hpText (最大 ${result.defenderMaxHp})",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -622,10 +487,7 @@ fun CalcDetailDialog(
                                     )
                                 }
                                 DetailDamageBar(
-                                    minDamage = critResult.minDamage,
-                                    maxDamage = critResult.maxDamage,
-                                    startHp = critResult.defenderStartHpRange.maxHp,
-                                    maxHp = critResult.defenderMaxHp,
+                                    result = critResult,
                                     barColor = critTone.accent
                                 )
                                 Text(
@@ -995,15 +857,15 @@ private fun DamageRollGrid(rolls: List<Int>, startHp: Int? = null) {
 
 @Composable
 private fun DetailDamageBar(
-    minDamage: Int,
-    maxDamage: Int,
-    startHp: Int,
-    maxHp: Int,
+    result: DamageResult,
     barColor: androidx.compose.ui.graphics.Color
 ) {
-    val safeMax = maxHp.coerceAtLeast(1).toFloat()
-    val remMaxFrac = ((startHp - minDamage).coerceAtLeast(0) / safeMax).coerceIn(0f, 1f)
-    val remMinFrac = ((startHp - maxDamage).coerceAtLeast(0) / safeMax).coerceIn(0f, 1f)
+    val safeMax = result.defenderMaxHp.coerceAtLeast(1).toFloat()
+    val startHp = result.defenderStartHpRange.maxHp
+    val remainingMax = result.remainingHpRange?.last ?: (startHp - result.minDamage)
+    val remainingMin = result.remainingHpRange?.first ?: (startHp - result.maxDamage)
+    val remMaxFrac = (remainingMax / safeMax).coerceIn(0f, 1f)
+    val remMinFrac = (remainingMin / safeMax).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier

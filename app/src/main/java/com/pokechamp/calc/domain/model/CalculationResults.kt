@@ -42,6 +42,8 @@ data class MultiHitRolls(
     val groups: List<HitRollGroup>
 )
 
+data class AppliedFixedDamage(val labelJa: String, val damage: Int)
+
 data class DamageResult(
     val attackerNameJa: String,
     val defenderNameJa: String,
@@ -69,7 +71,9 @@ data class DamageResult(
     val speedDetail: SpeedCalculationDetail? = null,
     val traceLines: List<CalculationTraceLine> = emptyList(),
     val environmentImpacts: List<EnvironmentImpact> = emptyList(),
-    val multiHitRolls: MultiHitRolls? = null
+    val multiHitRolls: MultiHitRolls? = null,
+    val appliedFixedDamage: List<AppliedFixedDamage> = emptyList(),
+    val remainingHpRange: IntRange? = null
 ) {
     val typeEffectivenessMultiplier: Double get() = typeEffectivenessQuarter / 4.0
 
@@ -109,7 +113,9 @@ data class DamageResult(
             speedDetail == other.speedDetail &&
             traceLines == other.traceLines &&
             environmentImpacts == other.environmentImpacts &&
-            multiHitRolls == other.multiHitRolls
+            multiHitRolls == other.multiHitRolls &&
+            appliedFixedDamage == other.appliedFixedDamage &&
+            remainingHpRange == other.remainingHpRange
     }
 
     override fun hashCode(): Int {
@@ -151,13 +157,21 @@ enum class FixedEventType(
     FRACTION_1_6("定数 1/6", false),
     FRACTION_1_4("定数 1/4", false),
     CUSTOM_PERCENT("カスタム%", false),
-    CUSTOM_FLAT("カスタム固定値", false)
+    CUSTOM_FLAT("カスタム固定値", false);
+
+    val isEntryHazard: Boolean
+        get() = when (this) {
+            STEALTH_ROCK, SPIKES_1, SPIKES_2, SPIKES_3 -> true
+            else -> false
+        }
 }
 
 sealed interface TimelineStep {
     val id: String
     val enabled: Boolean
     val labelJa: String
+    val isCalculationEnabled: Boolean
+        get() = enabled && (this !is AttackSnapshot || move.isDamageCalculable)
 
     data class AttackSnapshot(
         override val id: String,
@@ -213,8 +227,6 @@ data class TimelineStepOutcome(
     val remainingPctMin: Int,
     val remainingPctMax: Int,
     val sitrusTriggerProbability: Double,
-    val sashTriggerProbability: Double,
-    val disguiseBrokenProbability: Double,
     val recoveryBerryItemId: String? = null,
     val recoveryBerryTriggerProbability: Double = 0.0,
     val oranTriggerProbability: Double = 0.0
@@ -237,7 +249,6 @@ data class TimelineResult(
     val remainingPctMin: Int,
     val remainingPctMax: Int,
     val sitrusTriggerProbability: Double,
-    val sashTriggerProbability: Double,
     val totalStepCount: Int,
     val enabledStepCount: Int
 )

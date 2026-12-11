@@ -31,9 +31,9 @@ internal class MoveSearchIndex(moves: List<MoveData>) {
         )
     }
 
-    fun filterOptions(learnedIds: Set<String>, includeStatus: Boolean = true): MovePickerFilterOptions {
+    fun filterOptions(learnedIds: Set<String>, damageCalculableOnly: Boolean = false): MovePickerFilterOptions {
         val learnable = entries.filter { (move) ->
-            move.id in learnedIds && (includeStatus || move.category != MoveCategory.STATUS)
+            move.id in learnedIds && (!damageCalculableOnly || move.isDamageCalculable)
         }
         val types = learnable.mapTo(mutableSetOf()) { it.move.type }
         return MovePickerFilterOptions(learnable.size, PokemonType.entries.filter { it in types })
@@ -47,7 +47,7 @@ internal class MoveSearchIndex(moves: List<MoveData>) {
         format: BattleFormat,
         learnableOnly: Boolean,
         prioritizeDamaging: Boolean,
-        includeStatus: Boolean = true
+        damageCalculableOnly: Boolean = false
     ): List<MoveData> {
         val tokens = KanaSearchNormalizer.tokenize(query)
         val learnedIds = species?.learnableMoveIdSet.orEmpty()
@@ -55,7 +55,7 @@ internal class MoveSearchIndex(moves: List<MoveData>) {
         val speciesTypes = species?.types.orEmpty()
         val priority = priorityMoveIds.withIndex().associate { (index, id) -> id to index }
         val matches = entries.mapNotNull { (move, name, keys) ->
-            if (!includeStatus && move.category == MoveCategory.STATUS) return@mapNotNull null
+            if (damageCalculableOnly && !move.isDamageCalculable) return@mapNotNull null
             if (typeFilter != null && move.type != typeFilter) return@mapNotNull null
             val outsideLearnset = learnedIds.isNotEmpty() && move.id !in learnedIds
             if (learnableOnly && outsideLearnset) return@mapNotNull null

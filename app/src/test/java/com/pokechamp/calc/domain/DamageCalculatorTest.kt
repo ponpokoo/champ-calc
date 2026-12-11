@@ -359,7 +359,7 @@ class DamageCalculatorTest {
         assertEquals(65, koMegaStone.finalMovePower)
         assertEquals(97, koLifeOrb.finalMovePower) // pokeRound(65, 6144) = 97
 
-        // 7. Ruination (HP-halving) ignores Reflect & Multiscale
+        // 7. Ruination is outside damage calculation.
         val ruination = MoveData(
             id = "ruination", nameJa = "カタストロフィ", nameEn = "Ruination",
             type = PokemonType.DARK, category = MoveCategory.SPECIAL, basePower = 0,
@@ -370,8 +370,9 @@ class DamageCalculatorTest {
             BattleSide(garchomp), dnite, ruination,
             FieldState(defenderSide = SideConditions(lightScreen = true))
         )
-        assertEquals(99, ruinRes.minDamage)
-        assertEquals(99, ruinRes.maxDamage)
+        assertEquals("計算対象外", ruinRes.koSummaryJa)
+        assertEquals(0, ruinRes.minDamage)
+        assertEquals(0, ruinRes.maxDamage)
 
         // 8. Stored Power / Power Trip use direct power input and ignore attacker stat stages
         val storedPower = MoveData(

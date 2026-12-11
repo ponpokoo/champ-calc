@@ -80,7 +80,9 @@ data class BattlePowerConditions(
     val alliedFaintCountOnEntry: Int = 0,
     val attackerSpeedOverride: Int? = null,
     val defenderSpeedOverride: Int? = null,
-    val storedPowerBasePower: Int? = null
+    val storedPowerBasePower: Int? = null,
+    val stockpileCount: Int = 0,
+    val fickleBeamDoubled: Boolean = false
 ) {
     init {
         require(attackerCurrentHp == null || attackerCurrentHp > 0)
@@ -88,6 +90,7 @@ data class BattlePowerConditions(
         require(attackerSpeedOverride == null || attackerSpeedOverride in 1..10000)
         require(defenderSpeedOverride == null || defenderSpeedOverride in 1..10000)
         require(storedPowerBasePower == null || storedPowerBasePower in 20..860)
+        require(stockpileCount in 0..3)
     }
 }
 

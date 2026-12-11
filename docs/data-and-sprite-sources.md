@@ -16,6 +16,8 @@ ChampCalc で使用しているマスターデータおよびオフラインス�
 | `abilities.json` | 特性マスタ（ID・日本語/英語名・検索キー・説明） | ゲームデータ準拠（[Pokémon Showdown Champions abilities.ts](https://github.com/smogon/pokemon-showdown/blob/master/data/mods/champions/abilities.ts) / [abilities.ts](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)） |
 | `items.json` | 持ち物マスタ（ID・カテゴリ・対象タイプ・説明） | ゲームデータ準拠 |
 
+なげつけるの威力は [Champions 育成考察Wiki](https://champions.pokewiki.net/なげつける) を優先し、未掲載の同梱道具は [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Fling) の表を参照しています。道具を追加するときは、道具IDと威力を照合し、`domain/engine/FlingPower.kt` を更新してください。
+
 > [!NOTE]
 > `pokemon_champions_overlay.json` の `moveUsageSingle` / `moveUsageDouble` や今後の特性使用率データなど、外部集計から手動反映したデータについては、更新時に取得元 URL・取得日をこの表に追記してください。
 

@@ -74,7 +74,6 @@ import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
-import com.pokechamp.calc.domain.engine.SingleFixedEventSummary
 import com.pokechamp.calc.domain.engine.HpPercentRangeCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
@@ -260,7 +259,7 @@ fun CalcScreen(
 
     val attacker = state.attacker
     val defender = state.defender
-    val move = state.selectedMove
+    val move = state.damageResult?.move ?: state.selectedMove
     val activeConditionTags = remember(
         attacker,
         defender,
@@ -320,7 +319,7 @@ fun CalcScreen(
                 attacker = attacker,
                 defender = defender,
                 move = move,
-                quickMoves = state.attackerQuickMoves,
+                quickMoves = state.attackerQuickMoves.filter { it.isDamageCalculable },
                 field = state.field,
                 damageResult = state.damageResult,
                 allSpecies = state.allSpecies,
@@ -362,10 +361,10 @@ fun CalcScreen(
             defender = defender,
             move = move,
             result = state.damageResult,
-            singleFixedSummary = state.singleFixedSummary,
             timelineSteps = state.timelineSteps,
             timelineResult = state.timelineResult,
-            canAddAttack = state.hasDifferentQueueTarget || !state.timelineSteps.hasReachedManualAttackLimit(),
+            canAddAttack = move.isDamageCalculable &&
+                (state.hasDifferentQueueTarget || !state.timelineSteps.hasReachedManualAttackLimit()),
             onOpenDetailDialog = callbacks::onOpenDetailDialog,
             onOpenTimelineSheet = callbacks::onOpenTimelineSheet,
             onAddCurrentToQueue = {
@@ -412,7 +411,6 @@ fun CalcScreen(
             move = move,
             result = state.damageResult,
             critResult = state.critDamageResult,
-            singleFixedSummary = state.singleFixedSummary,
             activeConditionTags = activeConditionTags,
             allAbilities = state.allAbilities,
             allItems = state.allItems,
@@ -498,7 +496,7 @@ fun CalcScreen(
             prioritizeDamaging = true,
             recommendedIds = state.attackerQuickMoves.map { it.id },
             initialLearnableOnly = true,
-            includeStatus = false,
+            damageCalculableOnly = true,
             onSelect = callbacks::onSelectMove,
             onDismiss = callbacks::onDismissPicker
         )
@@ -525,7 +523,8 @@ fun CalcScreen(
             compatibleMegaStoneIds = MegaItemSync.megaFormsFor(attacker.species, state.allSpecies)
                 .map { it.requiredItemId }.toSet(),
             onSelect = callbacks::onSelectAttackerItem,
-            onDismiss = callbacks::onDismissPicker
+            onDismiss = callbacks::onDismissPicker,
+            showConcreteTypeBoostItems = move.specialRule == MoveSpecialRule.FLING
         )
 
         CalcPickerTarget.DEFENDER_ITEM -> ItemQuickPickerSheet(
@@ -1574,7 +1573,6 @@ private fun BottomFloatingResultBar(
     defender: BattleSide,
     move: MoveData,
     result: DamageResult?,
-    singleFixedSummary: SingleFixedEventSummary?,
     timelineSteps: List<TimelineStep>,
     timelineResult: TimelineResult?,
     canAddAttack: Boolean,
@@ -1597,8 +1595,8 @@ private fun BottomFloatingResultBar(
         else -> StatType.DEF
     }
 
-    val effectiveVerdict = singleFixedSummary?.koVerdict ?: result?.koVerdict
-    val effectiveHitsMax = singleFixedSummary?.hitsToKoMax ?: result?.hitsToKoMax ?: Int.MAX_VALUE
+    val effectiveVerdict = result?.koVerdict
+    val effectiveHitsMax = result?.hitsToKoMax ?: Int.MAX_VALUE
     val koTone = when {
         result == null -> semantics.safeSurvive
         effectiveVerdict == KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
@@ -1613,14 +1611,17 @@ private fun BottomFloatingResultBar(
     )
 
     val shortVerdict = when {
-        singleFixedSummary != null -> singleFixedSummary.shortVerdictJa
         result != null -> when (result.koVerdict) {
-            KoVerdict.GUARANTEED_KO -> "確定1発"
-            KoVerdict.RANDOM_KO -> "乱数1発 ${(result.singleTurnKoProbability * 100.0).roundToInt()}%"
+            KoVerdict.GUARANTEED_KO -> result.koSummaryJa
+            KoVerdict.RANDOM_KO -> {
+                val probability = (result.singleTurnKoProbability * 100.0).roundToInt()
+                if (result.hitsToKoMin == 0) "定数で撃破 $probability%" else "乱数1発 $probability%"
+            }
             KoVerdict.GUARANTEED_SURVIVE -> result.koSummaryJa
                 .substringBefore("(")
                 .trim()
         }
+        !move.isDamageCalculable -> "計算対象外"
         else -> "—"
     }
 
@@ -1649,7 +1650,7 @@ private fun BottomFloatingResultBar(
                     .fillMaxWidth()
                     .heightIn(min = 66.dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .clickable(onClick = onOpenDetailDialog)
+                    .clickable(enabled = result != null, onClick = onOpenDetailDialog)
             ) {
                 Row(
                     modifier = Modifier
@@ -1691,8 +1692,8 @@ private fun BottomFloatingResultBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val displayMinDamage = singleFixedSummary?.combinedMinDamage ?: result?.minDamage
-                            val displayMaxDamage = singleFixedSummary?.combinedMaxDamage ?: result?.maxDamage
+                            val displayMinDamage = result?.minDamage
+                            val displayMaxDamage = result?.maxDamage
                             Text(
                                 text = if (displayMinDamage != null && displayMaxDamage != null) {
                                     "${displayMinDamage}〜${displayMaxDamage}"
@@ -1735,16 +1736,14 @@ private fun BottomFloatingResultBar(
                         // Dual-tone remaining HP bar
                         val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
                         val startHp = result?.defenderStartHpRange?.maxHp ?: 0
-                        val remMaxFrac = when {
-                            singleFixedSummary != null -> (singleFixedSummary.remainingHpMax / maxHpF).coerceIn(0f, 1f)
-                            result != null -> ((startHp - result.minDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
-                            else -> 1f
-                        }
-                        val remMinFrac = when {
-                            singleFixedSummary != null -> (singleFixedSummary.remainingHpMin / maxHpF).coerceIn(0f, 1f)
-                            result != null -> ((startHp - result.maxDamage).coerceAtLeast(0) / maxHpF).coerceIn(0f, 1f)
-                            else -> 1f
-                        }
+                        val remMaxFrac = result?.let {
+                            val remaining = it.remainingHpRange?.last ?: (startHp - it.minDamage)
+                            (remaining / maxHpF).coerceIn(0f, 1f)
+                        } ?: 1f
+                        val remMinFrac = result?.let {
+                            val remaining = it.remainingHpRange?.first ?: (startHp - it.maxDamage)
+                            (remaining / maxHpF).coerceIn(0f, 1f)
+                        } ?: 1f
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1772,8 +1771,8 @@ private fun BottomFloatingResultBar(
                             }
                         }
 
-                        val displayMinPct = singleFixedSummary?.combinedMinPercent ?: result?.minPercent
-                        val displayMaxPct = singleFixedSummary?.combinedMaxPercent ?: result?.maxPercent
+                        val displayMinPct = result?.minPercent
+                        val displayMaxPct = result?.maxPercent
                         Text(
                             text = if (displayMinPct != null && displayMaxPct != null) {
                                 String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
@@ -1818,7 +1817,7 @@ private fun BottomFloatingResultBar(
 
             // 2. Compact active weather/terrain & fixed-event strip (only when present)
             val envImpacts = result?.environmentImpacts.orEmpty()
-            val appliedFixed = singleFixedSummary?.appliedEvents.orEmpty()
+            val appliedFixed = result?.appliedFixedDamage.orEmpty()
             if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -1828,11 +1827,6 @@ private fun BottomFloatingResultBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     appliedFixed.forEach { ev ->
-                        val deltaText = when {
-                            ev.netDamageDelta > 0 -> "-${ev.netDamageDelta}"
-                            ev.netDamageDelta < 0 -> "+${-ev.netDamageDelta}"
-                            else -> "0"
-                        }
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
@@ -1840,7 +1834,7 @@ private fun BottomFloatingResultBar(
                             border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                         ) {
                             Text(
-                                text = "${ev.labelJa} $deltaText",
+                                text = "${ev.labelJa} ${-ev.damage}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1983,7 +1977,7 @@ private fun BottomFloatingResultBar(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = if (canAddAttack) "+ キュー追加" else "追加上限",
+                            text = if (canAddAttack || !move.isDamageCalculable) "+ キュー追加" else "追加上限",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,

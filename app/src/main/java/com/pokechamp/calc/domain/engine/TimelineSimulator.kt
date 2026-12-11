@@ -16,24 +16,20 @@ import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.TimelineStepOutcome
 
 /**
- * Exact DP convolution timeline simulator over (hp in 0..maxHp, survival flags) using
+ * Exact DP convolution timeline simulator over (hp in 0..maxHp, recovery berry flags) using
  * DoubleArray ping-pong buffers with zero Monte Carlo approximation.
  *
  * State bitmask:
  *   bit 0 (1): Recovery berry consumed (Sitrus / Oran)
- *   bit 1 (2): Focus Sash / Sturdy consumed
- *   bit 2 (4): Disguise broken
- *   bit 3 (8): Auto Sitrus Berry triggered during this simulation
- *   bit 4 (16): Auto Oran Berry triggered during this simulation
+ *   bit 1 (2): Auto Sitrus Berry triggered during this simulation
+ *   bit 2 (4): Auto Oran Berry triggered during this simulation
  */
 object TimelineSimulator {
 
     private const val FLAG_BERRY_CONSUMED = 1 shl 0
-    private const val FLAG_SASH_CONSUMED = 1 shl 1
-    private const val FLAG_DISGUISE_BROKEN = 1 shl 2
-    private const val FLAG_AUTO_SITRUS_TRIGGERED = 1 shl 3
-    private const val FLAG_AUTO_ORAN_TRIGGERED = 1 shl 4
-    private const val FLAG_BITS = 5
+    private const val FLAG_AUTO_SITRUS_TRIGGERED = 1 shl 1
+    private const val FLAG_AUTO_ORAN_TRIGGERED = 1 shl 2
+    private const val FLAG_BITS = 3
     private const val FLAG_COUNT = 1 shl FLAG_BITS
 
     private val VAR_2_TO_5_WEIGHTS = doubleArrayOf(0.0, 0.0, 0.35, 0.35, 0.15, 0.15)
@@ -45,19 +41,6 @@ object TimelineSimulator {
         ORAN(BattleIds.ORAN_BERRY, FLAG_AUTO_ORAN_TRIGGERED)
     }
 
-    private data class DefenderSurvivalConfig(
-        val autoBerry: AutoRecoveryBerry,
-        val hasFocusSash: Boolean,
-        val hasSturdy: Boolean,
-        val hasDisguise: Boolean
-    ) {
-        // Mold Breaker bypasses Sturdy and Disguise, but Focus Sash still works.
-        fun canUseSashOrSturdy(moldBreaker: Boolean): Boolean =
-            hasFocusSash || (hasSturdy && !moldBreaker)
-
-        fun canUseDisguise(moldBreaker: Boolean): Boolean = hasDisguise && !moldBreaker
-    }
-
     private data class RunSummary(
         val stepOutcomes: List<TimelineStepOutcome>,
         val finalKoProbability: Double,
@@ -66,8 +49,7 @@ object TimelineSimulator {
         val remainingHpMax: Int,
         val remainingPctMin: Int,
         val remainingPctMax: Int,
-        val sitrusTriggerProbability: Double,
-        val sashTriggerProbability: Double
+        val sitrusTriggerProbability: Double
     )
 
     fun simulateQueue(start: TimelineStart, steps: List<TimelineStep>): TimelineResult =
@@ -86,11 +68,10 @@ object TimelineSimulator {
         steps: List<TimelineStep>,
         defenderHpInput: DefenderHpInput = DefenderHpInput(),
         defenderHasSitrusBerry: Boolean? = null,
-        defenderHasFocusSash: Boolean? = null,
-        defenderHasDisguise: Boolean? = null,
         sitrusAlreadyConsumed: Boolean? = null,
         fixedEventField: FieldState = FieldState(),
-        queueStart: TimelineStart? = null
+        queueStart: TimelineStart? = null,
+        scaleMovePowerByCurrentHp: Boolean = queueStart != null
     ): TimelineResult {
         val maxHp = queueStart?.maxHp ?: StatCalculator.calculateAll(defender).hp
         val hpRange = queueStart?.exactHp?.coerceIn(0, maxHp)?.let { hp ->
@@ -112,18 +93,9 @@ object TimelineSimulator {
             }
         }
 
-        fun resolveSurvival(stepDefender: BattleSide): DefenderSurvivalConfig = DefenderSurvivalConfig(
-            autoBerry = resolveAutoBerry(if (queueStart != null) defender else stepDefender),
-            hasFocusSash = defenderHasFocusSash
-                ?: (stepDefender.itemActive && stepDefender.itemId == BattleIds.FOCUS_SASH),
-            hasSturdy = stepDefender.abilityActive && stepDefender.abilityId == BattleIds.STURDY,
-            hasDisguise = defenderHasDisguise
-                ?: (stepDefender.abilityActive && stepDefender.abilityId == BattleIds.DISGUISE)
-        )
-
         val hpScalingRolls = mutableMapOf<Int, (Int) -> DamageCalculator.RollComputation>()
         val attackRolls = steps.map { step ->
-            if (step is TimelineStep.AttackSnapshot && step.enabled) {
+            if (step is TimelineStep.AttackSnapshot && step.isCalculationEnabled) {
                 val stepDefender = step.defenderFor(defender)
                 DamageCalculator.computeRolls(
                     attacker = step.attacker, defender = stepDefender, move = step.move,
@@ -134,9 +106,9 @@ object TimelineSimulator {
                 null
             }
         }
-        if (queueStart != null) {
+        if (scaleMovePowerByCurrentHp) {
             steps.forEachIndexed { index, step ->
-                if (step is TimelineStep.AttackSnapshot && step.enabled &&
+                if (step is TimelineStep.AttackSnapshot && step.isCalculationEnabled &&
                     step.move.specialRule == MoveSpecialRule.HP_SCALING_TARGET
                 ) {
                     val stepDefender = step.defenderFor(defender)
@@ -154,13 +126,16 @@ object TimelineSimulator {
             }
         }
 
-        val defaultSurvival = resolveSurvival(defender)
-        val stepSurvivals = steps.map { step ->
-            if (step is TimelineStep.AttackSnapshot) resolveSurvival(step.defenderFor(defender))
-            else defaultSurvival
+        val defaultAutoBerry = resolveAutoBerry(defender)
+        val stepAutoBerries = steps.map { step ->
+            if (queueStart == null && step is TimelineStep.AttackSnapshot) {
+                resolveAutoBerry(step.defenderFor(defender))
+            } else {
+                defaultAutoBerry
+            }
         }
-        val hasAnyAutoBerry = defaultSurvival.autoBerry != AutoRecoveryBerry.NONE ||
-            stepSurvivals.any { it.autoBerry != AutoRecoveryBerry.NONE }
+        val hasAnyAutoBerry = defaultAutoBerry != AutoRecoveryBerry.NONE ||
+            stepAutoBerries.any { it != AutoRecoveryBerry.NONE }
 
         val conservativeRun = runExactDp(
             defender = defender,
@@ -169,8 +144,7 @@ object TimelineSimulator {
             attackRolls = attackRolls,
             hpScalingRolls = hpScalingRolls,
             manualSitrusConsumesBerry = queueStart == null,
-            stepSurvivals = stepSurvivals,
-            defaultSurvival = defaultSurvival,
+            stepAutoBerries = stepAutoBerries,
             hasAnyAutoBerry = hasAnyAutoBerry,
             startHpMin = hpRange.maxHp,
             startHpMax = hpRange.maxHp,
@@ -186,8 +160,7 @@ object TimelineSimulator {
                 attackRolls = attackRolls,
                 hpScalingRolls = hpScalingRolls,
                 manualSitrusConsumesBerry = queueStart == null,
-                stepSurvivals = stepSurvivals,
-                defaultSurvival = defaultSurvival,
+                stepAutoBerries = stepAutoBerries,
                 hasAnyAutoBerry = hasAnyAutoBerry,
                 startHpMin = hpRange.minHp,
                 startHpMax = hpRange.minHp,
@@ -209,8 +182,7 @@ object TimelineSimulator {
                     attackRolls = attackRolls,
                     hpScalingRolls = hpScalingRolls,
                     manualSitrusConsumesBerry = queueStart == null,
-                    stepSurvivals = stepSurvivals,
-                    defaultSurvival = defaultSurvival,
+                    stepAutoBerries = stepAutoBerries,
                     hasAnyAutoBerry = hasAnyAutoBerry,
                     startHpMin = hpRange.minHp,
                     startHpMax = hpRange.maxHp,
@@ -247,9 +219,8 @@ object TimelineSimulator {
             remainingPctMin = selectedRun.remainingPctMin,
             remainingPctMax = selectedRun.remainingPctMax,
             sitrusTriggerProbability = selectedRun.sitrusTriggerProbability,
-            sashTriggerProbability = selectedRun.sashTriggerProbability,
             totalStepCount = steps.size,
-            enabledStepCount = steps.count { it.enabled }
+            enabledStepCount = steps.count { it.isCalculationEnabled }
         )
     }
 
@@ -343,8 +314,7 @@ object TimelineSimulator {
         attackRolls: List<DamageCalculator.RollComputation?>,
         hpScalingRolls: Map<Int, (Int) -> DamageCalculator.RollComputation>,
         manualSitrusConsumesBerry: Boolean,
-        stepSurvivals: List<DefenderSurvivalConfig>,
-        defaultSurvival: DefenderSurvivalConfig,
+        stepAutoBerries: List<AutoRecoveryBerry>,
         hasAnyAutoBerry: Boolean,
         startHpMin: Int,
         startHpMax: Int,
@@ -367,15 +337,15 @@ object TimelineSimulator {
         val outcomes = ArrayList<TimelineStepOutcome>(steps.size)
 
         for ((index, step) in steps.withIndex()) {
-            val survival = stepSurvivals.getOrElse(index) { defaultSurvival }
-            if (step.enabled) {
+            val autoBerry = stepAutoBerries[index]
+            if (step.isCalculationEnabled) {
                 when (step) {
                     is TimelineStep.AttackSnapshot -> {
                         val rollsByHp = hpScalingRolls[index]
                         val swapped = if (rollsByHp != null) {
-                            applyHpScaledAttack(curr, next, maxHp, step, survival, rollsByHp)
+                            applyHpScaledAttack(curr, next, maxHp, step, autoBerry, rollsByHp)
                         } else {
-                            applyAttackStep(curr, next, maxHp, step, survival, checkNotNull(attackRolls[index]))
+                            applyAttackStep(curr, next, maxHp, step, autoBerry, checkNotNull(attackRolls[index]))
                         }
                         curr = swapped.first
                         next = swapped.second
@@ -402,7 +372,7 @@ object TimelineSimulator {
                                 next = next,
                                 maxHp = maxHp,
                                 amount = amount,
-                                autoBerry = survival.autoBerry
+                                autoBerry = autoBerry
                             )
                         }
                         val tmp = curr
@@ -421,15 +391,15 @@ object TimelineSimulator {
                     is TimelineStep.FixedEvent -> step.effectiveLabelJa
                     else -> step.labelJa
                 },
-                enabled = step.enabled
+                enabled = step.isCalculationEnabled
             )
-            val triggerProbability = when (survival.autoBerry) {
+            val triggerProbability = when (autoBerry) {
                 AutoRecoveryBerry.SITRUS -> outcome.sitrusTriggerProbability - (previous?.sitrusTriggerProbability ?: 0.0)
                 AutoRecoveryBerry.ORAN -> outcome.oranTriggerProbability - (previous?.oranTriggerProbability ?: 0.0)
                 AutoRecoveryBerry.NONE -> 0.0
             }.coerceIn(0.0, 1.0)
             outcomes.add(outcome.copy(
-                recoveryBerryItemId = survival.autoBerry.itemId,
+                recoveryBerryItemId = autoBerry.itemId,
                 recoveryBerryTriggerProbability = triggerProbability
             ))
         }
@@ -443,8 +413,7 @@ object TimelineSimulator {
             remainingHpMax = finalSnap.remainingHpMax,
             remainingPctMin = finalSnap.remainingPctMin,
             remainingPctMax = finalSnap.remainingPctMax,
-            sitrusTriggerProbability = finalSnap.sitrusTriggerProbability,
-            sashTriggerProbability = finalSnap.sashTriggerProbability
+            sitrusTriggerProbability = finalSnap.sitrusTriggerProbability
         )
     }
 
@@ -453,7 +422,7 @@ object TimelineSimulator {
         next: DoubleArray,
         maxHp: Int,
         step: TimelineStep.AttackSnapshot,
-        survival: DefenderSurvivalConfig,
+        autoBerry: AutoRecoveryBerry,
         rollsByHp: (Int) -> DamageCalculator.RollComputation
     ): Pair<DoubleArray, DoubleArray> {
         next.fill(0.0)
@@ -475,15 +444,12 @@ object TimelineSimulator {
                 // With one hit, all branches can go directly to the shared output.
                 applySingleHit(
                     curr = curr,
-                    nextDisguiseOrZero = next,
+                    nextAlreadyFainted = next,
                     nextDamaged = next,
                     maxHp = maxHp,
-                    autoBerry = survival.autoBerry,
-                    canUseSashOrSturdy = survival.canUseSashOrSturdy(comp.moldBreaker),
-                    canUseDisguise = survival.canUseDisguise(comp.moldBreaker),
+                    autoBerry = autoBerry,
                     rollsFullHp = comp.rollsAtFullHp,
                     rollsBelowFullHp = comp.rollsBelowFullHp,
-                    isHpHalving = comp.isHpHalving,
                     stateIndices = statesAtHp
                 )
                 continue
@@ -492,46 +458,39 @@ object TimelineSimulator {
             // Additional hits need a separate distribution for each starting HP's rolls.
             input.fill(0.0)
             curr.copyInto(input, destinationOffset = first, startIndex = first, endIndex = end)
-            val outcome = applyAttackStep(input, scratch, maxHp, step, survival, comp).first
+            val outcome = applyAttackStep(input, scratch, maxHp, step, autoBerry, comp).first
             for (i in outcome.indices) next[i] += outcome[i]
         }
         return next to curr
     }
 
     private fun DamageCalculator.RollComputation.dealsNoDamage(): Boolean =
-        typeEffectivenessQuarter == 0 ||
-            (!isHpHalving && rollsAtFullHp[15] == 0 && rollsBelowFullHp[15] == 0)
+        typeEffectivenessQuarter == 0 || (rollsAtFullHp[15] == 0 && rollsBelowFullHp[15] == 0)
 
     private fun applyAttackStep(
         curr: DoubleArray,
         next: DoubleArray,
         maxHp: Int,
         step: TimelineStep.AttackSnapshot,
-        survival: DefenderSurvivalConfig,
+        autoBerry: AutoRecoveryBerry,
         comp: DamageCalculator.RollComputation
     ): Pair<DoubleArray, DoubleArray> {
         if (comp.dealsNoDamage()) return curr to next
-
-        val canUseSashOrSturdy = survival.canUseSashOrSturdy(comp.moldBreaker)
-        val canUseDisguise = survival.canUseDisguise(comp.moldBreaker)
 
         if (!comp.resistBerryTriggered) {
             var curBuf = curr
             var nxtBuf = next
 
-            fun doSingleHit(rollsFull: IntArray, rollsBelow: IntArray, isHpHalving: Boolean) {
+            fun doSingleHit(rollsFull: IntArray, rollsBelow: IntArray) {
                 nxtBuf.fill(0.0)
                 applySingleHit(
                     curr = curBuf,
-                    nextDisguiseOrZero = nxtBuf,
+                    nextAlreadyFainted = nxtBuf,
                     nextDamaged = nxtBuf,
                     maxHp = maxHp,
-                    autoBerry = survival.autoBerry,
-                    canUseSashOrSturdy = canUseSashOrSturdy,
-                    canUseDisguise = canUseDisguise,
+                    autoBerry = autoBerry,
                     rollsFullHp = rollsFull,
-                    rollsBelowFullHp = rollsBelow,
-                    isHpHalving = isHpHalving
+                    rollsBelowFullHp = rollsBelow
                 )
                 val tmp = curBuf
                 curBuf = nxtBuf
@@ -541,26 +500,25 @@ object TimelineSimulator {
             if (comp.tripleAxelRollsFullHp != null && comp.tripleAxelRollsBelowFullHp != null) {
                 val hits = (step.hitCountOverride ?: step.field.manualHitCount ?: 3).coerceIn(1, 3)
                 for (i in 0 until hits) {
-                    doSingleHit(comp.tripleAxelRollsFullHp[i], comp.tripleAxelRollsBelowFullHp[i], false)
+                    doSingleHit(comp.tripleAxelRollsFullHp[i], comp.tripleAxelRollsBelowFullHp[i])
                 }
                 return curBuf to nxtBuf
             }
 
             if (comp.parentalBondSecondHitFullHp != null && comp.parentalBondSecondHitBelowFullHp != null) {
-                doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
-                doSingleHit(comp.parentalBondSecondHitFullHp, comp.parentalBondSecondHitBelowFullHp, false)
+                doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
+                doSingleHit(comp.parentalBondSecondHitFullHp, comp.parentalBondSecondHitBelowFullHp)
                 return curBuf to nxtBuf
             }
 
             when (step.move.hitRule) {
                 MoveHitRule.SINGLE -> {
-                    doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, comp.isHpHalving)
+                    doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
                 }
                 MoveHitRule.FIXED_MULTI -> {
-                    val hits = (step.hitCountOverride ?: step.field.manualHitCount ?: step.move.fixedHitCount ?: 2)
-                        .coerceAtLeast(1)
+                    val hits = fixedHitCount(step.move, step.attacker, step.field, step.hitCountOverride)
                     repeat(hits) {
-                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                        doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
                     }
                 }
                 MoveHitRule.VARIABLE_2_TO_5 -> {
@@ -569,13 +527,13 @@ object TimelineSimulator {
                     val fixedHits = specifiedHits ?: counts.singleOrNull()
                     if (fixedHits != null) {
                         repeat(fixedHits) {
-                            doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                            doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
                         }
                     } else {
                         val weights = if (counts.first == 4) LOADED_DICE_WEIGHTS else VAR_2_TO_5_WEIGHTS
                         val combined = DoubleArray(curBuf.size)
                         for (hit in 1..5) {
-                            doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                            doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
                             val w = weights[hit]
                             if (w > 0.0) {
                                 for (i in curBuf.indices) {
@@ -588,7 +546,7 @@ object TimelineSimulator {
                     }
                 }
                 MoveHitRule.TRIPLE_AXEL_SCALING -> {
-                    doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, false)
+                    doSingleHit(comp.rollsAtFullHp, comp.rollsBelowFullHp)
                 }
             }
 
@@ -606,33 +564,26 @@ object TimelineSimulator {
             rollsBelow: IntArray,
             rollsFullNoBerry: IntArray,
             rollsBelowNoBerry: IntArray,
-            isHpHalving: Boolean
         ) {
             tmpUnconsumed.fill(0.0)
             tmpConsumed.fill(0.0)
             applySingleHit(
                 curr = unconsumed,
-                nextDisguiseOrZero = tmpUnconsumed,
+                nextAlreadyFainted = tmpUnconsumed,
                 nextDamaged = tmpConsumed,
                 maxHp = maxHp,
-                autoBerry = survival.autoBerry,
-                canUseSashOrSturdy = canUseSashOrSturdy,
-                canUseDisguise = canUseDisguise,
+                autoBerry = autoBerry,
                 rollsFullHp = rollsFull,
-                rollsBelowFullHp = rollsBelow,
-                isHpHalving = isHpHalving
+                rollsBelowFullHp = rollsBelow
             )
             applySingleHit(
                 curr = consumed,
-                nextDisguiseOrZero = tmpConsumed,
+                nextAlreadyFainted = tmpConsumed,
                 nextDamaged = tmpConsumed,
                 maxHp = maxHp,
-                autoBerry = survival.autoBerry,
-                canUseSashOrSturdy = canUseSashOrSturdy,
-                canUseDisguise = canUseDisguise,
+                autoBerry = autoBerry,
                 rollsFullHp = rollsFullNoBerry,
-                rollsBelowFullHp = rollsBelowNoBerry,
-                isHpHalving = isHpHalving
+                rollsBelowFullHp = rollsBelowNoBerry
             )
             val uSwap = unconsumed
             unconsumed = tmpUnconsumed
@@ -652,29 +603,26 @@ object TimelineSimulator {
                     rollsFull = comp.tripleAxelRollsFullHp[i],
                     rollsBelow = comp.tripleAxelRollsBelowFullHp[i],
                     rollsFullNoBerry = comp.tripleAxelRollsFullHpWithoutResistBerry?.get(i) ?: comp.tripleAxelRollsFullHp[i],
-                    rollsBelowNoBerry = comp.tripleAxelRollsBelowFullHpWithoutResistBerry?.get(i) ?: comp.tripleAxelRollsBelowFullHp[i],
-                    isHpHalving = false
+                    rollsBelowNoBerry = comp.tripleAxelRollsBelowFullHpWithoutResistBerry?.get(i) ?: comp.tripleAxelRollsBelowFullHp[i]
                 )
             }
         } else if (comp.parentalBondSecondHitFullHp != null && comp.parentalBondSecondHitBelowFullHp != null) {
-            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, false)
+            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
             doResistBerrySplitHit(
                 rollsFull = comp.parentalBondSecondHitFullHp,
                 rollsBelow = comp.parentalBondSecondHitBelowFullHp,
                 rollsFullNoBerry = comp.parentalBondSecondHitFullHpWithoutResistBerry ?: comp.parentalBondSecondHitFullHp,
-                rollsBelowNoBerry = comp.parentalBondSecondHitBelowFullHpWithoutResistBerry ?: comp.parentalBondSecondHitBelowFullHp,
-                isHpHalving = false
+                rollsBelowNoBerry = comp.parentalBondSecondHitBelowFullHpWithoutResistBerry ?: comp.parentalBondSecondHitBelowFullHp
             )
         } else {
             when (step.move.hitRule) {
                 MoveHitRule.SINGLE -> {
-                    doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, comp.isHpHalving)
+                    doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
                 }
                 MoveHitRule.FIXED_MULTI -> {
-                    val hits = (step.hitCountOverride ?: step.field.manualHitCount ?: step.move.fixedHitCount ?: 2)
-                        .coerceAtLeast(1)
+                    val hits = fixedHitCount(step.move, step.attacker, step.field, step.hitCountOverride)
                     repeat(hits) {
-                        doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, false)
+                        doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
                     }
                 }
                 MoveHitRule.VARIABLE_2_TO_5 -> {
@@ -683,13 +631,13 @@ object TimelineSimulator {
                     val fixedHits = specifiedHits ?: counts.singleOrNull()
                     if (fixedHits != null) {
                         repeat(fixedHits) {
-                            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, false)
+                            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
                         }
                     } else {
                         val weights = if (counts.first == 4) LOADED_DICE_WEIGHTS else VAR_2_TO_5_WEIGHTS
                         val combined = DoubleArray(curr.size)
                         for (hit in 1..5) {
-                            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, false)
+                            doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
                             val w = weights[hit]
                             if (w > 0.0) {
                                 for (i in combined.indices) {
@@ -702,7 +650,7 @@ object TimelineSimulator {
                     }
                 }
                 MoveHitRule.TRIPLE_AXEL_SCALING -> {
-                    doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry, false)
+                    doResistBerrySplitHit(comp.rollsAtFullHp, comp.rollsBelowFullHp, rollsFullNoBerry, rollsBelowNoBerry)
                 }
             }
         }
@@ -715,15 +663,12 @@ object TimelineSimulator {
 
     private fun applySingleHit(
         curr: DoubleArray,
-        nextDisguiseOrZero: DoubleArray,
+        nextAlreadyFainted: DoubleArray,
         nextDamaged: DoubleArray,
         maxHp: Int,
         autoBerry: AutoRecoveryBerry,
-        canUseSashOrSturdy: Boolean,
-        canUseDisguise: Boolean,
         rollsFullHp: IntArray,
         rollsBelowFullHp: IntArray,
-        isHpHalving: Boolean,
         stateIndices: IntRange = curr.indices
     ) {
         for (idx in stateIndices) {
@@ -734,60 +679,24 @@ object TimelineSimulator {
             val flags = stateFlags(idx)
 
             if (hp == 0) {
-                nextDisguiseOrZero[idx] += prob
-                continue
-            }
-
-            // Disguise (Mimikyu): absorbs hit and deals 1/8 maxHp damage
-            if (canUseDisguise && (flags and FLAG_DISGUISE_BROKEN) == 0) {
-                val disguiseDmg = maxOf(1, maxHp / 8)
-                var nextHp = maxOf(0, hp - disguiseDmg)
-                var nextFlags = flags or FLAG_DISGUISE_BROKEN
-                if (nextHp > 0 && autoBerry != AutoRecoveryBerry.NONE &&
-                    (nextFlags and FLAG_BERRY_CONSUMED) == 0 && nextHp <= maxHp / 2
-                ) {
-                    val heal = when (autoBerry) {
-                        AutoRecoveryBerry.SITRUS -> maxOf(1, maxHp / 4)
-                        AutoRecoveryBerry.ORAN -> 10
-                        AutoRecoveryBerry.NONE -> 0
-                    }
-                    nextHp = minOf(maxHp, nextHp + heal)
-                    nextFlags = nextFlags or FLAG_BERRY_CONSUMED or autoBerry.triggerFlag
-                }
-                nextDisguiseOrZero[stateIndex(nextHp, nextFlags)] += prob
+                nextAlreadyFainted[idx] += prob
                 continue
             }
 
             val isFullHp = hp == maxHp
-            val canSurviveWithSash = isFullHp && canUseSashOrSturdy && (flags and FLAG_SASH_CONSUMED) == 0
 
-            if (isHpHalving) {
-                val dmg = maxOf(1, hp / 2)
+            val rolls = if (isFullHp) rollsFullHp else rollsBelowFullHp
+            val branchProb = prob / 16.0
+            for (r in 0 until 16) {
                 applyDamageAndTriggers(
                     next = nextDamaged,
-                    branchProb = prob,
+                    branchProb = branchProb,
                     hp = hp,
                     flags = flags,
-                    dmg = dmg,
+                    dmg = rolls[r],
                     maxHp = maxHp,
-                    canSurviveWithSash = canSurviveWithSash,
                     autoBerry = autoBerry
                 )
-            } else {
-                val rolls = if (isFullHp) rollsFullHp else rollsBelowFullHp
-                val branchProb = prob / 16.0
-                for (r in 0 until 16) {
-                    applyDamageAndTriggers(
-                        next = nextDamaged,
-                        branchProb = branchProb,
-                        hp = hp,
-                        flags = flags,
-                        dmg = rolls[r],
-                        maxHp = maxHp,
-                        canSurviveWithSash = canSurviveWithSash,
-                        autoBerry = autoBerry
-                    )
-                }
             }
         }
     }
@@ -799,18 +708,10 @@ object TimelineSimulator {
         flags: Int,
         dmg: Int,
         maxHp: Int,
-        canSurviveWithSash: Boolean,
         autoBerry: AutoRecoveryBerry
     ) {
-        var nextHp = hp - dmg
+        var nextHp = (hp - dmg).coerceAtLeast(0)
         var nextFlags = flags
-
-        if (nextHp <= 0 && canSurviveWithSash) {
-            nextHp = 1
-            nextFlags = nextFlags or FLAG_SASH_CONSUMED
-        } else if (nextHp < 0) {
-            nextHp = 0
-        }
 
         if (nextHp > 0 && autoBerry != AutoRecoveryBerry.NONE &&
             (nextFlags and FLAG_BERRY_CONSUMED) == 0 && nextHp <= maxHp / 2
@@ -904,8 +805,6 @@ object TimelineSimulator {
         var koProb = 0.0
         var sitrusProb = 0.0
         var oranProb = 0.0
-        var sashProb = 0.0
-        var disguiseProb = 0.0
         var minHp = maxHp
         var maxHpFound = 0
 
@@ -917,8 +816,6 @@ object TimelineSimulator {
             if (hp == 0) koProb += p
             if ((flags and FLAG_AUTO_SITRUS_TRIGGERED) != 0) sitrusProb += p
             if ((flags and FLAG_AUTO_ORAN_TRIGGERED) != 0) oranProb += p
-            if ((flags and FLAG_SASH_CONSUMED) != 0) sashProb += p
-            if ((flags and FLAG_DISGUISE_BROKEN) != 0) disguiseProb += p
             if (hp < minHp) minHp = hp
             if (hp > maxHpFound) maxHpFound = hp
         }
@@ -937,8 +834,6 @@ object TimelineSimulator {
             remainingPctMin = HpPercentRangeCalculator.displayPercent(minHp, maxHp),
             remainingPctMax = HpPercentRangeCalculator.displayPercent(maxHpFound, maxHp),
             sitrusTriggerProbability = sitrusProb.coerceIn(0.0, 1.0),
-            sashTriggerProbability = sashProb.coerceIn(0.0, 1.0),
-            disguiseBrokenProbability = disguiseProb.coerceIn(0.0, 1.0),
             oranTriggerProbability = oranProb.coerceIn(0.0, 1.0)
         )
     }

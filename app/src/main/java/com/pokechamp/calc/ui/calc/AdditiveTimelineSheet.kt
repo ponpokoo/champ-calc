@@ -447,9 +447,7 @@ fun AdditiveTimelineSheet(
                             }
                         }
 
-                        val hasExtras = result.hasHpBoundaryDivergence ||
-                            result.sitrusTriggerProbability > 0.0 ||
-                            result.sashTriggerProbability > 0.0
+                        val hasExtras = result.hasHpBoundaryDivergence || result.sitrusTriggerProbability > 0.0
                         if (hasExtras) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -487,21 +485,6 @@ fun AdditiveTimelineSheet(
                                         )
                                     }
                                 }
-                                if (result.sashTriggerProbability > 0.0) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
-                                    ) {
-                                        Text(
-                                            text = "タスキ発動 ${String.format(Locale.JAPAN, "%.0f%%", result.sashTriggerProbability * 100.0)}",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -526,11 +509,12 @@ fun AdditiveTimelineSheet(
                 itemsIndexed(steps, key = { _, step -> step.id }) { index, step ->
                     val outcome = outcomeById[step.id]
                     val isDragging = draggingStepId == step.id
+                    val isCalculationExcluded = step is TimelineStep.AttackSnapshot && !step.move.isDamageCalculable
                     val title = when (step) {
                         is TimelineStep.AttackSnapshot -> step.move.nameJa
                         is TimelineStep.FixedEvent -> step.effectiveLabelJa
                     }
-                    val hpParts = if (outcome != null && result != null && step.enabled) {
+                    val hpParts = if (outcome != null && result != null && step.isCalculationEnabled) {
                         remainingHpParts(
                             minHp = outcome.remainingHpMin,
                             maxHp = outcome.remainingHpMax,
@@ -540,7 +524,9 @@ fun AdditiveTimelineSheet(
                         )
                     } else null
                     val extraOutcomeLabels = buildList {
-                        if (outcome != null && result != null && step.enabled) {
+                        if (isCalculationExcluded) {
+                            add("計算対象外")
+                        } else if (outcome != null && result != null && step.enabled) {
                             val berry = when (outcome.recoveryBerryItemId) {
                                 BattleIds.SITRUS_BERRY -> "オボン"
                                 BattleIds.ORAN_BERRY -> "オレン"
@@ -553,9 +539,6 @@ fun AdditiveTimelineSheet(
                                 } else {
                                     add("${berry}一部発動 ${String.format(Locale.JAPAN, "%.1f%%", probability * 100.0)}")
                                 }
-                            }
-                            if (outcome.sashTriggerProbability > 0.0) {
-                                add("タスキ")
                             }
                         } else if (!step.enabled) {
                             add("無効化中")
@@ -614,14 +597,14 @@ fun AdditiveTimelineSheet(
                                 shape = itemShape.shape,
                                 color = when {
                                     isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                    step.enabled -> MaterialTheme.colorScheme.surfaceContainer
+                                    step.isCalculationEnabled -> MaterialTheme.colorScheme.surfaceContainer
                                     else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(itemShape.shape)
                                     .combinedClickable(
-                                        onClick = { onToggleStep(step.id, !step.enabled) },
+                                        onClick = { if (!isCalculationExcluded) onToggleStep(step.id, !step.enabled) },
                                         onLongClick = if (step is TimelineStep.AttackSnapshot) {
                                             {
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -783,7 +766,8 @@ fun AdditiveTimelineSheet(
                                     Spacer(Modifier.size(10.dp))
 
                                     Switch(
-                                        checked = step.enabled,
+                                        checked = step.isCalculationEnabled,
+                                        enabled = !isCalculationExcluded,
                                         onCheckedChange = { onToggleStep(step.id, it) }
                                     )
                                 }

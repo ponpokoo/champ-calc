@@ -162,7 +162,10 @@ enum class MoveSpecialRule {
     CHAINED_ROUND,
     LOW_HP_SCALING_USER,
     RAGE_FIST,
-    LAST_RESPECTS
+    LAST_RESPECTS,
+    FLING,
+    SPIT_UP,
+    FICKLE_BEAM
 }
 
 data class MoveFlags(
@@ -194,6 +197,18 @@ data class MoveData(
     val championsNoteJa: String? = null,
     val searchKeys: List<String> = emptyList()
 ) {
+    val isDamageCalculable: Boolean
+        get() = category != MoveCategory.STATUS && specialRule != MoveSpecialRule.HP_HALVING &&
+            id !in NON_CALCULABLE_ATTACK_IDS
+
+    private companion object {
+        val NON_CALCULABLE_ATTACK_IDS = setOf(
+            "counter", "mirror_coat", "metal_burst", "comeuppance",
+            "fissure", "horn_drill", "guillotine", "sheer_cold",
+            "super_fang", "ruination", "endeavor", "final_gambit", "beat_up"
+        )
+    }
+
     val isSpread: Boolean
         get() = target == MoveTarget.ALL_ADJACENT_FOES || target == MoveTarget.ALL_ADJACENT
 

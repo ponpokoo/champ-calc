@@ -75,6 +75,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.HpPercentRangeCalculator
+import com.pokechamp.calc.domain.engine.fixedHitOptions
 import com.pokechamp.calc.domain.engine.variableHitCounts
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FieldState
@@ -115,6 +116,7 @@ internal fun AttackMoveRow(
     val hitOptions = when (move.hitRule) {
         MoveHitRule.VARIABLE_2_TO_5 -> variableHitCounts(attacker).reversed().toList()
         MoveHitRule.TRIPLE_AXEL_SCALING -> (3 downTo 1).toList()
+        MoveHitRule.FIXED_MULTI -> fixedHitOptions(move, attacker, field.format)
         else -> null
     }
     val isTargetStatusDouble = move.specialRule == MoveSpecialRule.TARGET_STATUS_DOUBLE ||
@@ -205,6 +207,31 @@ internal fun AttackMoveRow(
                             customRange = 0..100,
                             customLabel = "6回以上",
                             customTitle = "味方ひんし回数",
+                            onSelect = callbacks::onSetMoveConditionValue
+                        )
+                    }
+                }
+
+                move.specialRule == MoveSpecialRule.SPIT_UP -> {
+                    key(move.id) {
+                        InlineCountDropdownPill(
+                            currentCount = field.powerConditions.stockpileCount,
+                            options = (3 downTo 0).toList(),
+                            optionLabel = { "たくわえる ${it}回" },
+                            accessibilityLabel = "たくわえる回数を選択",
+                            onSelect = callbacks::onSetMoveConditionValue
+                        )
+                    }
+                }
+
+                move.specialRule == MoveSpecialRule.FICKLE_BEAM -> {
+                    key(move.id) {
+                        InlineCountDropdownPill(
+                            currentCount = if (field.powerConditions.fickleBeamDoubled) 160 else 80,
+                            options = listOf(80, 160),
+                            optionLabel = { "威力 $it" },
+                            currentLabel = { "威力 $it" },
+                            accessibilityLabel = "きまぐレーザーの威力を選択",
                             onSelect = callbacks::onSetMoveConditionValue
                         )
                     }
@@ -331,6 +358,7 @@ private fun InlineCountDropdownPill(
     options: List<Int>,
     optionLabel: (Int) -> String,
     accessibilityLabel: String,
+    currentLabel: (Int) -> String = { "${it}回" },
     customRange: IntRange? = null,
     customLabel: String? = null,
     customTitle: String? = null,
@@ -360,7 +388,7 @@ private fun InlineCountDropdownPill(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (canSelect) "${currentCount}回 ▾" else "${currentCount}回",
+                    text = currentLabel(currentCount) + if (canSelect) " ▾" else "",
                     style = ExpressiveTextStyles.statNumeric,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,

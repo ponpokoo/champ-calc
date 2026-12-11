@@ -153,31 +153,30 @@ class TimelineAndBenchmarkTest {
     }
 
     @Test
-    fun multiHitBreaksFocusSash_whileSingleHitLeaves1Hp() {
+    fun queueIgnoresDisguiseSturdyAndFocusSash() {
+        val field = FieldState()
         val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32), itemId = BattleIds.CHOICE_BAND)
-        val sashDnite = BattleSide(
-            dragonite, Nature.SERIOUS, StatSpread.ZERO,
-            abilityId = "inner_focus", itemId = BattleIds.FOCUS_SASH
-        )
-
-        // Single huge hit (Ice Beam from Specs Heatran -> 4x) leaves 1 HP via Focus Sash
         val specsHeatran = BattleSide(heatran, Nature.MODEST, StatSpread(spa = 32), itemId = BattleIds.CHOICE_SPECS)
-        val singleSim = TimelineSimulator.simulate(
-            defender = sashDnite,
-            steps = listOf(TimelineStep.AttackSnapshot("ib", true, "れいビ", specsHeatran, iceBeam, FieldState()))
+        val defender = BattleSide(dragonite, abilityId = null)
+        val start = TimelineStart(defender, field, maxHp = 166, hpInput = DefenderHpInput(100))
+        val effects = listOf(
+            defender.copy(abilityId = BattleIds.DISGUISE, abilityActive = true),
+            defender.copy(abilityId = BattleIds.STURDY, abilityActive = true),
+            defender.copy(itemId = BattleIds.FOCUS_SASH, itemActive = true)
         )
-        assertEquals(0.0, singleSim.finalKoProbability, 1e-12)
-        assertEquals(1, singleSim.remainingHpMin)
-        assertEquals(1, singleSim.remainingHpMax)
-        assertEquals(1.0, singleSim.sashTriggerProbability, 1e-12)
-
-        // Multi-hit Icicle Spear (2-5 hits, 4x effective) breaks Focus Sash on hit 1 and KOs on hit 2!
-        val multiSim = TimelineSimulator.simulate(
-            defender = sashDnite,
-            steps = listOf(TimelineStep.AttackSnapshot("is", true, "つららばり", atk, icicleSpear, FieldState()))
+        val attacks = listOf(
+            TimelineStep.AttackSnapshot("ib", true, iceBeam.nameJa, specsHeatran, iceBeam, field),
+            TimelineStep.AttackSnapshot("is", true, icicleSpear.nameJa, atk, icicleSpear, field)
         )
-        assertEquals(1.0, multiSim.finalKoProbability, 1e-12)
-        assertEquals(KoVerdict.GUARANTEED_KO, multiSim.finalKoVerdict)
+        for (attack in attacks) {
+            val steps = listOf(attack)
+            val expected = TimelineSimulator.simulateQueue(start, steps)
+            assertEquals(KoVerdict.GUARANTEED_KO, expected.finalKoVerdict)
+            assertEquals(0, expected.remainingHpMax)
+            for (side in effects) {
+                assertEquals(expected, TimelineSimulator.simulateQueue(start.copy(defender = side), steps))
+            }
+        }
     }
 
     @Test
@@ -208,35 +207,6 @@ class TimelineAndBenchmarkTest {
         assertEquals(1.0, order110Then90.sitrusTriggerProbability, 1e-12)
         assertEquals(50, order110Then90.remainingHpMin)
         assertEquals(50, order110Then90.remainingHpMax)
-    }
-
-    @Test
-    fun disguiseAbsorbsFirstHitWith1EighthDamage_andMoldBreakerBypasses() {
-        val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
-        val def = BattleSide(mimikyu, Nature.SERIOUS, StatSpread(hp = 32)) // HP = 55+32+75 = 162, 1/8 = 20
-        val heavyHit = MoveData(
-            id = "iron_head", nameJa = "アイアンヘッド", nameEn = "Iron Head",
-            type = PokemonType.STEEL, category = MoveCategory.PHYSICAL, basePower = 80,
-            flags = MoveFlags(isContact = true)
-        )
-
-        val sim = TimelineSimulator.simulate(
-            defender = def,
-            steps = listOf(TimelineStep.AttackSnapshot("h1", true, "アイヘ", atk, heavyHit, FieldState()))
-        )
-        assertEquals(0.0, sim.finalKoProbability, 1e-12)
-        assertEquals(162 - 20, sim.remainingHpMin)
-        assertEquals(1.0, sim.stepOutcomes[0].disguiseBrokenProbability, 1e-12)
-
-        // Mold Breaker bypasses Disguise completely!
-        val mbSim = TimelineSimulator.simulate(
-            defender = def,
-            steps = listOf(
-                TimelineStep.AttackSnapshot("h1", true, "アイヘ", atk.copy(abilityId = BattleIds.MOLD_BREAKER), heavyHit, FieldState())
-            )
-        )
-        assertTrue(mbSim.remainingHpMax < 162 - 20)
-        assertEquals(0.0, mbSim.stepOutcomes[0].disguiseBrokenProbability, 1e-12)
     }
 
     @Test
@@ -598,7 +568,7 @@ class TimelineAndBenchmarkTest {
         com.pokechamp.calc.domain.engine.StatCalculator.calculateAll(def).hp
 
     @Test
-    fun resistBerryWithinSingleMove_halvesOnlyFirstRealHitAndRespectsDisguise() {
+    fun resistBerryWithinSingleMove_halvesOnlyFirstHitWithDisguiseDisplayed() {
         val atk = BattleSide(garchomp, Nature.ADAMANT, StatSpread(atk = 32))
         val ghostFairyBerry = PokemonSpecies(
             id = "mimikyu_test", dexNumber = 778, baseSpeciesId = "mimikyu_test",
@@ -619,24 +589,12 @@ class TimelineAndBenchmarkTest {
         )
         val defWithDisguise = defNoDisguise.copy(abilityActive = true)
 
-        // Without Disguise: Hit 1 is halved by Babiri Berry, Hit 2 is full damage
         val expectedMulti = DamageCalculator.calculate(atk, defNoDisguise, multiSteel)
-        val simNoDisguise = TimelineSimulator.simulate(
-            defNoDisguise,
+        val sim = TimelineSimulator.simulate(
+            defWithDisguise,
             listOf(TimelineStep.AttackSnapshot("dib", true, "ダブパン", atk, multiSteel, FieldState()))
         )
-        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.minDamage, simNoDisguise.remainingHpMax)
-        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.maxDamage, simNoDisguise.remainingHpMin)
-
-        // With Disguise: Hit 1 breaks Disguise (1/8 HP) WITHOUT consuming Babiri Berry; Hit 2 consumes Babiri Berry (halved)
-        val singleSteel60 = multiSteel.copy(hitRule = MoveHitRule.SINGLE, fixedHitCount = null)
-        val singleHalvedRolls = DamageCalculator.calculate(atk, defNoDisguise, singleSteel60).rolls
-        val disguiseSim = TimelineSimulator.simulate(
-            defWithDisguise,
-            listOf(TimelineStep.AttackSnapshot("dib_d", true, "ダブパン", atk, multiSteel, FieldState()))
-        )
-        val disguiseDmg = expectedMulti.defenderMaxHp / 8
-        assertEquals(expectedMulti.defenderMaxHp - disguiseDmg - singleHalvedRolls.first(), disguiseSim.remainingHpMax)
-        assertEquals(expectedMulti.defenderMaxHp - disguiseDmg - singleHalvedRolls.last(), disguiseSim.remainingHpMin)
+        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.minDamage, sim.remainingHpMax)
+        assertEquals(expectedMulti.defenderMaxHp - expectedMulti.maxDamage, sim.remainingHpMin)
     }
 }

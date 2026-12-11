@@ -1,5 +1,6 @@
 package com.pokechamp.calc.domain.engine
 
+import com.pokechamp.calc.domain.model.AppliedFixedDamage
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.CalculationTraceLine
@@ -8,6 +9,7 @@ import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.EnvironmentImpact
 import com.pokechamp.calc.domain.model.EnvironmentKind
 import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.HitRollGroup
 import com.pokechamp.calc.domain.model.HpBoundaryMode
@@ -37,6 +39,18 @@ object DamageCalculator {
 
     private val ZERO_ROLLS = IntArray(16)
 
+    internal fun fixedDamageSteps(
+        steps: List<TimelineStep>,
+        defender: BattleSide
+    ): List<TimelineStep.FixedEvent> = steps.filterIsInstance<TimelineStep.FixedEvent>().filter { step ->
+        val isRecovery = step.isRecoveryOverride ?: when (step.eventType) {
+            FixedEventType.BLACK_SLUDGE -> PokemonType.POISON in defender.effectiveTypes
+            FixedEventType.POISON -> defender.abilityActive && defender.abilityId == BattleIds.POISON_HEAL
+            else -> step.eventType.isRecovery
+        }
+        step.enabled && !isRecovery
+    }
+
     internal data class RollComputation(
         val rollsAtFullHp: IntArray,
         val rollsBelowFullHp: IntArray,
@@ -56,8 +70,6 @@ object DamageCalculator {
         val finalMovePower: Int,
         val isSpreadApplied: Boolean,
         val isCritApplied: Boolean,
-        val isHpHalving: Boolean,
-        val moldBreaker: Boolean,
         val speedDetail: SpeedCalculationDetail? = null,
         val traceLines: List<CalculationTraceLine> = emptyList()
     )
@@ -71,11 +83,12 @@ object DamageCalculator {
         defender: BattleSide,
         move: MoveData,
         field: FieldState = FieldState(),
-        defenderHpInput: DefenderHpInput = DefenderHpInput()
+        defenderHpInput: DefenderHpInput = DefenderHpInput(),
+        fixedSteps: List<TimelineStep> = emptyList()
     ): Pair<DamageResult, DamageResult> {
-        val normal = calculate(attacker, defender, move, field, defenderHpInput)
+        val normal = calculate(attacker, defender, move, field, defenderHpInput, fixedSteps = fixedSteps)
         val crit = if (field.isCriticalHit) normal
-        else calculate(attacker, defender, move, field.copy(isCriticalHit = true), defenderHpInput)
+        else calculate(attacker, defender, move, field.copy(isCriticalHit = true), defenderHpInput, fixedSteps = fixedSteps)
         return normal to crit
     }
 
@@ -85,82 +98,105 @@ object DamageCalculator {
         move: MoveData,
         field: FieldState = FieldState(),
         defenderHpInput: DefenderHpInput = DefenderHpInput(),
-        collectTrace: Boolean = true
+        collectTrace: Boolean = true,
+        fixedSteps: List<TimelineStep> = emptyList()
     ): DamageResult {
         val defenderMaxHp = StatCalculator.calculateAll(defender).hp
-        val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpInput.percent, defenderMaxHp)
-        val startAtFullHpConservative = hpRange.maxHp == defenderMaxHp
+        val damageSteps = if (move.isDamageCalculable) fixedDamageSteps(fixedSteps, defender) else emptyList()
+        val hasFixedDamage = damageSteps.isNotEmpty()
+        val attack = TimelineStep.AttackSnapshot(
+            id = "single_preview",
+            labelJa = move.nameJa,
+            attacker = attacker,
+            move = move,
+            field = field
+        )
+        val firstAttackSteps = damageSteps + attack
+        val sim1 = TimelineSimulator.simulate(
+            defender = defender,
+            steps = firstAttackSteps,
+            defenderHpInput = defenderHpInput,
+            fixedEventField = field,
+            scaleMovePowerByCurrentHp = hasFixedDamage
+        )
+        val hpRange = sim1.startHpRange
+        val attackStartHp = sim1.stepOutcomes.getOrNull(damageSteps.lastIndex)?.remainingHpMax ?: hpRange.maxHp
+        val startAtFullHpConservative = attackStartHp == defenderMaxHp
+        val knockedOutBeforeAttack = hasFixedDamage && attackStartHp == 0
+        val appliedFixedDamage = damageSteps.map { step ->
+            AppliedFixedDamage(
+                labelJa = step.effectiveLabelJa,
+                damage = TimelineSimulator.fixedEventAmount(step, defender, defenderMaxHp, field)
+            )
+        }
+        val fixedDamage = appliedFixedDamage.sumOf { it.damage }
         val rollComp = computeRolls(
             attacker = attacker,
             defender = defender,
             move = move,
             field = field,
-            referenceDefenderCurrentHp = hpRange.maxHp,
-            collectTrace = collectTrace,
+            referenceDefenderCurrentHp = attackStartHp,
+            collectTrace = collectTrace && !knockedOutBeforeAttack,
             defenderAtFullHpForTrace = startAtFullHpConservative
         )
 
-        val displayRolls = if (startAtFullHpConservative) rollComp.rollsAtFullHp else rollComp.rollsBelowFullHp
+        val attackRolls = when {
+            knockedOutBeforeAttack -> ZERO_ROLLS
+            startAtFullHpConservative -> rollComp.rollsAtFullHp
+            else -> rollComp.rollsBelowFullHp
+        }
 
-        val multiHitRolls = buildMultiHitRolls(
+        val multiHitRolls = if (knockedOutBeforeAttack) null else buildMultiHitRolls(
             attacker = attacker,
             move = move,
             field = field,
             comp = rollComp,
-            firstHitRolls = displayRolls
+            firstHitRolls = attackRolls
         )
-        val minTotalDamage = multiHitRolls?.let { breakdown ->
+        val minAttackDamage = multiHitRolls?.let { breakdown ->
             breakdown.groups.sumOf { group ->
                 val minHitsInGroup = (minOf(breakdown.hitCounts.first, group.hitNumbers.last) -
                     group.hitNumbers.first + 1).coerceAtLeast(0)
                 minHitsInGroup * group.rolls.first()
             }
-        } ?: displayRolls.first()
-        val maxTotalDamage = multiHitRolls?.groups?.sumOf { group ->
+        } ?: attackRolls.first()
+        val maxAttackDamage = multiHitRolls?.groups?.sumOf { group ->
             (group.hitNumbers.last - group.hitNumbers.first + 1) * group.rolls.last()
-        } ?: displayRolls.last()
-
-        val singleStep = listOf(
-            TimelineStep.AttackSnapshot(
-                id = "single_preview",
-                enabled = true,
-                labelJa = move.nameJa,
-                attacker = attacker,
-                move = move,
-                field = field
-            )
-        )
-        val sim1 = TimelineSimulator.simulate(
-            defender = defender,
-            steps = singleStep,
-            defenderHpInput = defenderHpInput
-        )
+        } ?: attackRolls.last()
+        val minTotalDamage = fixedDamage + minAttackDamage
+        val maxTotalDamage = fixedDamage + maxAttackDamage
 
         val conservativeProb = sim1.conservativeKoProbability
         val optimisticProb = sim1.optimisticKoProbability
         val selectedProb = sim1.finalKoProbability
 
-        val (hitsMin, hitsMax, summaryJa) = computeKoSummary(
+        val (hitsMin, hitsMax, summaryJa) = if (!move.isDamageCalculable) {
+            Triple(0, 0, "計算対象外")
+        } else if (knockedOutBeforeAttack) {
+            Triple(0, 0, "定数で撃破")
+        } else computeKoSummary(
             defender = defender,
-            singleStep = singleStep,
+            firstAttackSteps = firstAttackSteps,
+            attack = attack,
             defenderHpInput = defenderHpInput,
-            startHp = when (defenderHpInput.boundaryMode) {
+            startHp = if (hasFixedDamage) attackStartHp else when (defenderHpInput.boundaryMode) {
                 HpBoundaryMode.CONSERVATIVE_MAX -> hpRange.maxHp
                 HpBoundaryMode.OPTIMISTIC_MIN -> hpRange.minHp
                 HpBoundaryMode.UNIFORM_BUCKET -> hpRange.maxHp
             },
-            minDamage = minTotalDamage,
-            maxDamage = maxTotalDamage,
+            minDamage = minAttackDamage,
+            maxDamage = maxAttackDamage,
             effectivenessQuarter = rollComp.typeEffectivenessQuarter,
-            oneTurnKoProb = selectedProb
+            oneTurnKoProb = selectedProb,
+            hasFixedDamage = hasFixedDamage
         )
 
         val divergence = if (!hpRange.hasMultipleCandidates) {
             false
         } else {
             val oneTurnDiverges = sim1.hasHpBoundaryDivergence
-            if (oneTurnDiverges) {
-                true
+            if (oneTurnDiverges || hasFixedDamage) {
+                oneTurnDiverges
             } else if (maxTotalDamage > 0 && conservativeProb <= 1e-12 && optimisticProb <= 1e-12) {
                 // Also check if 2HKO probability or guaranteed hit count diverges between hMin and hMax
                 val hitsMaxAtHMax = ceilDiv(hpRange.maxHp, maxOf(1, minTotalDamage))
@@ -177,6 +213,12 @@ object DamageCalculator {
         val maxPercent = (maxTotalDamage * 100.0) / defenderMaxHp
 
         val fullTrace = if (collectTrace) buildList {
+            if (hasFixedDamage) {
+                appliedFixedDamage.forEach { event ->
+                    add(CalculationTraceLine("攻撃前", "${event.labelJa} ${event.damage}ダメージ"))
+                }
+                add(CalculationTraceLine("攻撃直前", "残HP $attackStartHp / $defenderMaxHp"))
+            }
             addAll(rollComp.traceLines)
             add(
                 CalculationTraceLine(
@@ -203,8 +245,8 @@ object DamageCalculator {
         return DamageResult(
             attackerNameJa = attacker.species.nameJa,
             defenderNameJa = defender.species.nameJa,
-            move = move,
-            rolls = displayRolls.copyOf(),
+            move = resolveDamageMove(attacker, defender, move),
+            rolls = IntArray(attackRolls.size) { attackRolls[it] + fixedDamage },
             rollsAtFullHp = rollComp.rollsAtFullHp.copyOf(),
             rollsBelowFullHp = rollComp.rollsBelowFullHp.copyOf(),
             minDamage = minTotalDamage,
@@ -227,6 +269,8 @@ object DamageCalculator {
             speedDetail = rollComp.speedDetail,
             traceLines = fullTrace,
             multiHitRolls = multiHitRolls,
+            appliedFixedDamage = appliedFixedDamage,
+            remainingHpRange = if (hasFixedDamage) sim1.remainingHpMin..sim1.remainingHpMax else null,
             environmentImpacts = evaluateEnvironmentImpacts(
                 attacker = attacker,
                 defender = defender,
@@ -395,6 +439,19 @@ object DamageCalculator {
         }
     }
 
+    private fun resolveDamageMove(attacker: BattleSide, defender: BattleSide, move: MoveData): MoveData {
+        if (move.id != "shell_side_arm" || move.category == MoveCategory.PHYSICAL) return move
+        val attack = StatCalculator.calculateAll(attacker)
+        val defense = StatCalculator.calculateAll(defender)
+        val physical = 22 * move.basePower * Math4096.applyStatStage(attack.atk, attacker.stages.atk) /
+            Math4096.applyStatStage(defense.def, defender.stages.def).coerceAtLeast(1) / 50
+        val special = 22 * move.basePower * Math4096.applyStatStage(attack.spa, attacker.stages.spa) /
+            Math4096.applyStatStage(defense.spd, defender.stages.spd).coerceAtLeast(1) / 50
+        return if (physical > special) {
+            move.copy(category = MoveCategory.PHYSICAL, flags = move.flags.copy(isContact = true))
+        } else move
+    }
+
     internal fun computeRolls(
         attacker: BattleSide,
         defender: BattleSide,
@@ -406,6 +463,13 @@ object DamageCalculator {
         defenderAtFullHpForTrace: Boolean = true,
         referenceDefenderMaxHp: Int? = null
     ): RollComputation {
+        val effectiveMove = resolveDamageMove(attacker, defender, move)
+        if (effectiveMove !== move) {
+            return computeRolls(
+                attacker, defender, effectiveMove, field, referenceDefenderCurrentHp,
+                overrideBasePower, collectTrace, defenderAtFullHpForTrace, referenceDefenderMaxHp
+            )
+        }
         val trace = if (collectTrace) mutableListOf<CalculationTraceLine>() else null
         val moldBreaker = (attacker.abilityActive && BattleIds.isMoldBreakerAbility(attacker.abilityId)) ||
             move.id == "sunsteel_strike" || move.id == "moongeist_beam" || move.id == "photon_geyser"
@@ -416,9 +480,8 @@ object DamageCalculator {
         // Effective move type (Weather Ball / Terrain Pulse / -ate / Liquid Voice)
         val (effectiveType, ateBoosted) = resolveEffectiveMoveType(attacker, move, field, attackerGrounded)
 
-        // Status moves deal 0 damage
-        if (move.category == MoveCategory.STATUS) {
-            trace?.add(CalculationTraceLine("技", "${move.nameJa}: 変化技のためダメージ0"))
+        if (!move.isDamageCalculable) {
+            trace?.add(CalculationTraceLine("技", "${move.nameJa}: 計算対象外"))
             return RollComputation(
                 rollsAtFullHp = ZERO_ROLLS,
                 rollsBelowFullHp = ZERO_ROLLS,
@@ -427,8 +490,6 @@ object DamageCalculator {
                 finalMovePower = 0,
                 isSpreadApplied = false,
                 isCritApplied = false,
-                isHpHalving = false,
-                moldBreaker = moldBreaker,
                 traceLines = trace.orEmpty()
             )
         }
@@ -452,8 +513,6 @@ object DamageCalculator {
                 finalMovePower = move.basePower,
                 isSpreadApplied = false,
                 isCritApplied = false,
-                isHpHalving = false,
-                moldBreaker = moldBreaker,
                 traceLines = trace.orEmpty()
             )
         }
@@ -487,31 +546,11 @@ object DamageCalculator {
                 finalMovePower = move.basePower,
                 isSpreadApplied = false,
                 isCritApplied = false,
-                isHpHalving = move.specialRule == MoveSpecialRule.HP_HALVING,
-                moldBreaker = moldBreaker,
                 traceLines = trace.orEmpty()
             )
         }
 
-        // Step 0: HP-halving & fixed-level moves
-        if (move.specialRule == MoveSpecialRule.HP_HALVING) {
-            val dmg = maxOf(1, referenceDefenderCurrentHp / 2)
-            val fixed = IntArray(16) { dmg }
-            trace?.add(CalculationTraceLine("特殊技", "${move.nameJa}: 残りHP半減 (max(1, $referenceDefenderCurrentHp ÷ 2) = $dmg)"))
-            return RollComputation(
-                rollsAtFullHp = fixed,
-                rollsBelowFullHp = fixed,
-                typeEffectivenessQuarter = effectivenessQuarter,
-                effectiveMoveType = effectiveType,
-                finalMovePower = 0,
-                isSpreadApplied = false,
-                isCritApplied = false,
-                isHpHalving = true,
-                moldBreaker = moldBreaker,
-                traceLines = trace.orEmpty()
-            )
-        }
-
+        // Step 0: Fixed-level moves
         if (move.specialRule == MoveSpecialRule.FIXED_LEVEL) {
             val fixed = IntArray(16) { 50 }
             trace?.add(CalculationTraceLine("特殊技", "${move.nameJa}: Lv.50 固定ダメージ (50)"))
@@ -523,8 +562,6 @@ object DamageCalculator {
                 finalMovePower = 0,
                 isSpreadApplied = false,
                 isCritApplied = false,
-                isHpHalving = false,
-                moldBreaker = moldBreaker,
                 traceLines = trace.orEmpty()
             )
         }
@@ -582,6 +619,24 @@ object DamageCalculator {
             moldBreaker = moldBreaker,
             overrideBasePower = overrideBasePower
         )
+        val failureReason = when {
+            move.specialRule == MoveSpecialRule.FLING && rawPower == 0 -> "投げられる道具がない"
+            move.specialRule == MoveSpecialRule.SPIT_UP && rawPower == 0 -> "たくわえるが0回"
+            else -> null
+        }
+        if (failureReason != null) {
+            trace?.add(CalculationTraceLine("技", "${move.nameJa}: $failureReason"))
+            return RollComputation(
+                rollsAtFullHp = ZERO_ROLLS,
+                rollsBelowFullHp = ZERO_ROLLS,
+                typeEffectivenessQuarter = effectivenessQuarter,
+                effectiveMoveType = effectiveType,
+                finalMovePower = 0,
+                isSpreadApplied = false,
+                isCritApplied = false,
+                traceLines = trace.orEmpty()
+            )
+        }
 
         // Step 2: Power modifier chain
         val finalPower = computeFinalPower(
@@ -1079,8 +1134,6 @@ object DamageCalculator {
             finalMovePower = finalPower,
             isSpreadApplied = isSpreadApplied,
             isCritApplied = isCrit,
-            isHpHalving = false,
-            moldBreaker = moldBreaker,
             speedDetail = speedDetail,
             traceLines = trace.orEmpty()
         )
@@ -1311,6 +1364,9 @@ object DamageCalculator {
             MoveSpecialRule.CHAINED_ROUND -> doubledIf(conditions.isChainedRound)
             MoveSpecialRule.RAGE_FIST -> (50 + 50 * conditions.hitsTakenSinceEntry.coerceAtMost(6)) to null
             MoveSpecialRule.LAST_RESPECTS -> (50 + 50 * conditions.alliedFaintCount.coerceAtMost(100)) to null
+            MoveSpecialRule.FLING -> FlingPower.forAttacker(attacker) to null
+            MoveSpecialRule.SPIT_UP -> (100 * conditions.stockpileCount) to null
+            MoveSpecialRule.FICKLE_BEAM -> (move.basePower * if (conditions.fickleBeamDoubled) 2 else 1) to null
             MoveSpecialRule.HP_SCALING_TARGET -> {
                 val base = if (move.basePower > 0) move.basePower else 100
                 maxOf(1, (base * referenceDefenderCurrentHp) / maxOf(1, defenderMaxHp)) to null
@@ -1359,6 +1415,13 @@ object DamageCalculator {
         moldBreaker: Boolean
     ): Int {
         var powerMod = Math4096.MOD_BASE
+        if ((move.id == "solar_beam" || move.id == "solar_blade") &&
+            !(attacker.abilityActive && attacker.abilityId == BattleIds.MEGA_SOL) &&
+            !(attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA && field.weather == Weather.RAIN) &&
+            (field.weather == Weather.RAIN || field.weather == Weather.SANDSTORM || field.weather == Weather.SNOW)
+        ) {
+            powerMod = Math4096.MOD_HALF
+        }
 
         // Attacker abilities
         if (attacker.abilityActive) {
@@ -2063,7 +2126,7 @@ object DamageCalculator {
 
         val hitCounts = when (move.hitRule) {
             MoveHitRule.FIXED_MULTI -> {
-                val hits = (field.manualHitCount ?: move.fixedHitCount ?: 2).coerceAtLeast(1)
+                val hits = fixedHitCount(move, attacker, field)
                 hits..hits
             }
             MoveHitRule.VARIABLE_2_TO_5 -> {
@@ -2090,19 +2153,22 @@ object DamageCalculator {
 
     private fun computeKoSummary(
         defender: BattleSide,
-        singleStep: List<TimelineStep.AttackSnapshot>,
+        firstAttackSteps: List<TimelineStep>,
+        attack: TimelineStep.AttackSnapshot,
         defenderHpInput: DefenderHpInput,
         startHp: Int,
         minDamage: Int,
         maxDamage: Int,
         effectivenessQuarter: Int,
-        oneTurnKoProb: Double
+        oneTurnKoProb: Double,
+        hasFixedDamage: Boolean
     ): Triple<Int, Int, String> {
-        if (effectivenessQuarter == 0) {
-            return Triple(0, 0, "無効")
-        }
-        if (maxDamage <= 0) {
-            return Triple(0, 0, "0ダメージ")
+        if (effectivenessQuarter == 0 || maxDamage <= 0) {
+            if (hasFixedDamage && oneTurnKoProb > 1e-12) {
+                return Triple(0, Int.MAX_VALUE, "定数で乱数撃破 (${formatPct(oneTurnKoProb * 100.0)}%)")
+            }
+            val label = if (effectivenessQuarter == 0) "無効" else "0ダメージ"
+            return Triple(0, 0, label)
         }
         if (oneTurnKoProb >= 1.0 - 1e-12) {
             return Triple(1, 1, "確定1発")
@@ -2112,11 +2178,15 @@ object DamageCalculator {
             return Triple(1, maxHits, "乱数1発 (${formatPct(oneTurnKoProb * 100.0)}%)")
         }
 
-        // Exact 2-turn DP check when 1-turn cannot KO (captures Sash / Multiscale / Sitrus accurately)
+        // Exact 2-turn DP check when 1-turn cannot KO (captures Multiscale / Sitrus accurately)
         val approxMinHits = maxOf(2, ceilDiv(startHp, maxDamage))
         if (approxMinHits <= 2) {
-            val twoSteps = listOf(singleStep[0], singleStep[0].copy(id = "single_preview_2"))
-            val sim2 = TimelineSimulator.simulate(defender, twoSteps, defenderHpInput)
+            val twoAttacks = firstAttackSteps + attack.copy(id = "single_preview_2")
+            val sim2 = TimelineSimulator.simulate(
+                defender, twoAttacks, defenderHpInput,
+                fixedEventField = attack.field,
+                scaleMovePowerByCurrentHp = hasFixedDamage
+            )
             val prob2 = sim2.finalKoProbability
             if (prob2 >= 1.0 - 1e-12) {
                 return Triple(2, 2, "確定2発")
