@@ -14,13 +14,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -40,14 +41,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 
 private enum class SettingsSubPage(val titleJa: String) {
@@ -66,16 +70,14 @@ fun SettingsScreen(
 ) {
     var currentPage by rememberSaveable { mutableStateOf(SettingsSubPage.MAIN) }
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val systemInsets = edgeToEdgeSystemInsets
+    val bottomInset = with(LocalDensity.current) { systemInsets.getBottom(this).toDp() }
 
     BackHandler(enabled = currentPage != SettingsSubPage.MAIN) {
         currentPage = SettingsSubPage.MAIN
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         SettingsTopBar(
             title = currentPage.titleJa,
             onBack = {
@@ -94,20 +96,23 @@ fun SettingsScreen(
                     fadeOut(ExpressiveMotion.fastEffects())
             },
             label = "settingsSubPageTransition",
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .windowInsetsPadding(systemInsets.only(WindowInsetsSides.Horizontal))
         ) { page ->
             when (page) {
                 SettingsSubPage.MAIN -> SettingsMainContent(
                     state = state,
                     supportsDynamicColor = supportsDynamicColor,
+                    bottomInset = bottomInset,
                     onSetDefaultDoubles = onSetDefaultDoubles,
                     onSetDynamicColor = onSetDynamicColor,
                     onOpenAppLicense = { currentPage = SettingsSubPage.APP_LICENSE },
                     onOpenOssAndAssets = { currentPage = SettingsSubPage.OSS_AND_ASSETS }
                 )
 
-                SettingsSubPage.APP_LICENSE -> AppLicenseDetailContent()
-                SettingsSubPage.OSS_AND_ASSETS -> OssAndAssetsLicenseContent()
+                SettingsSubPage.APP_LICENSE -> AppLicenseDetailContent(bottomInset)
+                SettingsSubPage.OSS_AND_ASSETS -> OssAndAssetsLicenseContent(bottomInset)
             }
         }
     }
@@ -157,6 +162,7 @@ private fun SettingsTopBar(
 private fun SettingsMainContent(
     state: SettingsUiState,
     supportsDynamicColor: Boolean,
+    bottomInset: Dp,
     onSetDefaultDoubles: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onOpenAppLicense: () -> Unit,
@@ -164,7 +170,7 @@ private fun SettingsMainContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -410,10 +416,10 @@ private fun SettingsNavigationRow(
 }
 
 @Composable
-private fun AppLicenseDetailContent() {
+private fun AppLicenseDetailContent(bottomInset: Dp) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -448,10 +454,10 @@ private fun AppLicenseDetailContent() {
 }
 
 @Composable
-private fun OssAndAssetsLicenseContent() {
+private fun OssAndAssetsLicenseContent(bottomInset: Dp) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

@@ -11,14 +11,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +56,8 @@ import com.pokechamp.calc.data.local.UserPreferencesRepository
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.ui.calc.CalcScreen
 import com.pokechamp.calc.ui.calc.CalcViewModel
+import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.history.CalcHistoryScreen
 import com.pokechamp.calc.ui.history.CalcHistoryViewModel
 import com.pokechamp.calc.ui.party.PartyScreen
@@ -72,6 +80,9 @@ enum class AppDestination(
     PARTY("パーティ", R.drawable.ic_groups)
 }
 
+private val NavPillHeight = 52.dp
+private val NavPillVerticalPadding = 6.dp
+
 /**
  * Root Composable entry point for MainActivity.
  * Features a sleek Material 3 Expressive Floating 3-Tab Bottom Pill Navigation
@@ -90,6 +101,13 @@ fun PokeChampAppRoot(
     val currentDestination = tabHistory.last()
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var openedPartyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var boxSearchFocused by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val navPillFootprint = with(density) {
+        (NavPillHeight.roundToPx() + 2 * NavPillVerticalPadding.roundToPx()).toDp()
+    }
+    val hideNavForSearch = currentDestination == AppDestination.PARTY && boxSearchFocused &&
+        WindowInsets.ime.getBottom(density) > 0
 
     fun openTab(destination: AppDestination) {
         if (destination != tabHistory.last()) {
@@ -149,112 +167,127 @@ fun PokeChampAppRoot(
                 label = "settingsOverlayTransition"
             ) { showSettings ->
                 if (showSettings) {
-                    SettingsScreen(
-                        state = settingsState,
-                        onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
-                        onSetDynamicColor = settingsViewModel::setDynamicColor,
-                        onBack = { isSettingsOpen = false }
-                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SettingsScreen(
+                            state = settingsState,
+                            onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
+                            onSetDynamicColor = settingsViewModel::setDynamicColor,
+                            onBack = { isSettingsOpen = false }
+                        )
+                        SystemNavigationBarProtection(Modifier.matchParentSize())
+                    }
                 } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        ) {
-                            AnimatedContent(
-                                targetState = currentDestination,
-                                transitionSpec = {
-                                    fadeIn(ExpressiveMotion.fastEffects()) togetherWith
-                                        fadeOut(ExpressiveMotion.fastEffects())
-                                },
-                                label = "appDestinationTransition"
-                            ) { dest ->
-                                when (dest) {
-                                    AppDestination.CALC -> CalcScreen(
-                                        state = calcState,
-                                        callbacks = calcViewModel,
-                                        onOpenSettings = { isSettingsOpen = true },
-                                        scrollState = calcScrollState
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val listBottomInset = if (hideNavForSearch) {
+                            0.dp
+                        } else {
+                            val systemInsets = edgeToEdgeSystemInsets
+                            with(density) { systemInsets.getBottom(this).toDp() } + navPillFootprint
+                        }
+
+                        AnimatedContent(
+                            modifier = Modifier.fillMaxSize(),
+                            targetState = currentDestination,
+                            transitionSpec = {
+                                fadeIn(ExpressiveMotion.fastEffects()) togetherWith
+                                    fadeOut(ExpressiveMotion.fastEffects())
+                            },
+                            label = "appDestinationTransition"
+                        ) { dest ->
+                            when (dest) {
+                                AppDestination.CALC -> CalcScreen(
+                                    state = calcState,
+                                    callbacks = calcViewModel,
+                                    onOpenSettings = { isSettingsOpen = true },
+                                    modifier = Modifier
+                                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
+                                        .padding(bottom = navPillFootprint),
+                                    scrollState = calcScrollState
+                                )
+
+                                AppDestination.HISTORY -> {
+                                    val historyViewModel: CalcHistoryViewModel = viewModel(
+                                        factory = CalcHistoryViewModel.Factory(
+                                            calcHistoryRepository = calcHistoryRepository,
+                                            masterDataRepository = masterDataRepository
+                                        )
                                     )
+                                    val historyState by historyViewModel.uiState.collectAsState()
+                                    CalcHistoryScreen(
+                                        state = historyState,
+                                        onSendToCalc = { item ->
+                                            if (calcViewModel.loadFromHistory(item.entity)) {
+                                                openTab(AppDestination.CALC)
+                                            }
+                                        },
+                                        onTogglePin = historyViewModel::togglePinned,
+                                        onDeleteItem = historyViewModel::deleteResult,
+                                        onClearAll = historyViewModel::clearAll,
+                                        onBuildShareAllText = historyViewModel::buildShareAllText,
+                                        listState = historyListState,
+                                        bottomInset = listBottomInset
+                                    )
+                                }
 
-                                    AppDestination.HISTORY -> {
-                                        val historyViewModel: CalcHistoryViewModel = viewModel(
-                                            factory = CalcHistoryViewModel.Factory(
-                                                calcHistoryRepository = calcHistoryRepository,
-                                                masterDataRepository = masterDataRepository
-                                            )
+                                AppDestination.PARTY -> {
+                                    val partyViewModel: PartyViewModel = viewModel(
+                                        factory = PartyViewModel.Factory(
+                                            localPartyRepository = localPartyRepository,
+                                            masterDataRepository = masterDataRepository,
+                                            onRequestLoadToCalc = { savedItem, asAttacker ->
+                                                calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
+                                                openTab(AppDestination.CALC)
+                                            }
                                         )
-                                        val historyState by historyViewModel.uiState.collectAsState()
-                                        CalcHistoryScreen(
-                                            state = historyState,
-                                            onSendToCalc = { item ->
-                                                if (calcViewModel.loadFromHistory(item.entity)) {
-                                                    openTab(AppDestination.CALC)
-                                                }
+                                    )
+                                    val partyState by partyViewModel.uiState.collectAsState()
+                                    partyScreenState.SaveableStateProvider(AppDestination.PARTY) {
+                                        PartyScreen(
+                                            state = partyState,
+                                            callbacks = partyViewModel,
+                                            openedPartyId = openedPartyId,
+                                            onOpenPartyDetail = { partyId ->
+                                                partyViewModel.onSelectParty(partyId)
+                                                openedPartyId = partyId
                                             },
-                                            onTogglePin = historyViewModel::togglePinned,
-                                            onDeleteItem = historyViewModel::deleteResult,
-                                            onClearAll = historyViewModel::clearAll,
-                                            onBuildShareAllText = historyViewModel::buildShareAllText,
-                                            listState = historyListState
+                                            onClosePartyDetail = { openedPartyId = null },
+                                            scrollToTopRequests = partyScrollRequestsFlow,
+                                            bottomInset = listBottomInset,
+                                            onBoxSearchFocusChanged = { boxSearchFocused = it }
                                         )
-                                    }
-
-                                    AppDestination.PARTY -> {
-                                        val partyViewModel: PartyViewModel = viewModel(
-                                            factory = PartyViewModel.Factory(
-                                                localPartyRepository = localPartyRepository,
-                                                masterDataRepository = masterDataRepository,
-                                                onRequestLoadToCalc = { savedItem, asAttacker ->
-                                                    calcViewModel.loadFromSavedPokemon(savedItem, asAttacker)
-                                                    openTab(AppDestination.CALC)
-                                                }
-                                            )
-                                        )
-                                        val partyState by partyViewModel.uiState.collectAsState()
-                                        partyScreenState.SaveableStateProvider(AppDestination.PARTY) {
-                                            PartyScreen(
-                                                state = partyState,
-                                                callbacks = partyViewModel,
-                                                openedPartyId = openedPartyId,
-                                                onOpenPartyDetail = { partyId ->
-                                                    partyViewModel.onSelectParty(partyId)
-                                                    openedPartyId = partyId
-                                                },
-                                                onClosePartyDetail = { openedPartyId = null },
-                                                scrollToTopRequests = partyScrollRequestsFlow
-                                            )
-                                        }
                                     }
                                 }
                             }
                         }
-
-                        // Shared M3 Expressive Floating 3-Tab Bottom Navigation Pill
-                        FloatingThreeTabNavBar(
-                            current = currentDestination,
-                            onSelect = { destination ->
-                                if (destination != tabHistory.last()) {
-                                    openTab(destination)
-                                } else {
-                                    when (destination) {
-                                        AppDestination.CALC -> scrollScope.launch {
-                                            calcScrollState.animateScrollTo(0)
-                                        }
-                                        AppDestination.HISTORY -> scrollScope.launch {
-                                            if (historyListState.canScrollBackward) {
-                                                historyListState.animateScrollToItem(0)
+                        if (currentDestination != AppDestination.CALC) {
+                            SystemNavigationBarProtection(Modifier.matchParentSize())
+                        }
+                        if (!hideNavForSearch) {
+                            FloatingThreeTabNavBar(
+                                current = currentDestination,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                                onSelect = { destination ->
+                                    if (destination != tabHistory.last()) {
+                                        openTab(destination)
+                                    } else {
+                                        when (destination) {
+                                            AppDestination.CALC -> scrollScope.launch {
+                                                calcScrollState.animateScrollTo(0)
                                             }
-                                        }
-                                        AppDestination.PARTY -> {
-                                            if (openedPartyId != null) openedPartyId = null
-                                            else partyScrollRequests.trySend(Unit)
+                                            AppDestination.HISTORY -> scrollScope.launch {
+                                                if (historyListState.canScrollBackward) {
+                                                    historyListState.animateScrollToItem(0)
+                                                }
+                                            }
+                                            AppDestination.PARTY -> {
+                                                if (openedPartyId != null) openedPartyId = null
+                                                else partyScrollRequests.trySend(Unit)
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -265,13 +298,19 @@ fun PokeChampAppRoot(
 @Composable
 private fun FloatingThreeTabNavBar(
     current: AppDestination,
-    onSelect: (AppDestination) -> Unit
+    onSelect: (AppDestination) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val insets = if (current == AppDestination.CALC) {
+        Modifier.navigationBarsPadding()
+    } else {
+        Modifier.windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+    }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .then(insets)
+            .padding(horizontal = 14.dp, vertical = NavPillVerticalPadding),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -282,7 +321,7 @@ private fun FloatingThreeTabNavBar(
             border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(NavPillHeight)
         ) {
             Row(
                 modifier = Modifier

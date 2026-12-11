@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +41,14 @@ fun AppTopHeaderBar(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp),
     horizontalSpacing: Dp = 6.dp,
+    edgeToEdge: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
+    val insets = if (edgeToEdge) {
+        Modifier.windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+    } else {
+        Modifier.statusBarsPadding()
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 1.dp,
@@ -48,7 +57,7 @@ fun AppTopHeaderBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .then(insets)
                 .height(48.dp)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,

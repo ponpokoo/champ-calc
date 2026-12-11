@@ -13,15 +13,18 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -56,15 +59,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -80,6 +86,7 @@ import com.pokechamp.calc.data.master.KanaSearchNormalizer
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
@@ -104,7 +111,9 @@ fun PartyScreen(
     onOpenPartyDetail: (Long) -> Unit = { callbacks.onSelectParty(it) },
     onClosePartyDetail: () -> Unit = {},
     modifier: Modifier = Modifier,
-    scrollToTopRequests: Flow<Unit> = emptyFlow()
+    scrollToTopRequests: Flow<Unit> = emptyFlow(),
+    bottomInset: Dp = 0.dp,
+    onBoxSearchFocusChanged: (Boolean) -> Unit = {}
 ) {
     var showCreatePartyDialog by remember { mutableStateOf(false) }
     var editingPartyMeta by remember { mutableStateOf<PartyUiItem?>(null) }
@@ -165,6 +174,7 @@ fun PartyScreen(
             },
             onEditPokemon = callbacks::onOpenEditPokemon,
             onLoadToCalc = callbacks::onLoadToCalc,
+            bottomInset = bottomInset,
             modifier = modifier
         )
     } else {
@@ -233,7 +243,8 @@ fun PartyScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ExpressiveConnectedButtonGroup(
@@ -256,7 +267,8 @@ fun PartyScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .padding(bottom = bottomInset + 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator()
@@ -275,6 +287,7 @@ fun PartyScreen(
                                 onImportClick = callbacks::onOpenPartyImport,
                                 onEditPartyMeta = { editingPartyMeta = it },
                                 onDeleteParty = { pendingDeleteParty = it },
+                                bottomInset = bottomInset + 8.dp,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -290,7 +303,9 @@ fun PartyScreen(
                                 onDuplicate = { callbacks.onDuplicateSavedPokemon(it.id) },
                                 onDelete = { pendingDeletePokemon = it },
                                 onLoadToCalc = callbacks::onLoadToCalc,
-                                modifier = Modifier.weight(1f)
+                                bottomInset = bottomInset + 8.dp,
+                                onSearchFocusChanged = onBoxSearchFocusChanged,
+                                modifier = Modifier.weight(1f).imePadding()
                             )
                         }
                     }
@@ -1074,6 +1089,8 @@ private fun SavedPokemonBoxSection(
     onDuplicate: (SavedPokemonUiItem) -> Unit,
     onDelete: (SavedPokemonUiItem) -> Unit,
     onLoadToCalc: (SavedPokemonUiItem, Boolean) -> Unit,
+    bottomInset: Dp,
+    onSearchFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sectionTones = LocalSectionToneScheme.current
@@ -1082,33 +1099,27 @@ private fun SavedPokemonBoxSection(
     }
 
     if (items.isEmpty()) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        PartyEmptyState(bottomInset, modifier) {
+            Text("登録済みのマイポケモンがありません", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "6ステータス・性格・特性・持ち物・4技を保存して、パーティ構築やダメージ計算にすぐ呼び出せます。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = onNewPokemon,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("登録済みのマイポケモンがありません", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "6ステータス・性格・特性・持ち物・4技を保存して、パーティ構築やダメージ計算にすぐ呼び出せます。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = onNewPokemon,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text("マイポケモンを登録")
-                }
+                Text("マイポケモンを登録")
             }
         }
         return
     }
 
+    val latestOnSearchFocusChanged by rememberUpdatedState(onSearchFocusChanged)
+    DisposableEffect(Unit) {
+        onDispose { latestOnSearchFocusChanged(false) }
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1116,28 +1127,36 @@ private fun SavedPokemonBoxSection(
         PartyInlineSearchBar(
             query = searchQuery,
             placeholder = "名前・種族・特性・道具で検索",
-            onQueryChange = onSearchQueryChange
+            onQueryChange = onSearchQueryChange,
+            onInputFocusChanged = onSearchFocusChanged
         )
 
         if (filtered.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = bottomInset)
             ) {
-                Text(
-                    text = "「$searchQuery」に一致するマイポケモンが見つかりません。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "「$searchQuery」に一致するマイポケモンが見つかりません。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
             }
         } else {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 20.dp)
+                contentPadding = PaddingValues(bottom = 20.dp + bottomInset)
             ) {
                 itemsIndexed(filtered, key = { _, it -> it.id }) { _, item ->
                     val sp = item.species
@@ -1730,7 +1749,8 @@ internal fun PartyInlineSearchBar(
     query: String,
     placeholder: String,
     onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onInputFocusChanged: ((Boolean) -> Unit)? = null
 ) {
     Surface(
         modifier = modifier
@@ -1774,7 +1794,10 @@ internal fun PartyInlineSearchBar(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (onInputFocusChanged == null) Modifier
+                        else Modifier.onFocusChanged { onInputFocusChanged(it.isFocused) }
+                    )
                 )
             }
             if (query.isNotEmpty()) {

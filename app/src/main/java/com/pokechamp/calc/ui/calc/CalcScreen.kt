@@ -586,6 +586,7 @@ private fun SimpleTopHeaderBar(
     onOpenSettings: () -> Unit
 ) {
     AppTopHeaderBar(
+        edgeToEdge = false,
         contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
         horizontalSpacing = 6.dp
     ) {

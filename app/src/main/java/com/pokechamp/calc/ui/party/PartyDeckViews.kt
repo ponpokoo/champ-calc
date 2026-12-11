@@ -6,19 +6,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -58,6 +65,7 @@ import kotlin.math.abs
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -129,38 +137,29 @@ internal fun PartyDeckListSection(
     onImportClick: () -> Unit,
     onEditPartyMeta: (PartyUiItem) -> Unit,
     onDeleteParty: (PartyUiItem) -> Unit,
+    bottomInset: Dp,
     modifier: Modifier = Modifier
 ) {
     if (parties.isEmpty()) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("マイパーティがまだありません", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "最大6体の構築を登録しておくと、ダメージ計算画面から1タップで呼び出せます。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onCreatePartyClick,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("パーティを作成")
-                    }
-                    OutlinedButton(
-                        onClick = onImportClick,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("インポート")
-                    }
+        PartyEmptyState(bottomInset, modifier) {
+            Text("マイパーティがまだありません", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "最大6体の構築を登録しておくと、ダメージ計算画面から1タップで呼び出せます。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onCreatePartyClick,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("パーティを作成")
+                }
+                OutlinedButton(
+                    onClick = onImportClick,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("インポート")
                 }
             }
         }
@@ -171,7 +170,7 @@ internal fun PartyDeckListSection(
         state = listState,
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(bottom = 20.dp)
+        contentPadding = PaddingValues(bottom = 20.dp + bottomInset)
     ) {
         items(parties, key = { it.id }) { party ->
             PartyDeckCard(
@@ -180,6 +179,36 @@ internal fun PartyDeckListSection(
                 onEditMeta = { onEditPartyMeta(party) },
                 onDelete = { onDeleteParty(party) }
             )
+        }
+    }
+}
+
+@Composable
+internal fun PartyEmptyState(
+    bottomInset: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val minCardHeight = (maxHeight - bottomInset).coerceAtLeast(0.dp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = bottomInset)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth().heightIn(min = minCardHeight)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content
+                )
+            }
         }
     }
 }
@@ -359,6 +388,7 @@ internal fun PartyDetailScreenContent(
     onSlotCardTap: (PartySlotUiItem) -> Unit,
     onEditPokemon: (SavedPokemonUiItem) -> Unit,
     onLoadToCalc: (SavedPokemonUiItem, Boolean) -> Unit,
+    bottomInset: Dp,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember(party.id) { mutableStateOf(false) }
@@ -480,6 +510,7 @@ internal fun PartyDetailScreenContent(
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Row(
@@ -511,9 +542,9 @@ internal fun PartyDetailScreenContent(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+                .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal)),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp)
+            contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 20.dp + bottomInset)
         ) {
             items(slots, key = { it.slotIndex }) { slot ->
                 val isDragging = draggingSlotIndex == slot.slotIndex

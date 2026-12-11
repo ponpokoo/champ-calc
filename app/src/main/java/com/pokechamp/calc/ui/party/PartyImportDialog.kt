@@ -10,14 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +65,9 @@ import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
+import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.toVisualKey
 
@@ -112,12 +117,7 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .imePadding()
-            ) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // Shared 48dp Top Header Bar unified with Editor & Main screens
                 AppTopHeaderBar(
                     contentPadding = PaddingValues(start = 4.dp, end = 12.dp),
@@ -213,6 +213,8 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
+                        .imePadding()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -414,8 +416,10 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
                     }
 
                     Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.windowInsetsBottomHeight(edgeToEdgeSystemInsets))
                 }
             }
+            SystemNavigationBarProtection(Modifier.fillMaxSize())
         }
     }
 }
