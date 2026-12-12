@@ -93,11 +93,11 @@ object TimelineSimulator {
             }
         }
 
-        val hpScalingRolls = mutableMapOf<Int, (Int) -> DamageCalculator.RollComputation>()
+        val hpScalingRolls = mutableMapOf<Int, (Int) -> RollComputation>()
         val attackRolls = steps.map { step ->
             if (step is TimelineStep.AttackSnapshot && step.isCalculationEnabled) {
                 val stepDefender = step.defenderFor(defender)
-                DamageCalculator.computeRolls(
+                DamageRollCalculator.computeRolls(
                     attacker = step.attacker, defender = stepDefender, move = step.move,
                     field = step.field, referenceDefenderCurrentHp = maxHp,
                     referenceDefenderMaxHp = queueStart?.maxHp
@@ -112,10 +112,10 @@ object TimelineSimulator {
                     step.move.specialRule == MoveSpecialRule.HP_SCALING_TARGET
                 ) {
                     val stepDefender = step.defenderFor(defender)
-                    val byHp = mutableMapOf<Int, DamageCalculator.RollComputation>()
+                    val byHp = mutableMapOf<Int, RollComputation>()
                     hpScalingRolls[index] = { hp ->
                         byHp.getOrPut(hp) {
-                            DamageCalculator.computeRolls(
+                            DamageRollCalculator.computeRolls(
                                 attacker = step.attacker, defender = stepDefender, move = step.move,
                                 field = step.field, referenceDefenderCurrentHp = hp,
                                 referenceDefenderMaxHp = maxHp
@@ -311,8 +311,8 @@ object TimelineSimulator {
         defender: BattleSide,
         maxHp: Int,
         steps: List<TimelineStep>,
-        attackRolls: List<DamageCalculator.RollComputation?>,
-        hpScalingRolls: Map<Int, (Int) -> DamageCalculator.RollComputation>,
+        attackRolls: List<RollComputation?>,
+        hpScalingRolls: Map<Int, (Int) -> RollComputation>,
         manualSitrusConsumesBerry: Boolean,
         stepAutoBerries: List<AutoRecoveryBerry>,
         hasAnyAutoBerry: Boolean,
@@ -423,7 +423,7 @@ object TimelineSimulator {
         maxHp: Int,
         step: TimelineStep.AttackSnapshot,
         autoBerry: AutoRecoveryBerry,
-        rollsByHp: (Int) -> DamageCalculator.RollComputation
+        rollsByHp: (Int) -> RollComputation
     ): Pair<DoubleArray, DoubleArray> {
         next.fill(0.0)
         curr.copyInto(next, endIndex = FLAG_COUNT)
@@ -464,7 +464,7 @@ object TimelineSimulator {
         return next to curr
     }
 
-    private fun DamageCalculator.RollComputation.dealsNoDamage(): Boolean =
+    private fun RollComputation.dealsNoDamage(): Boolean =
         typeEffectivenessQuarter == 0 || (rollsAtFullHp[15] == 0 && rollsBelowFullHp[15] == 0)
 
     private fun applyAttackStep(
@@ -473,7 +473,7 @@ object TimelineSimulator {
         maxHp: Int,
         step: TimelineStep.AttackSnapshot,
         autoBerry: AutoRecoveryBerry,
-        comp: DamageCalculator.RollComputation
+        comp: RollComputation
     ): Pair<DoubleArray, DoubleArray> {
         if (comp.dealsNoDamage()) return curr to next
 
@@ -821,7 +821,7 @@ object TimelineSimulator {
         }
 
         koProb = koProb.coerceIn(0.0, 1.0)
-        val verdict = DamageCalculator.verdictFromProbability(koProb)
+        val verdict = verdictFromProbability(koProb)
 
         return TimelineStepOutcome(
             stepId = stepId,
@@ -836,6 +836,12 @@ object TimelineSimulator {
             sitrusTriggerProbability = sitrusProb.coerceIn(0.0, 1.0),
             oranTriggerProbability = oranProb.coerceIn(0.0, 1.0)
         )
+    }
+
+    private fun verdictFromProbability(prob: Double): KoVerdict = when {
+        prob >= 1.0 - 1e-12 -> KoVerdict.GUARANTEED_KO
+        prob <= 1e-12 -> KoVerdict.GUARANTEED_SURVIVE
+        else -> KoVerdict.RANDOM_KO
     }
 
     private fun stateIndex(hp: Int, flags: Int): Int = (hp shl FLAG_BITS) or flags

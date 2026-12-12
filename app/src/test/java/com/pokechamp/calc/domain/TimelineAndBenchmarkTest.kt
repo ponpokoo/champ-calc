@@ -3,6 +3,7 @@ package com.pokechamp.calc.domain
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.BenchmarkScanner
 import com.pokechamp.calc.domain.engine.DamageCalculator
+import com.pokechamp.calc.domain.engine.DamageRollCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -440,10 +441,10 @@ class TimelineAndBenchmarkTest {
         val first = TimelineStep.AttackSnapshot("first", labelJa = quickAttack.nameJa,
             attacker = attacker, move = quickAttack, field = field, defender = defender)
         val second = first.copy(id = "second", move = scaling, defender = loweredDefender)
-        val firstRolls = DamageCalculator.computeRolls(attacker, defender, quickAttack, field, hp).rollsBelowFullHp
+        val firstRolls = DamageRollCalculator.computeRolls(attacker, defender, quickAttack, field, hp).rollsBelowFullHp
         val expected = firstRolls.flatMap { damage ->
             val remaining = hp - damage
-            DamageCalculator.computeRolls(
+            DamageRollCalculator.computeRolls(
                 attacker, loweredDefender, scaling, field, remaining,
                 referenceDefenderMaxHp = maxHp
             ).rollsBelowFullHp.map { maxOf(0, remaining - it) }

@@ -4,6 +4,7 @@ import com.pokechamp.calc.data.master.DirectoryOverrideMasterDataSource
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.DamageCalculator
+import com.pokechamp.calc.domain.engine.DamageRollCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
@@ -193,7 +194,7 @@ class ConditionalMovePowerTest {
     @Test
     fun crushGripRoundsHalfDownAndClampsBasePower() {
         val move = requireNotNull(master.getMove("crush_grip"))
-        fun power(hp: Int, maxHp: Int) = DamageCalculator.computeRolls(
+        fun power(hp: Int, maxHp: Int) = DamageRollCalculator.computeRolls(
             attacker, defender, move, FieldState(),
             referenceDefenderCurrentHp = hp,
             referenceDefenderMaxHp = maxHp

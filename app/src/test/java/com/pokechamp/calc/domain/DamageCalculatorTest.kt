@@ -27,6 +27,7 @@ import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import org.junit.Assert.assertArrayEquals
@@ -587,6 +588,33 @@ class DamageCalculatorTest {
         assertEquals(listOf(100, 25), bondedGroups.map { it.damageMultiplierPercent })
         assertTrue(bondedGroups[1].rolls.last() < bondedGroups[0].rolls.first())
         assertEquals(bondedGroups.sumOf { it.rolls.last() }, bonded.maxDamage)
+    }
+
+    @Test
+    fun parentalBondUsesMultiscaleAndResistBerryOnlyOnFirstHitInPreviewAndQueue() {
+        val attacker = BattleSide(
+            garchomp, spread = StatSpread(spa = 24), stages = StatStages(spa = 2),
+            abilityId = BattleIds.PARENTAL_BOND
+        )
+        val defender = BattleSide(garchomp, abilityId = BattleIds.MULTISCALE, itemId = "yache_berry")
+        val move = MoveData(
+            id = "ice_beam", nameJa = "れいとうビーム", nameEn = "Ice Beam",
+            type = PokemonType.ICE, category = MoveCategory.SPECIAL, basePower = 90
+        )
+        val field = FieldState()
+        val preview = DamageCalculator.calculate(attacker, defender, move, field)
+        val groups = requireNotNull(preview.multiHitRolls).groups
+        assertEquals((80..95).toList(), groups[0].rolls)
+        assertEquals(listOf(80, 80, 80, 84, 84, 84, 84, 88, 88, 88, 88, 92, 92, 92, 92, 96), groups[1].rolls)
+
+        val start = TimelineStart(defender, field, maxHp = 183, hpInput = DefenderHpInput())
+        val attack = TimelineStep.AttackSnapshot(
+            id = "bond", labelJa = move.nameJa, attacker = attacker, move = move, field = field, defender = defender
+        )
+        val queue = TimelineSimulator.simulateQueue(start, listOf(attack))
+        // 33 of the 16 × 16 roll pairs reach 183 HP.
+        assertEquals(33.0 / 256, preview.singleTurnKoProbability, 0.0)
+        assertEquals(preview.singleTurnKoProbability, queue.finalKoProbability, 0.0)
     }
 
     @Test
