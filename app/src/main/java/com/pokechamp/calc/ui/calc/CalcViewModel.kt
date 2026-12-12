@@ -943,9 +943,9 @@ class CalcViewModel(
         }
     }
 
-    override fun onToggleTurnBasedDoublePower() {
+    override fun onToggleManualDoublePower() {
         updateAndRecalc { cur ->
-            val condition = TurnBasedDoublePower.fromRule(cur.selectedMove?.specialRule)
+            val condition = ManualDoublePower.fromRule(cur.selectedMove?.specialRule)
                 ?: return@updateAndRecalc cur
             val updated = condition.toggle(cur.field.powerConditions)
             cur.copy(field = cur.field.copy(powerConditions = updated))
@@ -976,7 +976,6 @@ class CalcViewModel(
                 MoveSpecialRule.RAGE_FIST -> conditions.copy(hitsTakenSinceEntry = value.coerceIn(0, 6))
                 MoveSpecialRule.LAST_RESPECTS -> conditions.copy(alliedFaintCount = value.coerceIn(0, 100))
                 MoveSpecialRule.SPIT_UP -> conditions.copy(stockpileCount = value.coerceIn(0, 3))
-                MoveSpecialRule.FICKLE_BEAM -> conditions.copy(fickleBeamDoubled = value == 160)
                 MoveSpecialRule.STORED_POWER -> conditions.copy(storedPowerBasePower = value.coerceIn(20, 860))
                 else -> return@updateAndRecalc cur
             }

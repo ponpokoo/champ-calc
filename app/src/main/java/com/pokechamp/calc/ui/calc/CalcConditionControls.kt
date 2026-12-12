@@ -121,7 +121,7 @@ internal fun AttackMoveRow(
     }
     val isTargetStatusDouble = move.specialRule == MoveSpecialRule.TARGET_STATUS_DOUBLE ||
         move.specialRule == MoveSpecialRule.TARGET_POISON_DOUBLE
-    val turnBasedDouble = TurnBasedDoublePower.fromRule(move.specialRule)
+    val manualDoublePower = ManualDoublePower.fromRule(move.specialRule)
     val isFacade = move.specialRule == MoveSpecialRule.FACADE
     val isHpScaling = move.specialRule == MoveSpecialRule.HP_SCALING_USER ||
         move.specialRule == MoveSpecialRule.LOW_HP_SCALING_USER
@@ -186,12 +186,12 @@ internal fun AttackMoveRow(
                     )
                 }
 
-                turnBasedDouble != null -> {
+                manualDoublePower != null -> {
                     InlineDoublePowerToggle(
-                        selected = turnBasedDouble.isEnabled(field.powerConditions),
+                        selected = manualDoublePower.isEnabled(field.powerConditions),
                         autoApplied = false,
-                        accessibilityLabel = turnBasedDouble.accessibilityLabel,
-                        onToggle = callbacks::onToggleTurnBasedDoublePower
+                        accessibilityLabel = manualDoublePower.accessibilityLabel,
+                        onToggle = callbacks::onToggleManualDoublePower
                     )
                 }
 
@@ -229,19 +229,6 @@ internal fun AttackMoveRow(
                             options = (3 downTo 0).toList(),
                             optionLabel = { "たくわえる ${it}回" },
                             accessibilityLabel = "たくわえる回数を選択",
-                            onSelect = callbacks::onSetMoveConditionValue
-                        )
-                    }
-                }
-
-                move.specialRule == MoveSpecialRule.FICKLE_BEAM -> {
-                    key(move.id) {
-                        InlineCountDropdownPill(
-                            currentCount = if (field.powerConditions.fickleBeamDoubled) 160 else 80,
-                            options = listOf(80, 160),
-                            optionLabel = { "威力 $it" },
-                            currentLabel = { "威力 $it" },
-                            accessibilityLabel = "きまぐレーザーの威力を選択",
                             onSelect = callbacks::onSetMoveConditionValue
                         )
                     }
@@ -368,7 +355,6 @@ private fun InlineCountDropdownPill(
     options: List<Int>,
     optionLabel: (Int) -> String,
     accessibilityLabel: String,
-    currentLabel: (Int) -> String = { "${it}回" },
     customRange: IntRange? = null,
     customLabel: String? = null,
     customTitle: String? = null,
@@ -398,7 +384,7 @@ private fun InlineCountDropdownPill(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = currentLabel(currentCount) + if (canSelect) " ▾" else "",
+                    text = "${currentCount}回" + if (canSelect) " ▾" else "",
                     style = ExpressiveTextStyles.statNumeric,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,

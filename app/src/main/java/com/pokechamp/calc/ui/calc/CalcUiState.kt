@@ -58,7 +58,7 @@ enum class PartyLoadTargetSide {
     DEFENDER
 }
 
-internal enum class TurnBasedDoublePower(
+internal enum class ManualDoublePower(
     val rule: MoveSpecialRule,
     val accessibilityLabel: String,
     val isEnabled: (BattlePowerConditions) -> Boolean,
@@ -99,10 +99,16 @@ internal enum class TurnBasedDoublePower(
         "このターンに先にりんしょうが使われたときに威力2倍",
         BattlePowerConditions::isChainedRound,
         { it.copy(isChainedRound = !it.isChainedRound) }
+    ),
+    FICKLE_BEAM(
+        MoveSpecialRule.FICKLE_BEAM,
+        "きまぐレーザーの威力を2倍にする",
+        BattlePowerConditions::fickleBeamDoubled,
+        { it.copy(fickleBeamDoubled = !it.fickleBeamDoubled) }
     );
 
     companion object {
-        fun fromRule(rule: MoveSpecialRule?): TurnBasedDoublePower? =
+        fun fromRule(rule: MoveSpecialRule?): ManualDoublePower? =
             entries.firstOrNull { it.rule == rule }
     }
 }

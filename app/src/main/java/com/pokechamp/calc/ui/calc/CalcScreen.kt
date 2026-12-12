@@ -185,7 +185,7 @@ interface CalcScreenCallbacks {
     fun onToggleAttackerBurn()
     fun onSetAttackerStatus(status: StatusCondition)
     fun onToggleMoveTargetStatus()
-    fun onToggleTurnBasedDoublePower()
+    fun onToggleManualDoublePower()
     fun onSetMoveConditionValue(value: Int)
     fun onSetSupremeOverlordCount(count: Int)
     fun onSetAttackerSpeedOverride(speed: Int?)
