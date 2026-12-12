@@ -1659,7 +1659,70 @@ private fun BottomFloatingResultBar(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // 1. Primary Hero Result Card (Tap -> CalcDetailDialog)
+            // 1. Compact active weather/terrain & fixed-event strip (only when present)
+            val envImpacts = result?.environmentImpacts.orEmpty()
+            val appliedFixed = result?.appliedFixedDamage.orEmpty()
+            if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    appliedFixed.forEach { ev ->
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                text = "${ev.labelJa} ${-ev.damage}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    envImpacts.forEach { impact ->
+                        val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
+                        val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        val borderColor = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        Surface(
+                            shape = CircleShape,
+                            color = bg,
+                            contentColor = fg,
+                            border = BorderStroke(0.8.dp, borderColor)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColor)
+                                )
+                                Text(
+                                    text = impact.nameJa,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (impact.isApplied) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Primary Hero Result Card (Tap -> CalcDetailDialog)
             Surface(
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1679,19 +1742,20 @@ private fun BottomFloatingResultBar(
                 ) {
                     // Left: Attacker Sprite + Bold Stat
                     Column(
+                        modifier = Modifier.widthIn(min = 50.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
                         PokemonSpriteIcon(
                             species = attacker.species,
                             isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
-                            size = 38.dp
+                            size = 46.dp
                         )
                         Text(
                             text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
                             style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 12.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1810,88 +1874,26 @@ private fun BottomFloatingResultBar(
 
                     // Right: Defender Sprite + Bold H / BD Stat
                     Column(
+                        modifier = Modifier.widthIn(min = 50.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
                         PokemonSpriteIcon(
                             species = defender.species,
                             isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
-                            size = 38.dp
+                            size = 46.dp
                         )
                         Text(
                             text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
                             style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 12.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             softWrap = false
                         )
-                    }
-                }
-            }
-
-            // 2. Compact active weather/terrain & fixed-event strip (only when present)
-            val envImpacts = result?.environmentImpacts.orEmpty()
-            val appliedFixed = result?.appliedFixedDamage.orEmpty()
-            if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    appliedFixed.forEach { ev ->
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-                        ) {
-                            Text(
-                                text = "${ev.labelJa} ${-ev.damage}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    envImpacts.forEach { impact ->
-                        val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
-                        val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                        val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                        val borderColor = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        Surface(
-                            shape = CircleShape,
-                            color = bg,
-                            contentColor = fg,
-                            border = BorderStroke(0.8.dp, borderColor)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                Text(
-                                    text = impact.nameJa,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (impact.isApplied) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
                     }
                 }
             }
