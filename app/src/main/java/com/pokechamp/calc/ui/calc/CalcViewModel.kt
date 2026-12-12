@@ -18,6 +18,7 @@ import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.ItemData
+import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
@@ -293,6 +294,9 @@ class CalcViewModel(
     override fun onToggleHelpingHand() = updateAttackerConditions { copy(helpingHand = !helpingHand) }
 
     override fun onToggleSingleTargetOverride() = updateField { copy(isSingleTargetOverride = !isSingleTargetOverride) }
+
+    override fun onSelectShellSideArmCategory(category: MoveCategory?) =
+        updateField { copy(shellSideArmCategory = category) }
 
     override fun onSetManualHitCount(count: Int?) = updateField { copy(manualHitCount = count) }
 

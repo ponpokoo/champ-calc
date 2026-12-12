@@ -160,28 +160,47 @@ internal fun AttackSectionCard(
                     onToggleBattleForm = { callbacks.onToggleBattleForm(asAttacker = true) }
                 )
 
-                // Compact 1-row Direct-Editable Stat & 能力P (SP) Stepper Row
+                val usesDefenderAttack = move.usesDefenderAttack
+                val statSource = if (usesDefenderAttack) defender else attacker
+                val editActualStat = if (usesDefenderAttack) callbacks::onSetDefenderActualStat
+                    else callbacks::onSetAttackerActualStat
+                val stepActualStat = if (usesDefenderAttack) callbacks::onStepDefenderActualStat
+                    else callbacks::onStepAttackerActualStat
+                val editSp = if (usesDefenderAttack) callbacks::onDefenderSpChange
+                    else callbacks::onAttackerSpChange
+                val editNature = if (usesDefenderAttack) callbacks::onDefenderNatureSignChange
+                    else callbacks::onAttackerNatureSignChange
+                val editStage = if (usesDefenderAttack) callbacks::onDefenderStageChange
+                    else callbacks::onAttackerStageChange
+
+                if (usesDefenderAttack) {
+                    Text(
+                        text = "攻撃(防御側)",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
                 StatAndSpStepperRow(
-                    statLabel = when (primaryAtkStat) {
-                        StatType.DEF -> "プレス"
-                        StatType.SPA -> "特攻"
+                    statLabel = when {
+                        usesDefenderAttack -> null
+                        primaryAtkStat == StatType.DEF -> "防御"
+                        primaryAtkStat == StatType.SPA -> "特攻"
                         else -> "攻撃"
                     },
-                    actualStat = stats[primaryAtkStat],
-                    sp = attacker.spread[primaryAtkStat],
-                    onSetActualStat = { target -> callbacks.onSetAttackerActualStat(primaryAtkStat, target) },
-                    onStepActualStat = { delta -> callbacks.onStepAttackerActualStat(primaryAtkStat, delta) },
-                    onSpChange = { callbacks.onAttackerSpChange(primaryAtkStat, it) },
+                    actualStat = if (usesDefenderAttack) StatCalculator.calculateAll(defender)[primaryAtkStat]
+                        else stats[primaryAtkStat],
+                    sp = statSource.spread[primaryAtkStat],
+                    onSetActualStat = { editActualStat(primaryAtkStat, it) },
+                    onStepActualStat = { stepActualStat(primaryAtkStat, it) },
+                    onSpChange = { editSp(primaryAtkStat, it) },
                     accentColor = tone.accent,
-                    resetKey = "${attacker.species.id}_${primaryAtkStat}"
+                    resetKey = "${statSource.species.id}_${primaryAtkStat}_${usesDefenderAttack}"
                 )
-
-                // Nature [0.9 | 1.0 | 1.1] + Rank Stage [±0 ▼ ▲]
                 NatureAndStageRow(
-                    natureSign = attacker.nature.modifierFor(primaryAtkStat).toSign(),
-                    onNatureSignChange = { callbacks.onAttackerNatureSignChange(primaryAtkStat, it) },
-                    stage = attacker.stages[primaryAtkStat],
-                    onStageChange = { callbacks.onAttackerStageChange(primaryAtkStat, it) }
+                    natureSign = statSource.nature.modifierFor(primaryAtkStat).toSign(),
+                    onNatureSignChange = { editNature(primaryAtkStat, it) },
+                    stage = statSource.stages[primaryAtkStat],
+                    onStageChange = { editStage(primaryAtkStat, it) }
                 )
 
                 // Ability & Item Pickers (with 1-tap clear × when selected)

@@ -18,17 +18,32 @@ import kotlin.math.roundToInt
 
 private val supremeOverlordModifiers = intArrayOf(4096, 4506, 4915, 5325, 5734, 6144)
 
-internal fun resolveDamageMove(attacker: BattleSide, defender: BattleSide, move: MoveData): MoveData {
-    if (move.id != "shell_side_arm" || move.category == MoveCategory.PHYSICAL) return move
+internal fun resolveDamageMove(
+    attacker: BattleSide,
+    defender: BattleSide,
+    move: MoveData,
+    field: FieldState
+): MoveData {
+    if (!move.isShellSideArm) return move
+    val categoryOverride = field.shellSideArmCategory
+    if (categoryOverride == MoveCategory.PHYSICAL || categoryOverride == MoveCategory.SPECIAL) {
+        return move.withShellSideArmCategory(categoryOverride)
+    }
+    if (move.category == MoveCategory.PHYSICAL) return move
     val attack = StatCalculator.calculateAll(attacker)
     val defense = StatCalculator.calculateAll(defender)
     val physical = 22 * move.basePower * Math4096.applyStatStage(attack.atk, attacker.stages.atk) /
         Math4096.applyStatStage(defense.def, defender.stages.def).coerceAtLeast(1) / 50
     val special = 22 * move.basePower * Math4096.applyStatStage(attack.spa, attacker.stages.spa) /
         Math4096.applyStatStage(defense.spd, defender.stages.spd).coerceAtLeast(1) / 50
-    return if (physical > special) {
-        move.copy(category = MoveCategory.PHYSICAL, flags = move.flags.copy(isContact = true))
-    } else move
+    val category = if (physical > special) MoveCategory.PHYSICAL else MoveCategory.SPECIAL
+    return move.withShellSideArmCategory(category)
+}
+
+private fun MoveData.withShellSideArmCategory(category: MoveCategory): MoveData {
+    val isContact = category == MoveCategory.PHYSICAL
+    if (this.category == category && flags.isContact == isContact) return this
+    return copy(category = category, flags = flags.copy(isContact = isContact))
 }
 
 internal fun resolveEffectiveMoveType(

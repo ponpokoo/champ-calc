@@ -40,6 +40,7 @@ internal fun recalculateAfterEdit(cur: CalcUiState, next: CalcUiState): CalcUiSt
     }
     val field = next.field.copy(
         manualHitCount = if (moveChanged) null else next.field.manualHitCount,
+        shellSideArmCategory = next.field.shellSideArmCategory.takeUnless { moveChanged },
         powerConditions = updated
     )
     return recalculate(next.copy(attacker = attacker, field = field))

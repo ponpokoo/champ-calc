@@ -2,6 +2,7 @@ package com.pokechamp.calc.ui.calc
 
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.TimelineSimulator
+import com.pokechamp.calc.domain.engine.resolveDamageMove
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.TimelineStart
@@ -18,12 +19,18 @@ internal fun CalcUiState.addCurrentAttack(id: String, overwrite: Boolean): CalcU
     if (!replacesQueue && timelineSteps.hasReachedManualAttackLimit()) {
         return copy(isQueueOverwriteDialogOpen = false)
     }
+    val attackField = if (move.isShellSideArm) {
+        val category = resolveDamageMove(atk, def, move, field).category
+        field.copy(shellSideArmCategory = category)
+    } else {
+        field
+    }
     val attack = TimelineStep.AttackSnapshot(
         id = id,
         labelJa = "${atk.species.nameJa} の ${move.nameJa}",
         attacker = atk,
         move = move,
-        field = field,
+        field = attackField,
         hitCountOverride = field.manualHitCount,
         defender = def.copy(currentHpPercent = 100)
     )

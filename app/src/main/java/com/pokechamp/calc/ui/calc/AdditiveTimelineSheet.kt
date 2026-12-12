@@ -75,6 +75,7 @@ import androidx.compose.ui.zIndex
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.engine.resolveDamageMove
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
@@ -1119,8 +1120,9 @@ private fun AttackSnapshotDetailDialog(
 ) {
     val sectionTones = LocalSectionToneScheme.current
     val atk = step.attacker
-    val move = step.move
     val field = step.field
+    val defender = step.defender ?: fallbackDefender?.let(step::defenderFor)
+    val move = defender?.let { resolveDamageMove(atk, it, step.move, field) } ?: step.move
     val atkStats = StatCalculator.calculateAll(atk)
     val atkStatType = move.attackStat
     val abilityName = if (atk.abilityId.isNullOrBlank()) {
@@ -1138,7 +1140,6 @@ private fun AttackSnapshotDetailDialog(
     } else {
         allItems.firstOrNull { it.id == atk.itemId }?.nameJa ?: atk.itemId
     }
-    val defender = step.defender ?: fallbackDefender?.let(step::defenderFor)
     val atkStage = atk.stages[atkStatType]
     val atkStageText = if (atkStage != 0) {
         " (${if (atkStage > 0) "+$atkStage" else "$atkStage"})"
@@ -1190,7 +1191,9 @@ private fun AttackSnapshotDetailDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val atkStatLines = buildList {
-                        add("${atkStatType.labelJa} ${atkStats[atkStatType]}$atkStageText")
+                        if (!move.usesDefenderAttack) {
+                            add("${atkStatType.labelJa} ${atkStats[atkStatType]}$atkStageText")
+                        }
                         if (atk.status != StatusCondition.NONE) add("状態: ${atk.status.labelJa}")
                     }
                     SnapshotSideMiniCard(
@@ -1222,6 +1225,11 @@ private fun AttackSnapshotDetailDialog(
                         } else ""
                         val defStatLines = buildList {
                             add("${primaryDefStat.labelJa} ${defStats[primaryDefStat]}$defRankText")
+                            if (move.usesDefenderAttack) {
+                                val rank = defender.stages[atkStatType]
+                                val rankText = if (rank != 0) " (%+d)".format(rank) else ""
+                                add("攻撃(防御側) ${defStats[atkStatType]}$rankText")
+                            }
                             if (defender.status != StatusCondition.NONE) add("状態: ${defender.status.labelJa}")
                         }
                         SnapshotSideMiniCard(

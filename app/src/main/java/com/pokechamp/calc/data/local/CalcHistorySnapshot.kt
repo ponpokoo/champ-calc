@@ -10,6 +10,7 @@ import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.HpBoundaryMode
+import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonSpecies
@@ -176,7 +177,8 @@ data class FieldStateSnapshot(
     val isChargeActive: Boolean = false,
     val metronomeCount: Int = 0,
     val manualHitCount: Int? = null,
-    val powerConditions: BattlePowerConditionsSnapshot = BattlePowerConditionsSnapshot()
+    val powerConditions: BattlePowerConditionsSnapshot = BattlePowerConditionsSnapshot(),
+    val shellSideArmCategory: MoveCategory? = null
 )
 
 @Serializable
@@ -498,7 +500,8 @@ object CalcHistorySnapshotCodec {
             isChargeActive = field.isChargeActive,
             metronomeCount = field.metronomeCount,
             manualHitCount = field.manualHitCount,
-            powerConditions = BattlePowerConditionsSnapshot.fromDomain(field.powerConditions)
+            powerConditions = BattlePowerConditionsSnapshot.fromDomain(field.powerConditions),
+            shellSideArmCategory = field.shellSideArmCategory
         )
 
     private fun toFieldState(s: FieldStateSnapshot): FieldState =
@@ -524,7 +527,8 @@ object CalcHistorySnapshotCodec {
             isChargeActive = s.isChargeActive,
             metronomeCount = s.metronomeCount.coerceIn(0, 5),
             manualHitCount = s.manualHitCount,
-            powerConditions = s.powerConditions.toDomain()
+            powerConditions = s.powerConditions.toDomain(),
+            shellSideArmCategory = s.shellSideArmCategory
         )
 
     private fun toTimelineStepSnapshot(step: TimelineStep): TimelineStepSnapshot = when (step) {

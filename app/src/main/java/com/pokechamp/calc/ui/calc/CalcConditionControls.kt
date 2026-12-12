@@ -30,9 +30,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -79,6 +81,7 @@ import com.pokechamp.calc.domain.engine.fixedHitOptions
 import com.pokechamp.calc.domain.engine.variableHitCounts
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FieldState
+import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveHitRule
 import com.pokechamp.calc.domain.model.MoveSpecialRule
@@ -262,6 +265,14 @@ internal fun AttackMoveRow(
             }
         }
 
+        if (move.isShellSideArm) {
+            ShellSideArmCategoryPicker(
+                effectiveCategory = move.category,
+                selectedCategory = field.shellSideArmCategory,
+                onSelect = callbacks::onSelectShellSideArmCategory
+            )
+        }
+
         // Row 2: Compact inline HP input + slider ONLY for user-HP scaling moves
         AnimatedVisibility(
             visible = isHpScaling,
@@ -278,6 +289,35 @@ internal fun AttackMoveRow(
                     maxHp = safeMaxHp,
                     accentColor = tone.accent,
                     onChange = callbacks::onSetMoveConditionValue
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShellSideArmCategoryPicker(
+    effectiveCategory: MoveCategory,
+    selectedCategory: MoveCategory?,
+    onSelect: (MoveCategory?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectionLabel = selectedCategory?.labelJa ?: "自動（${effectiveCategory.labelJa}）"
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+            Text("分類  ${selectionLabel} ▾")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            for (category in listOf(null, MoveCategory.PHYSICAL, MoveCategory.SPECIAL)) {
+                DropdownMenuItem(
+                    text = { Text(category?.labelJa ?: "自動") },
+                    onClick = {
+                        expanded = false
+                        onSelect(category)
+                    }
                 )
             }
         }

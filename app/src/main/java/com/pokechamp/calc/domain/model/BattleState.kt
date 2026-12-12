@@ -127,7 +127,8 @@ data class FieldState(
     val isChargeActive: Boolean = false,
     val metronomeCount: Int = 0,
     val manualHitCount: Int? = null,
-    val powerConditions: BattlePowerConditions = BattlePowerConditions()
+    val powerConditions: BattlePowerConditions = BattlePowerConditions(),
+    val shellSideArmCategory: MoveCategory? = null
 ) {
     init {
         require(metronomeCount in 0..5) { "metronomeCount must be in 0..5, was $metronomeCount" }

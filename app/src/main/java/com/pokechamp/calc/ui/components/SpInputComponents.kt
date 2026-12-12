@@ -356,14 +356,14 @@ fun StatStageStepper(
  */
 @Composable
 fun StatAndSpStepperRow(
-    statLabel: String,
+    statLabel: String?,
     actualStat: Int,
     sp: Int,
     onSetActualStat: (Int) -> Unit,
     onStepActualStat: (delta: Int) -> Unit,
     onSpChange: (Int) -> Unit,
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    resetKey: Any = statLabel,
+    resetKey: Any = statLabel.orEmpty(),
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
@@ -458,16 +458,17 @@ fun StatAndSpStepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // 1) Stat Label
-        Text(
-            text = statLabel,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.widthIn(min = 34.dp)
-        )
+        if (statLabel != null) {
+            Text(
+                text = statLabel,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.widthIn(min = 34.dp)
+            )
+        }
 
         // 2) Direct-Editable Actual Stat Field
         Surface(

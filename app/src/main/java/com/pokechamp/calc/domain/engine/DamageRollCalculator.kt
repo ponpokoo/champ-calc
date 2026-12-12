@@ -55,7 +55,7 @@ internal object DamageRollCalculator {
         defenderAtFullHpForTrace: Boolean = true,
         referenceDefenderMaxHp: Int? = null
     ): RollComputation {
-        val effectiveMove = resolveDamageMove(attacker, defender, move)
+        val effectiveMove = resolveDamageMove(attacker, defender, move, field)
         if (effectiveMove !== move) {
             return computeRolls(
                 attacker, defender, effectiveMove, field, referenceDefenderCurrentHp,

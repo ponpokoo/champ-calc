@@ -11,6 +11,7 @@ import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.FixedEventType
+import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.TimelineStep
@@ -145,6 +146,44 @@ class CalcViewModelTest {
         assertEquals(saved.shareTextJa, vm.buildCurrentShareText())
         assertNull(state.timelineStart)
         assertTrue(state.timelineSteps.isEmpty())
+    }
+
+    @Test
+    fun shellSideArmFreezesAutoAndManualCategoriesInTheQueue() = runTest(dispatcher) {
+        val shellSideArm = state.allMoves.first { it.id == "shell_side_arm" }
+        vm.onSelectMove(shellSideArm)
+        val autoCategory = requireNotNull(state.damageResult).move.category
+        val manualCategory = if (autoCategory == MoveCategory.PHYSICAL) {
+            MoveCategory.SPECIAL
+        } else {
+            MoveCategory.PHYSICAL
+        }
+        assertTrue(vm.onAddCurrentToQueue())
+        vm.onSelectShellSideArmCategory(manualCategory)
+        assertEquals(manualCategory, state.damageResult?.move?.category)
+        assertEquals(manualCategory == MoveCategory.PHYSICAL, state.damageResult?.move?.flags?.isContact)
+
+        vm.onSaveCurrentResult()
+        runCurrent()
+        val single = history.entries.value.single()
+        assertTrue(vm.onAddCurrentToQueue())
+        val original = state
+        val categories = listOf(autoCategory, manualCategory)
+        assertEquals(categories, original.timelineSteps.filterIsInstance<TimelineStep.AttackSnapshot>()
+            .map { it.field.shellSideArmCategory })
+        vm.onSaveTimelineResult()
+        runCurrent()
+        val queue = history.entries.value.single { it.isTimeline }
+
+        vm.onSelectMove(state.allMoves.first { it.id == "earthquake" })
+        assertNull(state.field.shellSideArmCategory)
+        assertTrue(vm.loadFromHistory(single))
+        assertEquals(manualCategory, state.field.shellSideArmCategory)
+        assertEquals(manualCategory, state.damageResult?.move?.category)
+
+        assertTrue(vm.loadFromHistory(queue))
+        assertEquals(original.timelineSteps, state.timelineSteps)
+        assertEquals(original.timelineResult, state.timelineResult)
     }
 
     @Test

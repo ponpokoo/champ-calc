@@ -183,7 +183,7 @@ object DamageCalculator {
         return DamageResult(
             attackerNameJa = attacker.species.nameJa,
             defenderNameJa = defender.species.nameJa,
-            move = resolveDamageMove(attacker, defender, move),
+            move = resolveDamageMove(attacker, defender, move, field),
             rolls = IntArray(attackRolls.size) { attackRolls[it] + fixedDamage },
             rollsAtFullHp = rollComp.rollsAtFullHp.copyOf(),
             rollsBelowFullHp = rollComp.rollsBelowFullHp.copyOf(),

@@ -6,6 +6,7 @@ import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.ItemData
+import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
@@ -64,6 +65,7 @@ interface CalcScreenCallbacks {
     fun onToggleCriticalHit()
     fun onToggleHelpingHand()
     fun onToggleSingleTargetOverride()
+    fun onSelectShellSideArmCategory(category: MoveCategory?)
     fun onSetManualHitCount(count: Int?)
     fun onToggleProtectActive()
     fun onToggleDefenderDamageCondition(condition: DefenderDamageCondition)

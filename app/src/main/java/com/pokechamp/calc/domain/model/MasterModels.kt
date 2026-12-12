@@ -216,6 +216,9 @@ data class MoveData(
         get() = specialRule == MoveSpecialRule.GYRO_BALL || specialRule == MoveSpecialRule.ELECTRO_BALL
 
     /** The stat types are independent of the move category used for burn and other modifiers. */
+    val isShellSideArm: Boolean
+        get() = id == "shell_side_arm"
+
     val attackStat: StatType
         get() = when (specialRule) {
             MoveSpecialRule.BODY_PRESS -> StatType.DEF
