@@ -6,10 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.pokechamp.calc.data.local.CalcHistoryRepository
 import com.pokechamp.calc.data.local.CalcHistorySnapshotCodec
 import com.pokechamp.calc.data.local.LocalPartyRepository
-import com.pokechamp.calc.data.local.PartyWithSlots
 import com.pokechamp.calc.data.local.UserPreferencesRepository
 import com.pokechamp.calc.data.local.entity.SavedCalcResultEntity
-import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.engine.BattleIds
@@ -45,15 +43,13 @@ import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
-import com.pokechamp.calc.ui.party.PartySlotUiItem
-import com.pokechamp.calc.ui.party.PartyUiItem
+import com.pokechamp.calc.ui.party.observePartyUiItems
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
@@ -88,62 +84,7 @@ class CalcViewModel(
 
         // Observe saved My Parties & My Pokemon so "パーティから呼ぶ" inside Attack/Defense cards is always live
         viewModelScope.launch {
-            combine(
-                localPartyRepository.observePartiesWithSlots(),
-                localPartyRepository.observeSavedPokemon(),
-                catalogFlow
-            ) { parties, entities, catalog ->
-                if (catalog == null) return@combine Pair(emptyList<PartyUiItem>(), emptyList<SavedPokemonUiItem>())
-
-                fun SavedPokemonEntity.toUi(): SavedPokemonUiItem {
-                    val itemObj = itemId?.let { catalog.itemById[it] }
-                    val slotMoves = listOf(
-                        move1Id?.takeIf { it.isNotBlank() },
-                        move2Id?.takeIf { it.isNotBlank() },
-                        move3Id?.takeIf { it.isNotBlank() },
-                        move4Id?.takeIf { it.isNotBlank() }
-                    )
-                    return SavedPokemonUiItem(
-                        id = id,
-                        nickname = nickname,
-                        speciesId = speciesId,
-                        species = catalog.pokemonById[speciesId],
-                        isMegaDefault = isMegaDefault,
-                        nature = Nature.fromNameOrNeutral(natureName),
-                        spread = StatSpread(
-                            hp = spHp.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            atk = spAtk.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            def = spDef.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spa = spSpa.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spd = spSpd.coerceIn(0, StatSpread.MAX_PER_STAT),
-                            spe = spSpe.coerceIn(0, StatSpread.MAX_PER_STAT)
-                        ),
-                        abilityId = abilityId,
-                        abilityNameJa = abilityId?.let { catalog.abilityById[it]?.nameJa },
-                        itemId = itemId,
-                        itemNameJa = itemObj?.nameJa,
-                        itemCategory = itemObj?.category,
-                        moveIds = moveIds,
-                        moves = moveIds.mapNotNull { catalog.moveById[it] },
-                        moveSlotIds = slotMoves
-                    )
-                }
-
-                val savedItems = entities.map { it.toUi() }
-                val partyItems = parties.map { pws: PartyWithSlots ->
-                    val isDoubles = pws.party.format.equals("DOUBLES", ignoreCase = true)
-                    PartyUiItem(
-                        id = pws.party.id,
-                        name = pws.party.name,
-                        formatTag = if (isDoubles) "ダブル" else "シングル",
-                        format = if (isDoubles) BattleFormat.DOUBLES else BattleFormat.SINGLES,
-                        slots = pws.fixedSixSlots().mapIndexed { idx, mon ->
-                            PartySlotUiItem(slotIndex = idx, pokemon = mon?.toUi())
-                        }
-                    )
-                }
-                partyItems to savedItems
-            }.collect { (partyItems, savedItems) ->
+            localPartyRepository.observePartyUiItems(catalogFlow).collect { (partyItems, savedItems) ->
                 _uiState.update { it.copy(parties = partyItems, savedPokemonList = savedItems) }
             }
         }
@@ -1362,7 +1303,7 @@ class CalcViewModel(
         val res = cur.damageResult ?: return
         val enabledFixedSteps = DamageCalculator.fixedDamageSteps(cur.singleFixedSteps, def)
         val enabledFixedTypes = enabledFixedSteps.map { it.eventType }.toSet()
-        val entity = CalcShareFormatter.buildSingleSavedEntity(
+        val entity = CalcHistoryEntryBuilder.buildSingleSavedEntity(
             attacker = atk,
             defender = def,
             move = mv,
@@ -1389,7 +1330,7 @@ class CalcViewModel(
         val mv = cur.selectedMove ?: return
         val tlResult = cur.timelineResult ?: return
         if (cur.timelineSteps.isEmpty()) return
-        val entity = CalcShareFormatter.buildTimelineSavedEntity(
+        val entity = CalcHistoryEntryBuilder.buildTimelineSavedEntity(
             fallbackAttacker = atk,
             defender = start.defender,
             fallbackMove = mv,

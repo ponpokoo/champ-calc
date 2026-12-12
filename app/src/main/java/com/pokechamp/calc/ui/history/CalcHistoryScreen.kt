@@ -3,7 +3,6 @@ package com.pokechamp.calc.ui.history
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,7 +51,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.model.KoVerdict
-import com.pokechamp.calc.ui.calc.CalcShareFormatter
+import com.pokechamp.calc.ui.components.sharePlainText
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -126,7 +122,7 @@ fun CalcHistoryScreen(
                         onClick = {
                             val text = onBuildShareAllText()
                             if (text.isNotBlank()) {
-                                CalcShareFormatter.sharePlainText(context, text, "計算履歴をまとめて共有")
+                                sharePlainText(context, text, "計算履歴をまとめて共有")
                             }
                         }
                     )
@@ -234,7 +230,7 @@ fun CalcHistoryScreen(
                         onSendToCalc = { onSendToCalc(item) },
                         onTogglePin = { onTogglePin(item.entity.id, item.entity.isPinned) },
                         onShare = {
-                            CalcShareFormatter.sharePlainText(context, item.entity.shareTextJa)
+                            sharePlainText(context, item.entity.shareTextJa)
                         },
                         onCopy = {
                             clipboard.setText(AnnotatedString(item.entity.shareTextJa))

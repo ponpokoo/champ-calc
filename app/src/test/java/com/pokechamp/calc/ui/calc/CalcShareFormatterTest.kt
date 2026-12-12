@@ -56,7 +56,7 @@ class CalcShareFormatterTest {
         val share = CalcShareFormatter.buildSingleShareText(
             side, side, move, field, hp.percent, result, emptyList(), emptyList()
         )
-        val saved = CalcShareFormatter.buildSingleSavedEntity(
+        val saved = CalcHistoryEntryBuilder.buildSingleSavedEntity(
             side, side, move, field, hp, result, emptyList(), emptyList(), fixedEventTimelineSteps = steps
         )
         assertEquals(share, saved.shareTextJa)
@@ -109,7 +109,7 @@ class CalcShareFormatterTest {
     ) {
         val hp = DefenderHpInput()
         val result = DamageCalculator.calculate(attacker, side, move, field, hp)
-        val saved = CalcShareFormatter.buildSingleSavedEntity(
+        val saved = CalcHistoryEntryBuilder.buildSingleSavedEntity(
             attacker, side, move, field, hp, result, emptyList(), emptyList()
         )
         assertEquals(expected, result.effectiveMoveType)
