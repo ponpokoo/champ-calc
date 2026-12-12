@@ -122,5 +122,8 @@ ChampCalc の計算画面で対戦条件を試しながら、加算キューに�
 ## 検証と実装の参照先
 
 - 計算画面と加算キューの表示・操作は [CalcScreen.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcScreen.kt) と [AdditiveTimelineSheet.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/AdditiveTimelineSheet.kt) を参照。
-- 画面状態と操作イベントは [CalcViewModel.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcViewModel.kt)、キューの計算は [TimelineSimulator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/TimelineSimulator.kt) を参照。
+- [CalcViewModel.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcViewModel.kt) が操作を受け付け、画面状態を更新する。[CalcViewModelTest.kt](../app/src/test/java/com/pokechamp/calc/ui/calc/CalcViewModelTest.kt) で入力変更、キューの独立性、履歴の復元を検証する。
+- 初期値・種族・技候補は [CalcBattleInputs.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcBattleInputs.kt)、特性・持ち物・フォルムは [CalcSideEdits.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcSideEdits.kt)、技ごとの入力条件は [CalcMoveConditions.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcMoveConditions.kt) を参照。
+- [CalcRecalculation.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcRecalculation.kt) では通常の入力変更時に条件を更新して単発計算を行う。[CalcHistoryRestore.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcHistoryRestore.kt) からスナップショットを復元するときは保存済みの条件で再計算する。
+- キューの追加・編集と再計算の呼び出しは [CalcQueue.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcQueue.kt)、HP 分布と累計撃破率の計算は [TimelineSimulator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/TimelineSimulator.kt) を参照。
 - 計算エンジンの既存テストは [DamageCalculatorTest.kt](../app/src/test/java/com/pokechamp/calc/domain/DamageCalculatorTest.kt) と [TimelineAndBenchmarkTest.kt](../app/src/test/java/com/pokechamp/calc/domain/TimelineAndBenchmarkTest.kt) を参照。

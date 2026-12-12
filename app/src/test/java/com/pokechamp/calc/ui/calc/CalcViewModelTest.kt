@@ -7,7 +7,12 @@ import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
 import com.pokechamp.calc.data.master.DirectoryOverrideMasterDataSource
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
+import com.pokechamp.calc.domain.engine.StatCalculator
+import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.FixedEventType
+import com.pokechamp.calc.domain.model.Nature
+import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.testing.InMemoryPartyRepository
@@ -165,6 +170,128 @@ class CalcViewModelTest {
         assertEquals(original.timelineSteps, state.timelineSteps)
         assertEquals(original.timelineResult?.finalKoProbability, state.timelineResult?.finalKoProbability)
         assertEquals(saved.shareTextJa, vm.buildTimelineShareText())
+    }
+
+    @Test
+    fun voiceAndManualInputsResolveBothSidesUsingTheSelectedMove() {
+        val command = ParsedVoiceCommand(
+            rawText = "ガブリアス S169 じしん アシレーヌ H180 B120 HP65%",
+            attackerSpecies = state.allSpecies.first { it.id == "garchomp" },
+            attackerActualStats = mapOf(StatType.SPE to 169),
+            move = state.allMoves.first { it.id == "earthquake" },
+            defenderSpecies = state.allSpecies.first { it.id == "primarina" },
+            defenderActualStats = linkedMapOf(StatType.HP to 180, StatType.DEF to 120),
+            defenderHpPercent = 65
+        )
+        vm.onSelectMove(state.allMoves.first { it.id == "fickle_beam" })
+        vm.onOpenVoiceInputSheet()
+        assertEquals(command.toSummaryJa(), vm.onApplyVoiceCommand(command))
+        val spoken = state
+        assertFalse(spoken.isVoiceInputSheetOpen)
+        assertEquals(listOf("primarina", "garchomp"), spoken.recentPokemonIds)
+        assertEquals(Nature.JOLLY, spoken.attacker?.nature)
+        assertEquals(169, StatCalculator.calculateAll(requireNotNull(spoken.attacker)).spe)
+        assertEquals(65, spoken.defenderHpInput.percent)
+        vm.onResetBattleInputs()
+        vm.onSelectMove(requireNotNull(command.move))
+        vm.onSetAttackerActualStat(StatType.SPE, 169)
+        vm.onSetDefenderActualStat(StatType.HP, 180)
+        vm.onSetDefenderActualStat(StatType.DEF, 120)
+        assertEquals(spoken.attacker, state.attacker)
+        assertEquals(spoken.defender, state.defender)
+        vm.onApplyVoiceCommand(ParsedVoiceCommand("HP65%", defenderHpPercent = 65))
+        assertEquals(spoken.selectedMove, state.selectedMove)
+        assertEquals(spoken.damageResult?.minDamage, state.damageResult?.minDamage)
+    }
+
+    @Test
+    fun legacyHistoryFallsBackToIdsAndInvalidIdsLeaveInputsAlone() = runTest(dispatcher) {
+        vm.onSelectMove(state.allMoves.first { it.id == "earthquake" })
+        vm.onSaveCurrentResult()
+        runCurrent()
+        val legacy = history.entries.value.single().copy(
+            calcSnapshotJson = null, battleFormat = "DOUBLES", defenderStartHpPercent = 35
+        )
+        vm.onSwapSides()
+        assertTrue(vm.onAddCurrentToQueue())
+        vm.onOpenDetailDialog()
+        val before = state
+        assertFalse(vm.loadFromHistory(legacy.copy(moveId = "invalid")))
+        assertEquals(before, state)
+        assertTrue(vm.loadFromHistory(legacy))
+        assertEquals(legacy.attackerSpeciesId, state.attacker?.species?.id)
+        assertEquals(legacy.defenderSpeciesId, state.defender?.species?.id)
+        assertEquals(legacy.moveId, state.selectedMove?.id)
+        assertEquals(BattleFormat.DOUBLES, state.field.format)
+        assertEquals(35, state.defenderHpInput.percent)
+        assertFalse(state.isDetailDialogOpen)
+        assertNull(state.timelineStart)
+        assertNull(state.timelineResult)
+    }
+
+    @Test
+    fun queueLimitAndFixedEventRemovalDoNotModifySingleCalculation() {
+        val initial = state.damageResult
+        repeat(10) { assertTrue(vm.onAddCurrentToQueue()) }
+        assertFalse(vm.onAddCurrentToQueue())
+        assertEquals(10, state.timelineSteps.size)
+        vm.onToggleFixedEventInQueue(FixedEventType.STEALTH_ROCK)
+        val hazard = state.timelineSteps.first() as TimelineStep.FixedEvent
+        vm.onToggleTimelineStep(hazard.id, false)
+        vm.onToggleFixedEventInQueue(FixedEventType.STEALTH_ROCK)
+        assertEquals(hazard, state.timelineSteps.first())
+        assertEquals(11, state.timelineSteps.size)
+        vm.onToggleFixedEventInQueue(FixedEventType.STEALTH_ROCK)
+        assertEquals(10, state.timelineSteps.size)
+        vm.onEditQueueHp(9999, 100)
+        assertNull(state.timelineStart?.exactHp)
+        state.timelineSteps.forEach { vm.onRemoveTimelineStep(it.id) }
+        assertNull(state.timelineStart)
+        assertNull(state.timelineResult)
+        assertEquals(initial, state.damageResult)
+    }
+
+    @Test
+    fun changingOnlyDefenderPreservesAttackerOverridesAndQueue() {
+        vm.onSelectMove(state.allMoves.first { it.id == "fickle_beam" })
+        vm.onToggleManualDoublePower()
+        vm.onSetAttackerSpeedOverride(100)
+        vm.onSetDefenderSpeedOverride(200)
+        vm.onToggleReflect()
+        vm.onToggleHelpingHand()
+        assertTrue(vm.onAddCurrentToQueue())
+        val snapshot = state.timelineSteps.single() as TimelineStep.AttackSnapshot
+        vm.onSelectDefenderSpecies(state.allSpecies.first { it.id == "garchomp" })
+        assertTrue(state.field.powerConditions.fickleBeamDoubled)
+        assertEquals(100, state.field.powerConditions.attackerSpeedOverride)
+        assertNull(state.field.powerConditions.defenderSpeedOverride)
+        assertEquals(200, snapshot.field.powerConditions.defenderSpeedOverride)
+        assertTrue(snapshot.field.defenderSide.reflect)
+        assertTrue(snapshot.field.attackerSide.helpingHand)
+        vm.onSelectMove(state.allMoves.first { it.id == "earthquake" })
+        assertNull(state.field.powerConditions.attackerSpeedOverride)
+        assertFalse(state.field.powerConditions.fickleBeamDoubled)
+        assertEquals(snapshot, state.timelineSteps.single())
+    }
+
+    @Test
+    fun megaAndFormSwitchesKeepTheSelectedMoveAndExpectedConditions() {
+        val species = state.allSpecies.first { it.id == "venusaur" }
+        vm.onSelectAttackerSpecies(species)
+        val move = state.selectedMove
+        vm.onToggleAttackerMega(species.megaForms.first().megaPokemonId)
+        assertTrue(state.attacker?.species?.isMega == true)
+        assertEquals("venusaurite", state.attacker?.itemId)
+        vm.onToggleAttackerMega(null)
+        assertEquals(species, state.attacker?.species)
+        assertEquals("venusaurite", state.attacker?.itemId)
+        assertEquals(move, state.selectedMove)
+        vm.onSelectAttackerSpecies(state.allSpecies.first { it.id == "morpeko" })
+        vm.onSelectMove(state.allMoves.first { it.id == "fickle_beam" })
+        vm.onToggleManualDoublePower()
+        vm.onToggleBattleForm(asAttacker = true)
+        assertEquals("morpeko_hangry", state.attacker?.species?.id)
+        assertTrue(state.field.powerConditions.fickleBeamDoubled)
     }
 
     private class RecordingHistory : CalcHistoryRepository {

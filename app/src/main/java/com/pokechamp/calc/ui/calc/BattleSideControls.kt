@@ -36,7 +36,6 @@ import com.pokechamp.calc.domain.engine.MegaItemSync
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemCategory
-import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.ui.components.AdaptivePokemonNameText
@@ -368,10 +367,4 @@ internal fun conditionalAbilityToggleLabel(abilityId: String?, isAttacker: Boole
     BattleIds.UNBURDEN -> "かるわざ発動"
     BattleIds.SLOW_START -> "スロースタート発動"
     else -> null
-}
-
-internal fun NatureModifier.toSign(): Int = when (this) {
-    NatureModifier.UP -> 1
-    NatureModifier.NEUTRAL -> 0
-    NatureModifier.DOWN -> -1
 }

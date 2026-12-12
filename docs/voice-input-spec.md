@@ -69,4 +69,4 @@
 - 既存の単体テストは、空白なし・全角の `%`・複数の防御側実数値・メガフォルム・片側入力・候補選択・HP割合の上限・認識できない文字列を確認する。[VoiceCommandParserTest.kt](../app/src/test/java/com/pokechamp/calc/domain/VoiceCommandParserTest.kt)
 - 仕様を更新するときは、追加した発話について「認識テキスト」「読み取った項目」「反映後の計算状態」を確認する。音声認識まわりの変更は、端末で権限の許可・拒否、サービスの有無、オフライン、再試行、手入力への切り替えを確認する。
 - 画面の入口と聞き取りの処理は [CalcScreen.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcScreen.kt) と [VoiceInputSheet.kt](../app/src/main/java/com/pokechamp/calc/ui/components/VoiceInputSheet.kt) を参照。
-- 解析と画面状態への反映は [VoiceCommandParser.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/VoiceCommandParser.kt) と [CalcViewModel.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcViewModel.kt) を参照。
+- [VoiceCommandParser.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/VoiceCommandParser.kt) が解析した条件を [CalcVoiceInput.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcVoiceInput.kt) でまとめて反映し、[CalcViewModel.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcViewModel.kt) から再計算を呼び出す。実数値から SP と性格を決める処理は手入力と共通で、[CalcStatInputs.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcStatInputs.kt) を参照。
