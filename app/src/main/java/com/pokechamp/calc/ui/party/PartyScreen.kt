@@ -297,7 +297,10 @@ fun PartyScreen(
                                 items = state.savedPokemon,
                                 listState = pokemonBoxListState,
                                 searchQuery = boxSearchQuery,
-                                onSearchQueryChange = { boxSearchQuery = it },
+                                onSearchQueryChange = {
+                                    boxSearchQuery = it
+                                    pokemonBoxListState.requestScrollToItem(0)
+                                },
                                 onNewPokemon = { callbacks.onOpenPokemonRegistration() },
                                 onEdit = callbacks::onOpenEditPokemon,
                                 onDuplicate = { callbacks.onDuplicateSavedPokemon(it.id) },
@@ -1545,6 +1548,7 @@ private fun PartySlotAssignSheet(
     onDismiss: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     val filtered = remember(savedPokemon, searchQuery) {
         filterSavedPokemon(savedPokemon, searchQuery)
     }
@@ -1623,7 +1627,10 @@ private fun PartySlotAssignSheet(
                 PartyInlineSearchBar(
                     query = searchQuery,
                     placeholder = "マイポケモンを検索",
-                    onQueryChange = { searchQuery = it }
+                    onQueryChange = {
+                        searchQuery = it
+                        listState.requestScrollToItem(0)
+                    }
                 )
 
                 if (filtered.isEmpty()) {
@@ -1635,6 +1642,7 @@ private fun PartySlotAssignSheet(
                     )
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         contentPadding = PaddingValues(bottom = 24.dp)

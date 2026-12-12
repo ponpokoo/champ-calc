@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -2325,6 +2326,7 @@ private fun PartyQuickLoadSheet(
     }
     var selectedPartyId by remember(parties) { mutableStateOf<Long?>(initialPartyId) }
     var searchQuery by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
 
     val baseItems = remember(parties, savedPokemon, selectedPartyId) {
         if (selectedPartyId == null) {
@@ -2399,7 +2401,10 @@ private fun PartyQuickLoadSheet(
                 PartyInlineSearchBar(
                     query = searchQuery,
                     placeholder = "名前・種族・特性・道具で検索",
-                    onQueryChange = { searchQuery = it }
+                    onQueryChange = {
+                        searchQuery = it
+                        listState.requestScrollToItem(0)
+                    }
                 )
 
                 if (displayedItems.isEmpty()) {
@@ -2421,6 +2426,7 @@ private fun PartyQuickLoadSheet(
                     }
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         contentPadding = PaddingValues(bottom = 24.dp)

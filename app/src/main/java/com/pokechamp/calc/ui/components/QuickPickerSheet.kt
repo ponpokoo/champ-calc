@@ -1,28 +1,45 @@
 package com.pokechamp.calc.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -80,6 +97,34 @@ data class QuickPickerEntry(
 
 private fun normalizeJaSearch(input: String): String =
     KanaSearchNormalizer.normalize(input)
+
+@Composable
+private fun pickerSheetInsets(): WindowInsets =
+    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        .union(WindowInsets.ime.only(WindowInsetsSides.Bottom))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColumnScope.EdgeToEdgePickerList(listState: LazyListState, content: LazyListScope.() -> Unit) {
+    // The sheet already moves its content above the keyboard. Keep the rest of the bottom inset scrollable.
+    val bottomInset = edgeToEdgeSystemInsets.exclude(WindowInsets.ime)
+        .asPaddingValues().calculateBottomPadding()
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(
+            modifier = Modifier.matchParentSize(),
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
+            content = content
+        )
+        Spacer(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .windowInsetsBottomHeight(WindowInsets.tappableElement)
+                .background(BottomSheetDefaults.ContainerColor)
+        )
+    }
+}
 
 /**
  * Slim 40dp pill search bar using BasicTextField with NO inner placeholder text.
@@ -154,6 +199,7 @@ fun PokemonQuickPickerSheet(
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     var selectedType by remember { mutableStateOf<PokemonType?>(null) }
 
     val searchIndex = catalog.pokemonSearchIndex
@@ -169,7 +215,8 @@ fun PokemonQuickPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        contentWindowInsets = { pickerSheetInsets() }
     ) {
         Column(
             modifier = Modifier
@@ -187,7 +234,10 @@ fun PokemonQuickPickerSheet(
 
             CompactPillSearchBar(
                 query = query,
-                onQueryChange = { query = it }
+                onQueryChange = {
+                    query = it
+                    listState.requestScrollToItem(0)
+                }
             )
 
             TypeFilterRow(
@@ -196,11 +246,7 @@ fun PokemonQuickPickerSheet(
                 onSelectType = { selectedType = if (selectedType == it) null else it }
             )
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
+            EdgeToEdgePickerList(listState) {
                 if (recentCount > 0) {
                     item(key = "picker:recent-heading") {
                         Text(
@@ -325,6 +371,7 @@ fun MoveQuickPickerSheet(
         searchIndex.filterOptions(learnedIds, damageCalculableOnly)
     }
     var query by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     var selectedType by remember(species?.id) { mutableStateOf<PokemonType?>(null) }
     var learnableOnly by remember(species?.id, options.hasLearnableMoves, initialLearnableOnly) {
         mutableStateOf(options.startLearnableOnly(initialLearnableOnly))
@@ -345,7 +392,8 @@ fun MoveQuickPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        contentWindowInsets = { pickerSheetInsets() }
     ) {
         Column(
             modifier = Modifier
@@ -395,7 +443,10 @@ fun MoveQuickPickerSheet(
 
             CompactPillSearchBar(
                 query = query,
-                onQueryChange = { query = it }
+                onQueryChange = {
+                    query = it
+                    listState.requestScrollToItem(0)
+                }
             )
 
             TypeFilterRow(
@@ -404,11 +455,7 @@ fun MoveQuickPickerSheet(
                 onSelectType = { selectedType = if (effectiveType == it) null else it }
             )
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
+            EdgeToEdgePickerList(listState) {
                 itemsIndexed(filtered, key = { _, it -> it.id }) { index, move ->
                     val shape = ExpressiveSegmentedShapes.verticalItemShape(index, filtered.size)
                     val isLearnable = learnedIds.isEmpty() || move.id in learnedIds
@@ -505,6 +552,7 @@ fun AbilityQuickPickerSheet(
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     val noneAbility = remember(abilities) { abilities.firstOrNull { it.id == "none" } }
     val norm = normalizeJaSearch(query)
     val matchesNone = remember(noneAbility, norm) {
@@ -541,7 +589,8 @@ fun AbilityQuickPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        contentWindowInsets = { pickerSheetInsets() }
     ) {
         Column(
             modifier = Modifier
@@ -558,14 +607,13 @@ fun AbilityQuickPickerSheet(
 
             CompactPillSearchBar(
                 query = query,
-                onQueryChange = { query = it }
+                onQueryChange = {
+                    query = it
+                    listState.requestScrollToItem(0)
+                }
             )
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
+            EdgeToEdgePickerList(listState) {
                 itemsIndexed(listEntries, key = { _, it -> it?.id ?: "__none_ability__" }) { index, ab ->
                     val shape = ExpressiveSegmentedShapes.verticalItemShape(index, listEntries.size)
                     if (ab == null) {
@@ -737,6 +785,7 @@ fun ItemQuickPickerSheet(
     showConcreteTypeBoostItems: Boolean = false
 ) {
     var query by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
     val norm = normalizeJaSearch(query)
     val matchesNone = remember(norm) {
         norm.isBlank() ||
@@ -777,11 +826,15 @@ fun ItemQuickPickerSheet(
 
             CompactPillSearchBar(
                 query = query,
-                onQueryChange = { query = it }
+                onQueryChange = {
+                    query = it
+                    listState.requestScrollToItem(0)
+                }
             )
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
+                state = listState,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
