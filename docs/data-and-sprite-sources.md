@@ -18,6 +18,8 @@ ChampCalc で使用しているマスターデータおよびオフラインス�
 
 なげつけるの威力は [Champions 育成考察Wiki](https://champions.pokewiki.net/なげつける) を優先し、未掲載の同梱道具は [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Fling) の表を参照しています。道具を追加するときは、道具IDと威力を照合し、`domain/engine/FlingPower.kt` を更新してください。
 
+にぎりつぶすの基礎威力は、`120 × 相手の残りHP ÷ 相手の最大HP` を五捨五超入して1〜120に収めます。端数が0.5を超えた場合に切り上げます。[ポケモンWiki「にぎりつぶす」の技の仕様](https://wiki.xn--rckteqa2e.com/wiki/にぎりつぶす#技の仕様)
+
 > [!NOTE]
 > `pokemon_champions_overlay.json` の `moveUsageSingle` / `moveUsageDouble` や今後の特性使用率データなど、外部集計から手動反映したデータについては、更新時に取得元 URL・取得日をこの表に追記してください。
 

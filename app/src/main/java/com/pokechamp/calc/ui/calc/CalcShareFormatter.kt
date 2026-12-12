@@ -78,6 +78,7 @@ object CalcShareFormatter {
             add(if (field.isSingleTargetOverride) "単体当て" else "範囲0.75x")
         }
         if (field.isProtectActive) add("相手まもる")
+        field.powerConditions.activeDefenderDamageCondition(move.id)?.let { add("防御側${it.labelJa}") }
         if (move.specialRule == MoveSpecialRule.SPIT_UP) add("たくわえる${field.powerConditions.stockpileCount}回")
         if (move.specialRule == MoveSpecialRule.FICKLE_BEAM) add(if (field.powerConditions.fickleBeamDoubled) "威力160" else "威力80")
 

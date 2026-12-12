@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,6 +81,7 @@ import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
+import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.FieldState
@@ -183,6 +185,7 @@ interface CalcScreenCallbacks {
     fun onToggleAttackerBurn()
     fun onSetAttackerStatus(status: StatusCondition)
     fun onToggleMoveTargetStatus()
+    fun onToggleTurnBasedDoublePower()
     fun onSetMoveConditionValue(value: Int)
     fun onSetSupremeOverlordCount(count: Int)
     fun onSetAttackerSpeedOverride(speed: Int?)
@@ -192,6 +195,7 @@ interface CalcScreenCallbacks {
     fun onToggleSingleTargetOverride()
     fun onSetManualHitCount(count: Int?)
     fun onToggleProtectActive()
+    fun onToggleDefenderDamageCondition(condition: DefenderDamageCondition)
     fun onDefenderHpPercentChange(percent: Int)
     fun onSelectBattleFormat(format: BattleFormat)
     fun onSelectWeather(weather: Weather)
@@ -1333,6 +1337,19 @@ private fun DefenseSectionCard(
                             }
                         }
                     }
+                }
+                DefenderDamageCondition.forMove(move.id)?.let { condition ->
+                    val selected = field.powerConditions.defenderDamageCondition == condition
+                    ExpressiveMorphToggleChip(
+                        label = condition.labelJa,
+                        selected = selected,
+                        onToggle = { callbacks.onToggleDefenderDamageCondition(condition) },
+                        selectedContainerColor = tone.headerContainer,
+                        selectedContentColor = tone.headerOnContainer,
+                        modifier = Modifier.minimumInteractiveComponentSize().semantics {
+                            stateDescription = if (selected) "オン" else "オフ"
+                        }
+                    )
                 }
             }
         }

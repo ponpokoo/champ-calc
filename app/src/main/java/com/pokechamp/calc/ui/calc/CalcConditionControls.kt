@@ -121,6 +121,7 @@ internal fun AttackMoveRow(
     }
     val isTargetStatusDouble = move.specialRule == MoveSpecialRule.TARGET_STATUS_DOUBLE ||
         move.specialRule == MoveSpecialRule.TARGET_POISON_DOUBLE
+    val turnBasedDouble = TurnBasedDoublePower.fromRule(move.specialRule)
     val isFacade = move.specialRule == MoveSpecialRule.FACADE
     val isHpScaling = move.specialRule == MoveSpecialRule.HP_SCALING_USER ||
         move.specialRule == MoveSpecialRule.LOW_HP_SCALING_USER
@@ -182,6 +183,15 @@ internal fun AttackMoveRow(
                                 )
                             }
                         }
+                    )
+                }
+
+                turnBasedDouble != null -> {
+                    InlineDoublePowerToggle(
+                        selected = turnBasedDouble.isEnabled(field.powerConditions),
+                        autoApplied = false,
+                        accessibilityLabel = turnBasedDouble.accessibilityLabel,
+                        onToggle = callbacks::onToggleTurnBasedDoublePower
                     )
                 }
 

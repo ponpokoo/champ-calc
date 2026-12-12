@@ -4,6 +4,7 @@ import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
@@ -109,7 +110,8 @@ data class BattlePowerConditionsSnapshot(
     val defenderSpeedOverride: Int? = null,
     val storedPowerBasePower: Int? = null,
     val stockpileCount: Int = 0,
-    val fickleBeamDoubled: Boolean = false
+    val fickleBeamDoubled: Boolean = false,
+    val defenderDamageCondition: DefenderDamageCondition? = null
 ) {
     fun toDomain() = BattlePowerConditions(
         targetHasStatusForMove = targetHasStatusForMove,
@@ -128,7 +130,8 @@ data class BattlePowerConditionsSnapshot(
         defenderSpeedOverride = defenderSpeedOverride?.takeIf { it in 1..10000 },
         storedPowerBasePower = storedPowerBasePower?.takeIf { it in 20..860 },
         stockpileCount = stockpileCount.coerceIn(0, 3),
-        fickleBeamDoubled = fickleBeamDoubled
+        fickleBeamDoubled = fickleBeamDoubled,
+        defenderDamageCondition = defenderDamageCondition
     )
 
     companion object {
@@ -149,7 +152,8 @@ data class BattlePowerConditionsSnapshot(
             defenderSpeedOverride = s.defenderSpeedOverride,
             storedPowerBasePower = s.storedPowerBasePower,
             stockpileCount = s.stockpileCount,
-            fickleBeamDoubled = s.fickleBeamDoubled
+            fickleBeamDoubled = s.fickleBeamDoubled,
+            defenderDamageCondition = s.defenderDamageCondition
         )
     }
 }

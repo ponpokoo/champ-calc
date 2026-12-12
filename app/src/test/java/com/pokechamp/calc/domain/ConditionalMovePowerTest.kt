@@ -8,9 +8,11 @@ import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -152,6 +154,57 @@ class ConditionalMovePowerTest {
             assertEquals(id, 150, calculate(id).finalMovePower)
             assertEquals(id, 150 * (maxHp / 2) / maxHp, calculate(id, field = at(maxHp / 2)).finalMovePower)
         }
+    }
+
+    @Test
+    fun defenderConditionsDoubleDamageOnlyForMatchingMoves() {
+        val cases = mapOf(
+            DefenderDamageCondition.MINIMIZED to listOf(
+                "body_slam", "dragon_rush", "flying_press", "heat_crash", "heavy_slam", "supercell_slam"
+            ),
+            DefenderDamageCondition.UNDERGROUND to listOf("earthquake"),
+            DefenderDamageCondition.SUBMERGED to listOf("surf", "whirlpool")
+        )
+        val target = BattleSide(requireNotNull(master.getPokemon("arcanine")), abilityId = null)
+        for ((matchingCondition, moves) in cases) {
+            for (id in moves) {
+                val base = calculate(id, def = target)
+                assertTrue(id, base.minDamage > 0)
+                for (condition in DefenderDamageCondition.entries) {
+                    val result = calculate(id, def = target, field = FieldState(
+                        powerConditions = BattlePowerConditions(defenderDamageCondition = condition)
+                    ))
+                    val multiplier = if (matchingCondition == condition) 2 else 1
+                    assertArrayEquals(id, base.rolls.map { it * multiplier }.toIntArray(), result.rolls)
+                    assertEquals(id, base.finalMovePower, result.finalMovePower)
+                }
+            }
+        }
+        val minimized = FieldState(
+            powerConditions = BattlePowerConditions(defenderDamageCondition = DefenderDamageCondition.MINIMIZED)
+        )
+        assertEquals(0, calculate("supercell_slam", field = minimized).maxDamage)
+        val underground = FieldState(
+            powerConditions = BattlePowerConditions(defenderDamageCondition = DefenderDamageCondition.UNDERGROUND)
+        )
+        assertArrayEquals(calculate("bulldoze").rolls, calculate("bulldoze", field = underground).rolls)
+    }
+
+    @Test
+    fun crushGripRoundsHalfDownAndClampsBasePower() {
+        val move = requireNotNull(master.getMove("crush_grip"))
+        fun power(hp: Int, maxHp: Int) = DamageCalculator.computeRolls(
+            attacker, defender, move, FieldState(),
+            referenceDefenderCurrentHp = hp,
+            referenceDefenderMaxHp = maxHp
+        ).finalMovePower
+
+        assertEquals(108, power(144, 160))
+        assertEquals(109, power(145, 160)) // 108.75 rounds up.
+        assertEquals(109, power(146, 160)) // 109.5 rounds down.
+        assertEquals(73, power(91, 150))
+        assertEquals(1, power(1, 300))
+        assertEquals(120, power(150, 150))
     }
 
     @Test

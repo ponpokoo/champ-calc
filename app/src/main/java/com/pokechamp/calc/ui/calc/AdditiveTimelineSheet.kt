@@ -1171,6 +1171,7 @@ private fun AttackSnapshotDetailDialog(
         if (field.defenderSide.auroraVeil) add("オーロラベール")
         if (field.defenderSide.friendGuard) add("フレンドガード")
         if (field.isProtectActive) add("相手まもる")
+        field.powerConditions.activeDefenderDamageCondition(move.id)?.let { add("防御側${it.labelJa}") }
     }
 
     AlertDialog(

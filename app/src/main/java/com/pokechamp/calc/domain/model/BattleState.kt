@@ -61,10 +61,22 @@ data class RuinAbilitiesState(
     val beadsOfRuin: Boolean = false
 )
 
-/**
- * Facts supplied for a what-if calculation, not inferred from earlier timeline entries.
- * Status overrides below affect only the selected move's power.
- */
+enum class DefenderDamageCondition(val labelJa: String) {
+    MINIMIZED("ちいさくなる"),
+    UNDERGROUND("あなをほる"),
+    SUBMERGED("ダイビング");
+
+    companion object {
+        fun forMove(moveId: String?): DefenderDamageCondition? = when (moveId) {
+            "body_slam", "dragon_rush", "flying_press", "heat_crash", "heavy_slam", "supercell_slam" -> MINIMIZED
+            "earthquake" -> UNDERGROUND
+            "surf", "whirlpool" -> SUBMERGED
+            else -> null
+        }
+    }
+}
+
+/** Facts supplied for a what-if calculation, not inferred from earlier timeline entries. */
 data class BattlePowerConditions(
     val targetHasStatusForMove: Boolean = false,
     val targetIsPoisonedForMove: Boolean = false,
@@ -82,7 +94,8 @@ data class BattlePowerConditions(
     val defenderSpeedOverride: Int? = null,
     val storedPowerBasePower: Int? = null,
     val stockpileCount: Int = 0,
-    val fickleBeamDoubled: Boolean = false
+    val fickleBeamDoubled: Boolean = false,
+    val defenderDamageCondition: DefenderDamageCondition? = null
 ) {
     init {
         require(attackerCurrentHp == null || attackerCurrentHp > 0)
@@ -92,6 +105,9 @@ data class BattlePowerConditions(
         require(storedPowerBasePower == null || storedPowerBasePower in 20..860)
         require(stockpileCount in 0..3)
     }
+
+    fun activeDefenderDamageCondition(moveId: String): DefenderDamageCondition? =
+        defenderDamageCondition?.takeIf { it == DefenderDamageCondition.forMove(moveId) }
 }
 
 data class FieldState(

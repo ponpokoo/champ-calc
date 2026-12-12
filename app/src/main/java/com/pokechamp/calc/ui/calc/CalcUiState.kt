@@ -2,12 +2,14 @@ package com.pokechamp.calc.ui.calc
 
 import androidx.compose.runtime.Immutable
 import com.pokechamp.calc.data.master.MasterDataSnapshot
+import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
 import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStart
@@ -54,6 +56,55 @@ enum class PartyLoadTargetSide {
     NONE,
     ATTACKER,
     DEFENDER
+}
+
+internal enum class TurnBasedDoublePower(
+    val rule: MoveSpecialRule,
+    val accessibilityLabel: String,
+    val isEnabled: (BattlePowerConditions) -> Boolean,
+    val toggle: (BattlePowerConditions) -> BattlePowerConditions
+) {
+    PREVIOUS_MOVE_FAILED(
+        MoveSpecialRule.PREVIOUS_MOVE_FAILED_DOUBLE,
+        "前のターンに動けなかった、または技が外れた・失敗したときに威力2倍",
+        BattlePowerConditions::previousMoveFailed,
+        { it.copy(previousMoveFailed = !it.previousMoveFailed) }
+    ),
+    DAMAGED_BY_TARGET(
+        MoveSpecialRule.DAMAGED_BY_TARGET_DOUBLE,
+        "このターンに相手の技でダメージを受けたときに威力2倍",
+        BattlePowerConditions::attackerDamagedByTargetThisTurn,
+        { it.copy(attackerDamagedByTargetThisTurn = !it.attackerDamagedByTargetThisTurn) }
+    ),
+    TARGET_DAMAGED(
+        MoveSpecialRule.TARGET_DAMAGED_DOUBLE,
+        "このターンに相手がすでにダメージを受けていたときに威力2倍",
+        BattlePowerConditions::targetDamagedThisTurn,
+        { it.copy(targetDamagedThisTurn = !it.targetDamagedThisTurn) }
+    ),
+    TARGET_ALREADY_MOVED(
+        MoveSpecialRule.TARGET_ALREADY_MOVED_DOUBLE,
+        "このターンに相手が先に行動したときに威力2倍",
+        BattlePowerConditions::targetAlreadyMoved,
+        { it.copy(targetAlreadyMoved = !it.targetAlreadyMoved) }
+    ),
+    USER_STATS_LOWERED(
+        MoveSpecialRule.USER_STATS_LOWERED_DOUBLE,
+        "このターンに自分の能力が下がったときに威力2倍",
+        BattlePowerConditions::attackerStatsLoweredThisTurn,
+        { it.copy(attackerStatsLoweredThisTurn = !it.attackerStatsLoweredThisTurn) }
+    ),
+    CHAINED_ROUND(
+        MoveSpecialRule.CHAINED_ROUND,
+        "このターンに先にりんしょうが使われたときに威力2倍",
+        BattlePowerConditions::isChainedRound,
+        { it.copy(isChainedRound = !it.isChainedRound) }
+    );
+
+    companion object {
+        fun fromRule(rule: MoveSpecialRule?): TurnBasedDoublePower? =
+            entries.firstOrNull { it.rule == rule }
+    }
 }
 
 internal enum class BattleForm(val speciesId: String, val label: String, val isAlternate: Boolean) {

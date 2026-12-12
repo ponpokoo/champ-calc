@@ -1111,6 +1111,9 @@ object DamageCalculator {
             if (applyBurn) {
                 trace.add(CalculationTraceLine("ダメージ", "やけど補正 0.5倍 (2048/4096)"))
             }
+            field.powerConditions.activeDefenderDamageCondition(move.id)?.let {
+                trace.add(CalculationTraceLine("ダメージ", "防御側の${it.labelJa}による補正 2倍"))
+            }
             val activeFinalMod = if (defenderAtFullHpForTrace) finalModFullHp else finalModBelowFullHp
             if (activeFinalMod != Math4096.MOD_BASE) {
                 trace.add(CalculationTraceLine("ダメージ", "最終ダメージ補正 ${format4096Multiplier(activeFinalMod)}倍 ($activeFinalMod/4096)"))
@@ -1369,7 +1372,15 @@ object DamageCalculator {
             MoveSpecialRule.FICKLE_BEAM -> (move.basePower * if (conditions.fickleBeamDoubled) 2 else 1) to null
             MoveSpecialRule.HP_SCALING_TARGET -> {
                 val base = if (move.basePower > 0) move.basePower else 100
-                maxOf(1, (base * referenceDefenderCurrentHp) / maxOf(1, defenderMaxHp)) to null
+                val maxHp = maxOf(1, defenderMaxHp)
+                val scaledPower = base * referenceDefenderCurrentHp
+                val power = if (move.id == "crush_grip") {
+                    // Round up only when the remainder is strictly greater than half the divisor.
+                    ((scaledPower + (maxHp - 1) / 2) / maxHp).coerceIn(1, base)
+                } else {
+                    maxOf(1, scaledPower / maxHp)
+                }
+                power to null
             }
             MoveSpecialRule.STORED_POWER -> {
                 (conditions.storedPowerBasePower ?: move.basePower.coerceAtLeast(20)) to null
@@ -2010,6 +2021,10 @@ object DamageCalculator {
                     }
                 }
             }
+        }
+
+        if (field.powerConditions.activeDefenderDamageCondition(move.id) != null) {
+            mod = Math4096.chainMod(mod, Math4096.MOD_2_0)
         }
 
         // 4. Ally Doubles ability: Friend Guard (0.75x = 3072)

@@ -4,6 +4,7 @@ import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
@@ -125,7 +126,8 @@ class CalcHistorySnapshotCodecTest {
                 previousMoveFailed = true,
                 hitsTakenSinceEntry = 3,
                 alliedFaintCount = 4,
-                alliedFaintCountOnEntry = 2
+                alliedFaintCountOnEntry = 2,
+                defenderDamageCondition = DefenderDamageCondition.UNDERGROUND
             )
         )
         val hpInput = DefenderHpInput(percent = 80, boundaryMode = HpBoundaryMode.OPTIMISTIC_MIN)
@@ -163,9 +165,12 @@ class CalcHistorySnapshotCodecTest {
         val field = FieldState()
         val start = TimelineStart(defender, field, 198, DefenderHpInput(50), exactHp = 113)
         val rowDefender = defender.copy(stages = StatStages(def = -1), itemId = null)
+        val rowField = field.copy(powerConditions = BattlePowerConditions(
+            defenderDamageCondition = DefenderDamageCondition.UNDERGROUND
+        ))
         val step = TimelineStep.AttackSnapshot(
             "attack", labelJa = earthquake.nameJa, attacker = attacker, move = earthquake,
-            field = field, defender = rowDefender
+            field = rowField, defender = rowDefender
         )
 
         val saved = CalcHistorySnapshotCodec.fromTimeline(
@@ -177,7 +182,9 @@ class CalcHistorySnapshotCodecTest {
         assertEquals(defender, restored.defender)
         assertEquals(198, restored.queueMaxHp)
         assertEquals(113, restored.queueExactHp)
-        assertEquals(rowDefender, (restored.timelineSteps.single() as TimelineStep.AttackSnapshot).defender)
+        val restoredRow = restored.timelineSteps.single() as TimelineStep.AttackSnapshot
+        assertEquals(rowDefender, restoredRow.defender)
+        assertEquals(rowField, restoredRow.field)
     }
 
     @Test

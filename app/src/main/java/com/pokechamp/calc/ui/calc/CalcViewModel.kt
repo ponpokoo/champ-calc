@@ -24,6 +24,7 @@ import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
+import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.DefenderHpInput
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.FixedEventType
@@ -942,6 +943,28 @@ class CalcViewModel(
         }
     }
 
+    override fun onToggleTurnBasedDoublePower() {
+        updateAndRecalc { cur ->
+            val condition = TurnBasedDoublePower.fromRule(cur.selectedMove?.specialRule)
+                ?: return@updateAndRecalc cur
+            val updated = condition.toggle(cur.field.powerConditions)
+            cur.copy(field = cur.field.copy(powerConditions = updated))
+        }
+    }
+
+    override fun onToggleDefenderDamageCondition(condition: DefenderDamageCondition) {
+        updateAndRecalc { cur ->
+            if (DefenderDamageCondition.forMove(cur.selectedMove?.id) != condition) {
+                return@updateAndRecalc cur
+            }
+            val conditions = cur.field.powerConditions
+            val updated = conditions.copy(
+                defenderDamageCondition = condition.takeUnless { it == conditions.defenderDamageCondition }
+            )
+            cur.copy(field = cur.field.copy(powerConditions = updated))
+        }
+    }
+
     override fun onSetMoveConditionValue(value: Int) {
         updateAndRecalc { cur ->
             val conditions = cur.field.powerConditions
@@ -1445,7 +1468,8 @@ class CalcViewModel(
             } else {
                 conditions.copy(
                     alliedFaintCountOnEntry = entryFaints,
-                    defenderSpeedOverride = if (defenderChanged) null else conditions.defenderSpeedOverride
+                    defenderSpeedOverride = if (defenderChanged) null else conditions.defenderSpeedOverride,
+                    defenderDamageCondition = if (defenderChanged) null else conditions.defenderDamageCondition
                 )
             }
             val field = next.field.copy(
