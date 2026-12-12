@@ -214,6 +214,24 @@ data class MoveData(
 
     val isSpeedDependent: Boolean
         get() = specialRule == MoveSpecialRule.GYRO_BALL || specialRule == MoveSpecialRule.ELECTRO_BALL
+
+    /** The stat types are independent of the move category used for burn and other modifiers. */
+    val attackStat: StatType
+        get() = when (specialRule) {
+            MoveSpecialRule.BODY_PRESS -> StatType.DEF
+            MoveSpecialRule.FOUL_PLAY -> StatType.ATK
+            else -> if (category == MoveCategory.SPECIAL) StatType.SPA else StatType.ATK
+        }
+
+    val defenseStat: StatType
+        get() = when (specialRule) {
+            MoveSpecialRule.PSYSHOCK, MoveSpecialRule.FOUL_PLAY, MoveSpecialRule.BODY_PRESS -> StatType.DEF
+            else -> if (category == MoveCategory.SPECIAL) StatType.SPD else StatType.DEF
+        }
+
+    /** Only the damage calculation borrows the defender's stat and stage. Input panels keep their own sides. */
+    val usesDefenderAttack: Boolean
+        get() = specialRule == MoveSpecialRule.FOUL_PLAY
 }
 
 enum class AbilityEffectPhase {

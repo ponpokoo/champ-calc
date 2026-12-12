@@ -14,6 +14,8 @@ import com.pokechamp.calc.domain.model.MoveFlags
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
+import com.pokechamp.calc.domain.model.StatSpread
+import com.pokechamp.calc.domain.model.StatStages
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
@@ -63,6 +65,41 @@ class CalcShareFormatterTest {
         assertTrue(share.contains("[固定ダメージ×2]"))
         val percents = String.format(Locale.JAPAN, "%.1f%%〜%.1f%%", saved.minPercent, saved.maxPercent)
         assertTrue(share.endsWith(": ${saved.minDamage}〜${saved.maxDamage} ($percents) 確定1発"))
+    }
+
+    @Test
+    fun savedSpreadsAndStageTagsKeepTheirDisplayedSidesAndResolvedCategory() {
+        val attacker = side.copy(
+            spread = StatSpread(atk = 20, def = 7, spa = 4),
+            stages = StatStages(atk = 1, def = 2, spa = -1)
+        )
+        val defender = side.copy(
+            spread = StatSpread(hp = 5, atk = 32, def = 6, spd = 11),
+            stages = StatStages(atk = 2, def = -1, spd = 2)
+        )
+        val physical = MoveData(
+            id = "tackle", nameJa = "たいあたり", nameEn = "Tackle",
+            type = PokemonType.NORMAL, category = MoveCategory.PHYSICAL, basePower = 40
+        )
+        val special = physical.copy(id = "swift", category = MoveCategory.SPECIAL)
+
+        fun checkSummary(move: MoveData, spread: String, stages: String) {
+            val result = DamageCalculator.calculate(attacker, defender, move)
+            val entry = CalcHistoryEntryBuilder.buildSingleSavedEntity(
+                attacker, defender, move, FieldState(), DefenderHpInput(), result, emptyList(), emptyList()
+            )
+            assertEquals(move.id, spread, entry.spreadSummaryJa)
+            assertEquals(move.id, stages, entry.conditionsSummaryJa)
+            assertTrue(move.id, entry.shareTextJa.contains("[$stages]"))
+        }
+
+        checkSummary(physical, "A20 → H5/B6", "攻撃A+1・防御B-1")
+        checkSummary(special, "C4 → H5/D11", "攻撃C-1・防御D+2")
+        checkSummary(physical.copy(specialRule = MoveSpecialRule.BODY_PRESS), "B7 → H5/B6", "攻撃B+2・防御B-1")
+        checkSummary(special.copy(specialRule = MoveSpecialRule.PSYSHOCK), "C4 → H5/B6", "攻撃C-1・防御B-1")
+        // Foul Play still displays the attacker's spread and stage, even though damage uses the defender's.
+        checkSummary(physical.copy(specialRule = MoveSpecialRule.FOUL_PLAY), "A20 → H5/B6", "攻撃A+1・防御B-1")
+        checkSummary(special.copy(id = "shell_side_arm"), "A20 → H5/B6", "攻撃A+1・防御B-1")
     }
 
     @Test

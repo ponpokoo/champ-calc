@@ -289,8 +289,8 @@ object DamageCalculator {
         effectiveType: PokemonType
     ): List<EnvironmentImpact> = buildList {
         val isPhysicalCategory = move.category == MoveCategory.PHYSICAL
-        val usesPhysicalDefense = isPhysicalCategory || move.specialRule == MoveSpecialRule.PSYSHOCK
-        val isBodyPress = move.specialRule == MoveSpecialRule.BODY_PRESS
+        val usesPhysicalDefense = move.category != MoveCategory.STATUS && move.defenseStat == StatType.DEF
+        val usesAttack = isPhysicalCategory && move.attackStat == StatType.ATK
         val moldBreaker = (attacker.abilityActive && BattleIds.isMoldBreakerAbility(attacker.abilityId)) ||
             move.id == "sunsteel_strike" || move.id == "moongeist_beam" || move.id == "photon_geyser"
         val attackerUmbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA
@@ -314,10 +314,10 @@ object DamageCalculator {
                         if (!isPhysicalCategory && attacker.abilityActive && attacker.abilityId == BattleIds.SOLAR_POWER) {
                             effects.add("サンパワー 特攻1.5×")
                         }
-                        if (isPhysicalCategory && !isBodyPress && attacker.abilityActive && attacker.abilityId == BattleIds.FLOWER_GIFT) {
+                        if (usesAttack && attacker.abilityActive && attacker.abilityId == BattleIds.FLOWER_GIFT) {
                             effects.add("フラワーギフト 攻撃1.5×")
                         }
-                        if (field.format == BattleFormat.DOUBLES && isPhysicalCategory && !isBodyPress && field.attackerSide.flowerGift) {
+                        if (field.format == BattleFormat.DOUBLES && usesAttack && field.attackerSide.flowerGift) {
                             effects.add("味方のフラワーギフト 攻撃1.5×")
                         }
                         if (attacker.abilityActive && attacker.abilityId == BattleIds.PROTOSYNTHESIS) {
@@ -654,27 +654,21 @@ object DamageCalculator {
 
         // Step 3: Attack & Defense stats
         val isPhysicalCategory = move.category == MoveCategory.PHYSICAL
-        val usesPhysicalDefense = when (move.specialRule) {
-            MoveSpecialRule.PSYSHOCK, MoveSpecialRule.FOUL_PLAY, MoveSpecialRule.BODY_PRESS -> true
-            else -> isPhysicalCategory
-        }
+        val attackStat = move.attackStat
+        val usesAttack = isPhysicalCategory && attackStat == StatType.ATK
+        val defenseStat = move.defenseStat
+        val usesPhysicalDefense = defenseStat == StatType.DEF
 
         val immuneToCrit = !moldBreaker && defender.abilityActive &&
             (defender.abilityId == BattleIds.BATTLE_ARMOR || defender.abilityId == BattleIds.SHELL_ARMOR)
         val isCrit = !immuneToCrit && (field.isCriticalHit || move.specialRule == MoveSpecialRule.ALWAYS_CRIT)
 
-        var atkStat = when (move.specialRule) {
-            MoveSpecialRule.FOUL_PLAY -> defenderStats.atk
-            MoveSpecialRule.BODY_PRESS -> attackerStats.def
-            else -> if (isPhysicalCategory) attackerStats.atk else attackerStats.spa
-        }
-        var atkStage = when (move.specialRule) {
-            MoveSpecialRule.FOUL_PLAY -> defender.stages.atk
-            MoveSpecialRule.BODY_PRESS -> attacker.stages.def
-            else -> if (isPhysicalCategory) attacker.stages.atk else attacker.stages.spa
-        }
-        var defStat = if (usesPhysicalDefense) defenderStats.def else defenderStats.spd
-        var defStage = if (usesPhysicalDefense) defender.stages.def else defender.stages.spd
+        val sourceStats = if (move.usesDefenderAttack) defenderStats else attackerStats
+        val sourceStages = if (move.usesDefenderAttack) defender.stages else attacker.stages
+        var atkStat = sourceStats[attackStat]
+        var atkStage = sourceStages[attackStat]
+        var defStat = defenderStats[defenseStat]
+        var defStage = defender.stages[defenseStat]
 
         var atkStageIgnoreReason: String? = null
         var defStageIgnoreReason: String? = null
@@ -731,7 +725,7 @@ object DamageCalculator {
 
         var atkRuinNote: String? = null
         var defRuinNote: String? = null
-        if (isPhysicalCategory && move.specialRule != MoveSpecialRule.BODY_PRESS && tabletsActive &&
+        if (usesAttack && tabletsActive &&
             !(attacker.abilityActive && attacker.abilityId == BattleIds.TABLETS_OF_RUIN)
         ) {
             atkStat = Math4096.pokeRound(atkStat, Math4096.MOD_THREE_QUARTERS)
@@ -758,7 +752,7 @@ object DamageCalculator {
 
         // Hustle applies (stat * 3) / 2 before atkMod chain
         var hustleApplied = false
-        if (isPhysicalCategory && move.specialRule != MoveSpecialRule.BODY_PRESS &&
+        if (usesAttack &&
             attacker.abilityActive && attacker.abilityId == BattleIds.HUSTLE
         ) {
             atkStat = (atkStat * 3) / 2
@@ -770,7 +764,7 @@ object DamageCalculator {
         atkStat = applyAttackStatModifiers(
             atkStat = atkStat,
             isPhysicalCategory = isPhysicalCategory,
-            move = move,
+            usesAttack = usesAttack,
             effectiveType = effectiveType,
             attacker = attacker,
             defender = defender,
@@ -1629,7 +1623,7 @@ object DamageCalculator {
     private fun applyAttackStatModifiers(
         atkStat: Int,
         isPhysicalCategory: Boolean,
-        move: MoveData,
+        usesAttack: Boolean,
         effectiveType: PokemonType,
         attacker: BattleSide,
         defender: BattleSide,
@@ -1638,18 +1632,17 @@ object DamageCalculator {
         moldBreaker: Boolean
     ): Int {
         var atkMod = Math4096.MOD_BASE
-        val isBodyPress = move.specialRule == MoveSpecialRule.BODY_PRESS
         val attackerUmbrella = attacker.itemActive && attacker.itemId == BattleIds.UTILITY_UMBRELLA
 
         if (attacker.abilityActive) {
             when (attacker.abilityId) {
                 BattleIds.HUGE_POWER, BattleIds.PURE_POWER -> {
-                    if (isPhysicalCategory && !isBodyPress) {
+                    if (usesAttack) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_2_0)
                     }
                 }
                 BattleIds.GUTS -> {
-                    if (isPhysicalCategory && !isBodyPress && attacker.hasStatusAbilityBoost()) {
+                    if (usesAttack && attacker.hasStatusAbilityBoost()) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                     }
                 }
@@ -1707,7 +1700,7 @@ object DamageCalculator {
                     }
                 }
                 BattleIds.FLOWER_GIFT -> {
-                    if (isPhysicalCategory && !isBodyPress && field.weather == Weather.SUN && !attackerUmbrella) {
+                    if (usesAttack && field.weather == Weather.SUN && !attackerUmbrella) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                     }
                 }
@@ -1722,7 +1715,7 @@ object DamageCalculator {
                     }
                 }
                 BattleIds.SLOW_START -> {
-                    if (isPhysicalCategory && !isBodyPress) {
+                    if (usesAttack) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_HALF)
                     }
                 }
@@ -1737,7 +1730,7 @@ object DamageCalculator {
                     }
                 }
                 BattleIds.ORICHALCUM_PULSE -> {
-                    if (isPhysicalCategory && !isBodyPress && field.weather == Weather.SUN && !attackerUmbrella) {
+                    if (usesAttack && field.weather == Weather.SUN && !attackerUmbrella) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_PARADOX_ENGINE)
                     }
                 }
@@ -1747,7 +1740,7 @@ object DamageCalculator {
                         attacker.isAbilityBoosted
                     val boosted = attacker.boostHighestStat ?: StatCalculator.highestNonHpStat(attackerStats)
                     if (triggered &&
-                        ((isPhysicalCategory && !isBodyPress && boosted == StatType.ATK) ||
+                        ((usesAttack && boosted == StatType.ATK) ||
                             (!isPhysicalCategory && boosted == StatType.SPA))
                     ) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_3)
@@ -1759,7 +1752,7 @@ object DamageCalculator {
                         attacker.isAbilityBoosted
                     val boosted = attacker.boostHighestStat ?: StatCalculator.highestNonHpStat(attackerStats)
                     if (triggered &&
-                        ((isPhysicalCategory && !isBodyPress && boosted == StatType.ATK) ||
+                        ((usesAttack && boosted == StatType.ATK) ||
                             (!isPhysicalCategory && boosted == StatType.SPA))
                     ) {
                         atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_3)
@@ -1792,7 +1785,7 @@ object DamageCalculator {
         // Attacker items
         if (attacker.itemActive) {
             when (attacker.itemId) {
-                BattleIds.CHOICE_BAND -> if (isPhysicalCategory && !isBodyPress) {
+                BattleIds.CHOICE_BAND -> if (usesAttack) {
                     atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)
                 }
                 BattleIds.CHOICE_SPECS -> if (!isPhysicalCategory) {
@@ -1801,7 +1794,7 @@ object DamageCalculator {
                 BattleIds.LIGHT_BALL -> if (attacker.species.baseSpeciesId == "pikachu") {
                     atkMod = Math4096.chainMod(atkMod, Math4096.MOD_2_0)
                 }
-                BattleIds.THICK_CLUB -> if (isPhysicalCategory && !isBodyPress &&
+                BattleIds.THICK_CLUB -> if (usesAttack &&
                     (attacker.species.baseSpeciesId == "cubone" || attacker.species.baseSpeciesId == "marowak")
                 ) {
                     atkMod = Math4096.chainMod(atkMod, Math4096.MOD_2_0)
@@ -1811,7 +1804,7 @@ object DamageCalculator {
 
         // Ally Doubles stat-boosting abilities
         if (field.format == BattleFormat.DOUBLES) {
-            if (field.attackerSide.flowerGift && isPhysicalCategory && !isBodyPress &&
+            if (field.attackerSide.flowerGift && usesAttack &&
                 field.weather == Weather.SUN && !attackerUmbrella
             ) {
                 atkMod = Math4096.chainMod(atkMod, Math4096.MOD_1_5)

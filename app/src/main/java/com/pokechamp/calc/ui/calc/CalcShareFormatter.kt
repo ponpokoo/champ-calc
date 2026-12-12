@@ -7,7 +7,6 @@ import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
-import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.NatureModifier
@@ -63,16 +62,8 @@ object CalcShareFormatter {
         if (move.specialRule == MoveSpecialRule.SPIT_UP) add("たくわえる${field.powerConditions.stockpileCount}回")
         if (move.specialRule == MoveSpecialRule.FICKLE_BEAM) add(if (field.powerConditions.fickleBeamDoubled) "威力160" else "威力80")
 
-        val atkStat = when {
-            move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
-            move.category == MoveCategory.SPECIAL -> StatType.SPA
-            else -> StatType.ATK
-        }
-        val defStat = when {
-            move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
-            move.category == MoveCategory.SPECIAL -> StatType.SPD
-            else -> StatType.DEF
-        }
+        val atkStat = move.attackStat
+        val defStat = move.defenseStat
         val atkStage = attacker.stages[atkStat]
         if (atkStage != 0) add("攻撃${atkStat.shortLabel}${formatStage(atkStage)}")
         val defStage = defender.stages[defStat]
@@ -138,16 +129,8 @@ object CalcShareFormatter {
         allAbilities: List<AbilityData>,
         allItems: List<ItemData>
     ): SingleResultText {
-        val atkStat = when {
-            move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
-            result.move.category == MoveCategory.SPECIAL -> StatType.SPA
-            else -> StatType.ATK
-        }
-        val defStat = when {
-            move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
-            result.move.category == MoveCategory.SPECIAL -> StatType.SPD
-            else -> StatType.DEF
-        }
+        val atkStat = result.move.attackStat
+        val defStat = result.move.defenseStat
         val atkTag = "${atkStat.shortLabel}${attacker.spread[atkStat]}${natureArrow(attacker.nature.modifierFor(atkStat))}"
         val defTag = "H${defender.spread.hp}/${defStat.shortLabel}${defender.spread[defStat]}${natureArrow(defender.nature.modifierFor(defStat))}"
         val condTags = buildActiveConditionTags(attacker, defender, result.move, field, allAbilities, allItems) +

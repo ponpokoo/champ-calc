@@ -51,9 +51,7 @@ import com.pokechamp.calc.domain.model.DefenderDamageCondition
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
-import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.TimelineStep
@@ -86,11 +84,7 @@ internal fun DefenseSectionCard(
 ) {
     val haptics = LocalHapticFeedback.current
     val stats = StatCalculator.calculateAll(defender)
-    val primaryDefStat = when {
-        move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
-        move.category == MoveCategory.SPECIAL -> StatType.SPD
-        else -> StatType.DEF
-    }
+    val primaryDefStat = move.defenseStat
     val secondaryDefStat = if (primaryDefStat == StatType.DEF) StatType.SPD else StatType.DEF
     val abilityName = allAbilities.firstOrNull { it.id == defender.abilityId }?.nameJa ?: "なし"
     val item = allItems.firstOrNull { it.id == defender.itemId }

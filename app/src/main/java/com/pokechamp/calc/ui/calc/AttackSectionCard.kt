@@ -54,7 +54,6 @@ import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.ItemData
-import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.NatureModifier
@@ -90,11 +89,7 @@ internal fun AttackSectionCard(
 ) {
     val stats = StatCalculator.calculateAll(attacker)
     var showAllyAbilitiesSheet by remember { mutableStateOf(false) }
-    val primaryAtkStat = when {
-        move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
-        move.category == MoveCategory.SPECIAL -> StatType.SPA
-        else -> StatType.ATK
-    }
+    val primaryAtkStat = move.attackStat
     val abilityName = allAbilities.firstOrNull { it.id == attacker.abilityId }?.nameJa ?: "なし"
     val item = allItems.firstOrNull { it.id == attacker.itemId }
     val itemName = item?.nameJa ?: "なし"

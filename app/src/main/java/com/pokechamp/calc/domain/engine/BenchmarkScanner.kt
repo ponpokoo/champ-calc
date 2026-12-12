@@ -6,9 +6,7 @@ import com.pokechamp.calc.domain.model.DurabilityBenchmarkLine
 import com.pokechamp.calc.domain.model.DurabilityLinePreset
 import com.pokechamp.calc.domain.model.DurabilityScanResult
 import com.pokechamp.calc.domain.model.FieldState
-import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
@@ -23,10 +21,7 @@ import java.util.Locale
  */
 object BenchmarkScanner {
 
-    fun defenseStatForMove(move: MoveData): StatType = when (move.specialRule) {
-        MoveSpecialRule.PSYSHOCK, MoveSpecialRule.FOUL_PLAY, MoveSpecialRule.BODY_PRESS -> StatType.DEF
-        else -> if (move.category == MoveCategory.SPECIAL) StatType.SPD else StatType.DEF
-    }
+    fun defenseStatForMove(move: MoveData): StatType = move.defenseStat
 
     fun scan(
         attacker: BattleSide,

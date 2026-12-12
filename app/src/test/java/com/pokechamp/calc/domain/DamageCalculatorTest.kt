@@ -1,6 +1,7 @@
 package com.pokechamp.calc.domain
 
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.BenchmarkScanner
 import com.pokechamp.calc.domain.engine.DamageCalculator
 import com.pokechamp.calc.domain.engine.Math4096
 import com.pokechamp.calc.domain.engine.TimelineSimulator
@@ -23,10 +24,12 @@ import com.pokechamp.calc.domain.model.RuinAbilitiesState
 import com.pokechamp.calc.domain.model.SideConditions
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatStages
+import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -233,6 +236,45 @@ class DamageCalculatorTest {
         val drillProtect = DamageCalculator.calculate(excadrill, def, ironHead, protectField)
         assertTrue(drillProtect.maxDamage > 0)
         assertTrue(drillProtect.maxDamage <= (drillFull.maxDamage / 4) + 1)
+    }
+
+    @Test
+    fun moveStatSourcesUseMatchingValuesAndStagesForAllSixteenRolls() {
+        val species = porygon2.copy(baseStats = BaseStats(100, 100, 100, 100, 100, 100))
+        val attacker = BattleSide(
+            species, spread = StatSpread(atk = 1, def = 12, spa = 21),
+            stages = StatStages(atk = -1, def = 1, spa = 2)
+        )
+        val defender = BattleSide(
+            species, spread = StatSpread(atk = 32, def = 5, spd = 22),
+            stages = StatStages(atk = 3, def = 1, spd = -1)
+        )
+        val physical = MoveData(
+            id = "test", nameJa = "テスト", nameEn = "Test", type = PokemonType.DARK,
+            category = MoveCategory.PHYSICAL, basePower = 80
+        )
+        val special = physical.copy(category = MoveCategory.SPECIAL)
+
+        // Equal base stats let an ordinary physical move reproduce each expected SP and stage pair.
+        fun checkRolls(move: MoveData, attackSp: Int, attackStage: Int, defenseStat: StatType) {
+            val reference = DamageCalculator.calculate(
+                attacker.copy(spread = StatSpread(atk = attackSp), stages = StatStages(atk = attackStage)),
+                defender.copy(
+                    spread = StatSpread(def = defender.spread[defenseStat]),
+                    stages = StatStages(def = defender.stages[defenseStat])
+                ),
+                physical
+            )
+            val result = DamageCalculator.calculate(attacker, defender, move)
+            assertArrayEquals(move.specialRule.name, reference.rolls, result.rolls)
+            assertEquals(defenseStat, BenchmarkScanner.defenseStatForMove(move))
+        }
+
+        checkRolls(physical, 1, -1, StatType.DEF)
+        checkRolls(special, 21, 2, StatType.SPD)
+        checkRolls(physical.copy(specialRule = MoveSpecialRule.BODY_PRESS), 12, 1, StatType.DEF)
+        checkRolls(special.copy(specialRule = MoveSpecialRule.PSYSHOCK), 21, 2, StatType.DEF)
+        checkRolls(physical.copy(specialRule = MoveSpecialRule.FOUL_PLAY), 32, 3, StatType.DEF)
     }
 
     @Test

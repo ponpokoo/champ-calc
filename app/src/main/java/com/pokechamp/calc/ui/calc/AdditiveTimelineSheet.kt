@@ -84,9 +84,6 @@ import com.pokechamp.calc.domain.model.HpBoundaryMode
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
-import com.pokechamp.calc.domain.model.MoveCategory
-import com.pokechamp.calc.domain.model.MoveSpecialRule
-import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.TimelineResult
@@ -1125,11 +1122,7 @@ private fun AttackSnapshotDetailDialog(
     val move = step.move
     val field = step.field
     val atkStats = StatCalculator.calculateAll(atk)
-    val atkStatType = when {
-        move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
-        move.category == MoveCategory.SPECIAL -> StatType.SPA
-        else -> StatType.ATK
-    }
+    val atkStatType = move.attackStat
     val abilityName = if (atk.abilityId.isNullOrBlank()) {
         "なし"
     } else {
@@ -1222,11 +1215,7 @@ private fun AttackSnapshotDetailDialog(
                         val defItem = defender.itemId?.takeIf { defender.itemActive }?.let { id ->
                             allItems.firstOrNull { it.id == id }?.nameJa ?: id
                         } ?: "なし"
-                        val primaryDefStat = when {
-                            move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
-                            move.category == MoveCategory.SPECIAL -> StatType.SPD
-                            else -> StatType.DEF
-                        }
+                        val primaryDefStat = move.defenseStat
                         val defRank = defender.stages[primaryDefStat]
                         val defRankText = if (defRank != 0) {
                             " (${if (defRank > 0) "+$defRank" else "$defRank"})"

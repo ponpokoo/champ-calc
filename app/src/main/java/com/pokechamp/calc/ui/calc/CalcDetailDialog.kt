@@ -62,9 +62,7 @@ import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
-import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.MultiHitRolls
 import com.pokechamp.calc.domain.model.NatureModifier
 import com.pokechamp.calc.domain.model.StatType
@@ -109,16 +107,8 @@ fun CalcDetailDialog(
 
     val atkStats = StatCalculator.calculateAll(attacker)
     val defStats = StatCalculator.calculateAll(defender)
-    val atkStatType = when {
-        move.specialRule == MoveSpecialRule.BODY_PRESS -> StatType.DEF
-        move.category == MoveCategory.SPECIAL -> StatType.SPA
-        else -> StatType.ATK
-    }
-    val defStatType = when {
-        move.specialRule == MoveSpecialRule.PSYSHOCK -> StatType.DEF
-        move.category == MoveCategory.SPECIAL -> StatType.SPD
-        else -> StatType.DEF
-    }
+    val atkStatType = move.attackStat
+    val defStatType = move.defenseStat
 
     val atkAbility = allAbilities.firstOrNull { it.id == attacker.abilityId }?.nameJa ?: "なし"
     val defAbility = allAbilities.firstOrNull { it.id == defender.abilityId }?.nameJa ?: "なし"
