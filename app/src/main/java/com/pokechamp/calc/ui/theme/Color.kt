@@ -210,46 +210,46 @@ data class PokemonTypeColorScheme(
 val LightPokemonTypeColors = PokemonTypeColorScheme(
     mapOf(
         TypeVisualKey.NORMAL to TonalAccent(Color(0xFFECECE6), Color(0xFF2B2B26), Color(0xFF7C7C70)),
-        TypeVisualKey.FIRE to TonalAccent(Color(0xFFFFDBCE), Color(0xFF3B0B00), Color(0xFFD84315)),
+        TypeVisualKey.FIRE to TonalAccent(Color(0xFFFFD9D4), Color(0xFF450606), Color(0xFFDC2626)),
         TypeVisualKey.WATER to TonalAccent(Color(0xFFD3E7FF), Color(0xFF001D36), Color(0xFF1565C0)),
         TypeVisualKey.ELECTRIC to TonalAccent(Color(0xFFFFF0B8), Color(0xFF281E00), Color(0xFFC69200)),
         TypeVisualKey.GRASS to TonalAccent(Color(0xFFD2F4D3), Color(0xFF002205), Color(0xFF2E7D32)),
-        TypeVisualKey.ICE to TonalAccent(Color(0xFFCCF5FA), Color(0xFF002024), Color(0xFF00838F)),
-        TypeVisualKey.FIGHTING to TonalAccent(Color(0xFFFFDAD5), Color(0xFF3E0403), Color(0xFFB72B24)),
+        TypeVisualKey.ICE to TonalAccent(Color(0xFFD4F3FF), Color(0xFF002233), Color(0xFF00A3E0)),
+        TypeVisualKey.FIGHTING to TonalAccent(Color(0xFFFFE3C4), Color(0xFF3D1A00), Color(0xFFD96B00)),
         TypeVisualKey.POISON to TonalAccent(Color(0xFFF4D9FF), Color(0xFF31004B), Color(0xFF8E24AA)),
         TypeVisualKey.GROUND to TonalAccent(Color(0xFFF7E3C6), Color(0xFF2C1900), Color(0xFF9E6324)),
         TypeVisualKey.FLYING to TonalAccent(Color(0xFFDDE4FF), Color(0xFF0A1A4F), Color(0xFF4E6CEF)),
-        TypeVisualKey.PSYCHIC to TonalAccent(Color(0xFFFFD8E8), Color(0xFF3D0020), Color(0xFFC2185B)),
+        TypeVisualKey.PSYCHIC to TonalAccent(Color(0xFFFFD2E0), Color(0xFF4A001E), Color(0xFFD81B60)),
         TypeVisualKey.BUG to TonalAccent(Color(0xFFE8F1C2), Color(0xFF1D2400), Color(0xFF6F8700)),
         TypeVisualKey.ROCK to TonalAccent(Color(0xFFEFE4D0), Color(0xFF291D0A), Color(0xFF8A6E43)),
         TypeVisualKey.GHOST to TonalAccent(Color(0xFFE6DDFF), Color(0xFF1F0B4E), Color(0xFF5E35B1)),
         TypeVisualKey.DRAGON to TonalAccent(Color(0xFFD9DEFF), Color(0xFF081154), Color(0xFF3949AB)),
         TypeVisualKey.DARK to TonalAccent(Color(0xFFE2DFE6), Color(0xFF1D1B22), Color(0xFF4E4A59)),
         TypeVisualKey.STEEL to TonalAccent(Color(0xFFDCE7EE), Color(0xFF0F2029), Color(0xFF546E7A)),
-        TypeVisualKey.FAIRY to TonalAccent(Color(0xFFFFDCEE), Color(0xFF3A0023), Color(0xFFD14D8B))
+        TypeVisualKey.FAIRY to TonalAccent(Color(0xFFFCE6F7), Color(0xFF45063A), Color(0xFFDE5CC0))
     )
 )
 
 val DarkPokemonTypeColors = PokemonTypeColorScheme(
     mapOf(
         TypeVisualKey.NORMAL to TonalAccent(Color(0xFF3A3A34), Color(0xFFE5E5DF), Color(0xFFB8B8AC)),
-        TypeVisualKey.FIRE to TonalAccent(Color(0xFF7A1D06), Color(0xFFFFDBCE), Color(0xFFFF8A65)),
+        TypeVisualKey.FIRE to TonalAccent(Color(0xFF7F1616), Color(0xFFFFD9D4), Color(0xFFFF8A80)),
         TypeVisualKey.WATER to TonalAccent(Color(0xFF004880), Color(0xFFD3E7FF), Color(0xFF79B8FF)),
         TypeVisualKey.ELECTRIC to TonalAccent(Color(0xFF574200), Color(0xFFFFF0B8), Color(0xFFFFD54F)),
         TypeVisualKey.GRASS to TonalAccent(Color(0xFF125118), Color(0xFFD2F4D3), Color(0xFF81C784)),
-        TypeVisualKey.ICE to TonalAccent(Color(0xFF004F58), Color(0xFFCCF5FA), Color(0xFF6CE1ED)),
-        TypeVisualKey.FIGHTING to TonalAccent(Color(0xFF7D1813), Color(0xFFFFDAD5), Color(0xFFF28B82)),
+        TypeVisualKey.ICE to TonalAccent(Color(0xFF004B6B), Color(0xFFD4F3FF), Color(0xFF7AD7FF)),
+        TypeVisualKey.FIGHTING to TonalAccent(Color(0xFF6E3500), Color(0xFFFFE3C4), Color(0xFFFFB469)),
         TypeVisualKey.POISON to TonalAccent(Color(0xFF5F1378), Color(0xFFF4D9FF), Color(0xFFD896F2)),
         TypeVisualKey.GROUND to TonalAccent(Color(0xFF5A3912), Color(0xFFF7E3C6), Color(0xFFE0B078)),
         TypeVisualKey.FLYING to TonalAccent(Color(0xFF233B8F), Color(0xFFDDE4FF), Color(0xFFA7BAFF)),
-        TypeVisualKey.PSYCHIC to TonalAccent(Color(0xFF7A1243), Color(0xFFFFD8E8), Color(0xFFFF8EB8)),
+        TypeVisualKey.PSYCHIC to TonalAccent(Color(0xFF7A1243), Color(0xFFFFD2E0), Color(0xFFFF85B3)),
         TypeVisualKey.BUG to TonalAccent(Color(0xFF425200), Color(0xFFE8F1C2), Color(0xFFC2DA66)),
         TypeVisualKey.ROCK to TonalAccent(Color(0xFF4E3F27), Color(0xFFEFE4D0), Color(0xFFC9B28B)),
         TypeVisualKey.GHOST to TonalAccent(Color(0xFF3F2082), Color(0xFFE6DDFF), Color(0xFFBFA8FF)),
         TypeVisualKey.DRAGON to TonalAccent(Color(0xFF212D82), Color(0xFFD9DEFF), Color(0xFF9FA8FF)),
         TypeVisualKey.DARK to TonalAccent(Color(0xFF35323D), Color(0xFFE2DFE6), Color(0xFFB5AFC4)),
         TypeVisualKey.STEEL to TonalAccent(Color(0xFF334752), Color(0xFFDCE7EE), Color(0xFF9FB8C7)),
-        TypeVisualKey.FAIRY to TonalAccent(Color(0xFF791C50), Color(0xFFFFDCEE), Color(0xFFFFA6D1))
+        TypeVisualKey.FAIRY to TonalAccent(Color(0xFF6B1E5C), Color(0xFFFCE6F7), Color(0xFFF49CE0))
     )
 )
 

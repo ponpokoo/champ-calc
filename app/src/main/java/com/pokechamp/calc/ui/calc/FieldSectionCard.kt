@@ -29,13 +29,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.Weather
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.SectionCardTone
+import com.pokechamp.calc.ui.theme.toVisualKey
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -44,8 +48,17 @@ internal fun FieldSectionCard(
     field: FieldState,
     callbacks: CalcScreenCallbacks
 ) {
+    val typeColors = LocalTypeColorScheme.current
+    val selectedBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val selectedBorder = MaterialTheme.colorScheme.outline
+    val unselectedBg = MaterialTheme.colorScheme.surfaceContainerLowest
+    val unselectedBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+
     val weatherOrder = remember {
         listOf(Weather.NONE, Weather.RAIN, Weather.SUN, Weather.SANDSTORM, Weather.SNOW)
+    }
+    val terrainOrder = remember {
+        listOf(Terrain.NONE, Terrain.ELECTRIC, Terrain.GRASSY, Terrain.PSYCHIC, Terrain.MISTY)
     }
 
     Surface(
@@ -96,11 +109,11 @@ internal fun FieldSectionCard(
 
                         Surface(
                             shape = singlesShape,
-                            color = if (isSingles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            color = if (isSingles) selectedBg else unselectedBg,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
                                 width = if (isSingles) 1.4.dp else 0.8.dp,
-                                color = if (isSingles) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (isSingles) selectedBorder else unselectedBorder
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -132,11 +145,11 @@ internal fun FieldSectionCard(
 
                         Surface(
                             shape = doublesShape,
-                            color = if (isDoubles) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            color = if (isDoubles) selectedBg else unselectedBg,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             border = BorderStroke(
                                 width = if (isDoubles) 1.4.dp else 0.8.dp,
-                                color = if (isDoubles) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = if (isDoubles) selectedBorder else unselectedBorder
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -177,41 +190,46 @@ internal fun FieldSectionCard(
                     ) {
                         weatherOrder.forEach { weather ->
                             val selected = field.weather == weather
-                            val bg = when {
-                                selected -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                            }
-                            val fg = when {
-                                selected -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }
-                            val border = when {
-                                selected -> MaterialTheme.colorScheme.outline
-                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                            }
                             val shape = if (selected) RoundedCornerShape(12.dp) else CircleShape
+                            val dotColor = weather.toVisualKey()?.let { typeColors[it].accent }
                             val label = when (weather) {
                                 Weather.SANDSTORM -> "すな"
                                 else -> weather.labelJa
                             }
                             Surface(
                                 shape = shape,
-                                color = bg,
-                                contentColor = fg,
-                                border = BorderStroke(if (selected) 1.4.dp else 0.8.dp, border),
+                                color = if (selected) selectedBg else unselectedBg,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                border = BorderStroke(
+                                    width = if (selected) 1.4.dp else 0.8.dp,
+                                    color = if (selected) selectedBorder else unselectedBorder
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 40.dp)
                                     .clip(shape)
                                     .clickable { callbacks.onSelectWeather(weather) }
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    if (dotColor != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor)
+                                        )
+                                    }
+                                    AutoShrinkSingleLineText(
                                         text = label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        softWrap = false
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 10.sp
                                     )
                                 }
                             }
@@ -219,22 +237,61 @@ internal fun FieldSectionCard(
                     }
                 }
 
-                // フィールド: [なし | エレキフィールド | グラスフィールド | サイコフィールド | ミストフィールド]
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // フィールド: [なし | エレキ | グラス | サイコ | ミスト]
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("フィールド", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRow(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Terrain.entries.forEach { terrain ->
-                            ExpressiveMorphToggleChip(
-                                label = terrain.labelJa,
-                                selected = field.terrain == terrain,
-                                onToggle = { callbacks.onSelectTerrain(terrain) },
-                                selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                selectedContentColor = MaterialTheme.colorScheme.onSurface
-                            )
+                        terrainOrder.forEach { terrain ->
+                            val selected = field.terrain == terrain
+                            val shape = if (selected) RoundedCornerShape(12.dp) else CircleShape
+                            val dotColor = terrain.toVisualKey()?.let { typeColors[it].accent }
+                            val label = when (terrain) {
+                                Terrain.NONE -> "なし"
+                                Terrain.ELECTRIC -> "エレキ"
+                                Terrain.GRASSY -> "グラス"
+                                Terrain.PSYCHIC -> "サイコ"
+                                Terrain.MISTY -> "ミスト"
+                            }
+                            Surface(
+                                shape = shape,
+                                color = if (selected) selectedBg else unselectedBg,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                border = BorderStroke(
+                                    width = if (selected) 1.4.dp else 0.8.dp,
+                                    color = if (selected) selectedBorder else unselectedBorder
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 40.dp)
+                                    .clip(shape)
+                                    .clickable { callbacks.onSelectTerrain(terrain) }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    if (dotColor != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor)
+                                        )
+                                    }
+                                    AutoShrinkSingleLineText(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 10.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -251,7 +308,7 @@ internal fun FieldSectionCard(
                             label = "じゅうりょく",
                             selected = field.gravity,
                             onToggle = callbacks::onToggleGravity,
-                            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            selectedContainerColor = selectedBg,
                             selectedContentColor = MaterialTheme.colorScheme.onSurface
                         )
                     }

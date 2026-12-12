@@ -48,6 +48,8 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
+import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -71,6 +73,7 @@ internal fun BottomFloatingResultBar(
     onOpenVoiceInput: () -> Unit
 ) {
     val semantics = LocalBattleSemanticColors.current
+    val typeColors = LocalTypeColorScheme.current
     val atkStats = StatCalculator.calculateAll(attacker)
     val defStats = StatCalculator.calculateAll(defender)
     val atkStatType = move.attackStat
@@ -153,7 +156,8 @@ internal fun BottomFloatingResultBar(
                     envImpacts.forEach { impact ->
                         val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
                         val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                        val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        val accentColor = typeColors[impact.toVisualKey()].accent
+                        val dotColor = if (impact.isApplied) accentColor else accentColor.copy(alpha = 0.55f)
                         val borderColor = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                         Surface(
                             shape = CircleShape,
