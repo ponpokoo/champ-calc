@@ -4,7 +4,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * Abstraction for loading the 5 offline master JSON files.
+ * Abstraction for loading offline master JSON files.
  * Enables bundling in Android assets, hot-swapping external regulation JSON packs from storage,
  * and deterministic JVM unit testing without Android Context.
  */
@@ -15,7 +15,10 @@ interface MasterDataSource {
     fun readAbilitiesJson(): String
     fun readItemsJson(): String
 
+    fun readVoiceAliasesJson(): String = "{}"
+
     companion object {
+        const val FILE_VOICE_ALIASES = "voice-aliases.json"
         const val FILE_POKEMON_BASE = "pokemon_base.json"
         const val FILE_CHAMPIONS_OVERLAY = "pokemon_champions_overlay.json"
         const val FILE_MOVES = "moves.json"
@@ -32,6 +35,7 @@ class AssetMasterDataSource(
     private fun readAsset(fileName: String): String =
         context.assets.open("$assetDir/$fileName").bufferedReader(Charsets.UTF_8).use { it.readText() }
 
+    override fun readVoiceAliasesJson() = readAsset(MasterDataSource.FILE_VOICE_ALIASES)
     override fun readPokemonBaseJson(): String = readAsset(MasterDataSource.FILE_POKEMON_BASE)
     override fun readChampionsOverlayJson(): String = readAsset(MasterDataSource.FILE_CHAMPIONS_OVERLAY)
     override fun readMovesJson(): String = readAsset(MasterDataSource.FILE_MOVES)
@@ -56,6 +60,9 @@ class DirectoryOverrideMasterDataSource(
         return fallbackReader?.invoke()
             ?: error("Master data file not found: ${overrideFile.absolutePath}")
     }
+
+    override fun readVoiceAliasesJson() =
+        readWithFallback(MasterDataSource.FILE_VOICE_ALIASES) { fallback?.readVoiceAliasesJson() ?: "{}" }
 
     override fun readPokemonBaseJson(): String =
         readWithFallback(MasterDataSource.FILE_POKEMON_BASE, fallback?.let { it::readPokemonBaseJson })

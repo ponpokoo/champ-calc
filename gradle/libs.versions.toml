@@ -1,4 +1,5 @@
 [versions]
+sherpaOnnx = "1.12.23"
 agp = "9.4.1"
 kotlin = "2.4.21"
 ksp = "2.3.6"

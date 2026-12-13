@@ -3,9 +3,12 @@ package com.pokechamp.calc.ui.navigation
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -58,6 +61,7 @@ import com.pokechamp.calc.ui.calc.CalcScreen
 import com.pokechamp.calc.ui.calc.CalcViewModel
 import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import com.pokechamp.calc.ui.components.rememberReduceMotion
 import com.pokechamp.calc.ui.history.CalcHistoryScreen
 import com.pokechamp.calc.ui.history.CalcHistoryViewModel
 import com.pokechamp.calc.ui.party.PartyScreen
@@ -199,10 +203,9 @@ fun PokeChampAppRoot(
                                     state = calcState,
                                     callbacks = calcViewModel,
                                     onOpenSettings = { isSettingsOpen = true },
-                                    modifier = Modifier
-                                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
-                                        .padding(bottom = navPillFootprint),
-                                    scrollState = calcScrollState
+                                    modifier = Modifier.fillMaxSize(),
+                                    scrollState = calcScrollState,
+                                    bottomNavPadding = navPillFootprint
                                 )
 
                                 AppDestination.HISTORY -> {
@@ -262,10 +265,26 @@ fun PokeChampAppRoot(
                         if (currentDestination != AppDestination.CALC) {
                             SystemNavigationBarProtection(Modifier.matchParentSize())
                         }
-                        if (!hideNavForSearch) {
+                        val reduceMotion = rememberReduceMotion()
+                        val showBottomNav = !hideNavForSearch && !(currentDestination == AppDestination.CALC && calcState.isVoiceInputSheetOpen)
+                        AnimatedVisibility(
+                            visible = showBottomNav,
+                            enter = if (reduceMotion) {
+                                fadeIn(ExpressiveMotion.reducedMotionSpec())
+                            } else {
+                                slideInVertically(ExpressiveMotion.defaultSpatial()) { it } +
+                                    fadeIn(ExpressiveMotion.fastEffects())
+                            },
+                            exit = if (reduceMotion) {
+                                fadeOut(ExpressiveMotion.reducedMotionSpec())
+                            } else {
+                                slideOutVertically(ExpressiveMotion.fastSpatial()) { it } +
+                                    fadeOut(ExpressiveMotion.fastEffects())
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        ) {
                             FloatingThreeTabNavBar(
                                 current = currentDestination,
-                                modifier = Modifier.align(Alignment.BottomCenter),
                                 onSelect = { destination ->
                                     if (destination != tabHistory.last()) {
                                         openTab(destination)

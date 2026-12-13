@@ -7,6 +7,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val whisperDir = rootProject.file(".whisper")
+val whisperAar = whisperDir.resolve("sherpa-${libs.versions.sherpaOnnx.get()}.aar")
+val withWhisper = whisperAar.isFile && providers.gradleProperty("whisperTiny").orNull != "false"
+
 android {
     namespace = "com.pokechamp.calc"
     compileSdk = 37
@@ -43,6 +47,14 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    sourceSets.getByName("debug") {
+        kotlin.directories.add(if (withWhisper) "src/whisper/java" else "src/noWhisper/java")
+        if (withWhisper) {
+            assets.directories.add(whisperDir.resolve("assets").absolutePath)
+            assets.directories.add("src/whisper/licenses")
+        }
     }
 
     testOptions {
@@ -108,6 +120,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // Debug tooling
+    if (withWhisper) debugImplementation(files(whisperAar))
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Unit Tests (supports both JUnit 4 and JUnit 5)

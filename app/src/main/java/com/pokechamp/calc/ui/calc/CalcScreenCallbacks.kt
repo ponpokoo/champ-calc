@@ -24,9 +24,12 @@ interface CalcScreenCallbacks {
     fun onSelectFromPartyPicker(item: SavedPokemonUiItem)
     fun onOpenDetailDialog()
     fun onDismissDetailDialog()
-    fun onOpenVoiceInputSheet()
+    fun onOpenVoiceInputSheet(followUp: Boolean = false)
     fun onDismissVoiceInputSheet()
-    fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String
+    fun onBeginVoiceEdit()
+    fun onUndoVoiceEdit()
+    fun onUndoVoiceCommand()
+    fun onApplyVoiceCommand(parsed: ParsedVoiceCommand, keepListening: Boolean = false): String
     fun onOpenTypeEditor(asAttacker: Boolean)
     fun onDismissTypeEditor()
     fun onSetAttackerCustomTypes(customTypes: List<PokemonType>?)

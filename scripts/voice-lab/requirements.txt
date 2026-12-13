@@ -1,0 +1,7 @@
+torch==2.8.0
+numpy==2.4.6
+rapidfuzz==3.14.7
+sudachipy==0.7.0
+sudachidict-core==20261015
+onnx==1.23.2
+onnxruntime==1.32.0

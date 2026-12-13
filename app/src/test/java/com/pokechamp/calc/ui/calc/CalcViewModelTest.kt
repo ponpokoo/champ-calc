@@ -16,6 +16,7 @@ import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.domain.model.Weather
+import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.ui.testing.InMemoryPartyRepository
 import com.pokechamp.calc.ui.testing.InMemoryUserPreferencesRepository
 import kotlinx.coroutines.Dispatchers
@@ -211,6 +212,441 @@ class CalcViewModelTest {
         assertEquals(saved.shareTextJa, vm.buildTimelineShareText())
     }
 
+    private val voice get() = requireNotNull(state.catalog).voiceParser
+
+    private fun speak(text: String) {
+        vm.onOpenVoiceInputSheet(followUp = true)
+        val command = state.parseVoice(text)
+        assertFalse(command.isEmpty)
+        assertEquals(text, emptyList<String>(), state.previewVoice(command).warnings)
+        vm.onApplyVoiceCommand(command)
+    }
+
+    @Test
+    fun spokenFormAfterHpResolvesBeforePartialNicknameAndOnlyNeedsMissingMove() {
+        vm.onOpenVoiceInputSheet()
+        val prefix = "ガブリアス A + 2 A 32"
+        val inputs = listOf("ギルガルド", "ディレガルド", "デイレガルド").map {
+            voice.parse("$prefix $it H 32 シールド フォルム ステロ")
+        }
+        for (draft in inputs) {
+            assertEquals("aegislash", draft.defenderSpecies?.id)
+            assertTrue(draft.warnings.toString(), draft.warnings.isEmpty())
+            assertEquals(listOf(VoiceFieldNeeded.MOVE), state.missingVoiceFields(draft))
+            assertEquals(32, draft.defense.sp[StatType.HP])
+            assertEquals(2, draft.attack.stages[StatType.ATK])
+            assertEquals(32, draft.attack.sp[StatType.ATK])
+        }
+        val decision = state.chooseVoiceCommand(inputs)
+        assertFalse(decision.autoApply)
+        assertFalse(decision.ambiguous)
+        val full = state.completeVoice(requireNotNull(decision.best), "地震", VoiceFieldNeeded.MOVE)
+        assertTrue(state.chooseVoiceCommand(listOf(full)).autoApply)
+        assertTrue(state.previewVoice(full).state.singleFixedSteps.isNotEmpty())
+        assertEquals("aegislash_blade", voice.parse("ギルガルド H32 ブレードフォルム").attackerSpecies?.id)
+        assertTrue(voice.parse("ギルガルド").alternatives.isNotEmpty())
+    }
+
+    @Test
+    fun misheardPrimarinaHpAcceptsOnlyTheNumberFollowingTheStatLabel() {
+        val command = voice.parse("ガブリアス A 32 ハチマキ 地震 アス レール エイジ 32 B 32 図太い")
+        assertTrue(command.warnings.toString(), state.chooseVoiceCommand(listOf(command)).autoApply)
+        assertEquals("primarina", command.defenderSpecies?.id)
+        assertEquals(32, command.defense.sp[StatType.HP])
+        assertEquals(32, command.defense.sp[StatType.DEF])
+        assertEquals(Nature.BOLD, command.defense.nature)
+        assertEquals("choice_band", command.attack.item?.id)
+        assertTrue(voice.parse("エイジ").isEmpty)
+    }
+
+    @Test
+    fun bundledVoiceAliasesResolveWithoutConfirmationInCompleteCommands() {
+        val catalog = requireNotNull(state.catalog)
+        val species = catalog.pickerPokemonList.map { it.nameJa }.toSet()
+        val moves = catalog.movesList.filter { it.isDamageCalculable }.map { it.nameJa }.toSet()
+        assertTrue(catalog.voiceAliases.isNotEmpty())
+        for ((alias, name) in catalog.voiceAliases) {
+            val text = when (name) {
+                in species -> "$alias 地震 アシレーヌ"
+                in moves -> "ガブリアス $alias アシレーヌ"
+                else -> "ガブリアス $alias 地震 アシレーヌ"
+            }
+            val command = voice.parse(text)
+            val actual = when (name) {
+                in species -> command.attackerSpecies?.nameJa
+                in moves -> command.move?.nameJa
+                else -> command.attack.item?.nameJa ?: command.attack.nature?.labelJa
+            }
+            assertEquals(text, name, actual)
+            assertTrue("$text ${state.previewVoice(command).warnings}",
+                state.chooseVoiceCommand(listOf(command)).autoApply)
+        }
+    }
+
+    @Test
+    fun voiceAliasesAgreeWithOfficialNamesButDoNotResolveConflictingCommands() {
+        val corrected = voice.parse("海流 火炎放射 足レーヌ")
+        val exact = voice.parse("カイリュー かえんほうしゃ アシレーヌ")
+        assertEquals(exact.toSummaryJa(), corrected.toSummaryJa())
+        assertTrue(state.chooseVoiceCommand(listOf(corrected, exact)).autoApply)
+        assertFalse(state.chooseVoiceCommand(listOf(voice.parse("海流 地震 火炎放射 足レーヌ"))).autoApply)
+        assertFalse(state.chooseVoiceCommand(listOf(voice.parse("海流 火炎放射 不明 足レーヌ"))).autoApply)
+    }
+
+    @Test
+    fun voiceReadsNaturalSpeechAndResetsNamedSidesOnly() {
+        speak("ガブリアス　A182　地震　アシレーヌHP100％")
+        val first = state
+        assertEquals("garchomp", first.attacker?.species?.id)
+        assertEquals("primarina", first.defender?.species?.id)
+        assertEquals("earthquake", first.selectedMove?.id)
+        assertEquals(182, StatCalculator.calculateAll(requireNotNull(first.attacker)).atk)
+        assertEquals(100, first.defenderHpInput.percent)
+        speak("ガブ リアスのエー百八十二じ しん アシレーヌ 残り百パーセント")
+        assertEquals(first.attacker, state.attacker)
+        assertEquals(first.defender, state.defender)
+        speak("ガブリアス陽気　鉢巻　地震　アシレーヌ　図太い　H32　20")
+        assertEquals(Nature.JOLLY, state.attacker?.nature)
+        assertEquals("choice_band", state.attacker?.itemId)
+        assertEquals(Nature.BOLD, state.defender?.nature)
+        assertEquals(32, state.defender?.spread?.hp)
+        assertEquals(20, state.defender?.spread?.def)
+        val defense = state.defender
+        speak("ガブの地震")
+        assertNull(state.attacker?.itemId)
+        assertEquals(Nature.SERIOUS, state.attacker?.nature)
+        assertEquals(defense, state.defender)
+        vm.onUndoVoiceCommand()
+        assertEquals("choice_band", state.attacker?.itemId)
+        speak("冷ビ アシレ H32 20")
+        assertEquals(20, state.defender?.spread?.spd)
+        assertEquals(0, state.defender?.spread?.def)
+        assertEquals("choice_band", state.attacker?.itemId)
+    }
+
+    @Test
+    fun voiceRockMatchesSingleFixedDamageAndLeavesQueueAlone() {
+        val sentence = "ガブ A200 地震 鉢巻 ステロ アシレーヌ H187 B115"
+        speak(sentence.replace("ステロ", ""))
+        vm.onToggleSingleFixedEvent(FixedEventType.STEALTH_ROCK)
+        val manual = requireNotNull(state.damageResult)
+        vm.onToggleSingleFixedEvent(FixedEventType.STEALTH_ROCK)
+        speak(sentence)
+        val stats = StatCalculator.calculateAll(requireNotNull(state.defender))
+        assertEquals(187, stats.hp)
+        assertEquals(115, stats.def)
+        assertEquals(200, StatCalculator.calculateAll(requireNotNull(state.attacker)).atk)
+        assertEquals(manual.singleTurnKoProbability, state.damageResult?.singleTurnKoProbability)
+        assertEquals(manual.minDamage, state.damageResult?.minDamage)
+        assertEquals(manual.appliedFixedDamage, state.damageResult?.appliedFixedDamage)
+        speak("ステロ")
+        assertEquals(1, state.singleFixedSteps.size)
+        assertTrue(state.timelineSteps.isEmpty())
+        speak("ステロなし")
+        assertTrue(state.singleFixedSteps.isEmpty())
+    }
+
+    @Test
+    fun voiceFlagsConflictsAndAppliesOnlyExplicitConditions() {
+        speak("雨 ガブ Aプラス2 やけど 地震 急所 アシレ Bマイナス1 光の壁")
+        assertEquals(2, state.attacker?.stages?.atk)
+        assertEquals(-1, state.defender?.stages?.def)
+        assertTrue(state.field.defenderSide.lightScreen)
+        assertTrue(state.field.isCriticalHit)
+        speak("急所なし")
+        assertEquals(Weather.RAIN, state.field.weather)
+        assertFalse(state.field.isCriticalHit)
+        for (text in listOf("ガブ陽気A200地震", "ガブ地震不明", "A+7", "防御H32B32D32", "ガブ地震冷ビ")) {
+            assertTrue(text, state.previewVoice(voice.parse(text)).warnings.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun onlyUnambiguousFinalCandidatesAutoApply() {
+        fun decide(vararg texts: String) = state.chooseVoiceCommand(texts.map(voice::parse))
+        val first = "ガブA182地震アシレーヌHP100%"
+        assertTrue(decide(first, "ガブリアス 攻撃182 じしん アシレ HP100％").autoApply)
+        assertTrue(decide("ガブ自信アシレ", first).autoApply)
+        assertTrue(decide("ガブ自信アシレ").autoApply)
+        assertFalse(decide("ガブ不明アシレ").autoApply)
+        assertFalse(decide(first, first.replace("182", "200")).autoApply)
+        assertFalse(decide("ガブ陽気A200地震").autoApply)
+        assertFalse(decide("ガブ").autoApply)
+        assertFalse(decide("あいうえお").autoApply)
+        assertTrue(decide("ガブリアス陽気鉢巻地震アシレーヌ図太いH32 20").autoApply)
+        assertTrue(decide("ガブリアス陽気鉢巻地震アシレーヌ図太いH3220").autoApply)
+        assertTrue(decide("ガブA200地震鉢巻ステロアシレーヌH187B115").autoApply)
+    }
+
+    @Test
+    fun freshVoiceRequiresOnlyThreeFieldsAndNeverBorrowsTheCurrentMove() {
+        vm.onOpenVoiceInputSheet()
+        val initial = state
+        for (text in listOf("ガブ", "地震アシレ", "ガブ地震", "ガブアシレ", "鉢巻")) {
+            val partial = state.parseVoice(text)
+            assertFalse(state.chooseVoiceCommand(listOf(partial)).autoApply)
+            assertEquals("", vm.onApplyVoiceCommand(partial))
+            assertEquals(initial, state)
+        }
+        val draft = state.parseVoice("鉢巻ガブ アシレ H32 20")
+        assertEquals(listOf(VoiceFieldNeeded.MOVE), state.missingVoiceFields(draft))
+        assertEquals(draft, state.completeVoice(draft, "ガブ アシレ", VoiceFieldNeeded.MOVE))
+        assertEquals(draft, state.completeVoice(draft, "えーと", VoiceFieldNeeded.MOVE))
+        val full = state.completeVoice(draft, "冷媒", VoiceFieldNeeded.MOVE)
+        assertTrue(state.chooseVoiceCommand(listOf(full)).autoApply)
+        vm.onApplyVoiceCommand(full)
+        assertEquals("choice_band", state.attacker?.itemId)
+        assertEquals(20, state.defender?.spread?.spd)
+        assertEquals("ice_beam", state.selectedMove?.id)
+        vm.onOpenVoiceInputSheet(followUp = true)
+        val update = state.parseVoice("鉢巻なし")
+        assertTrue(state.chooseVoiceCommand(listOf(update)).autoApply)
+        vm.onApplyVoiceCommand(update)
+        assertNull(state.attacker?.itemId)
+        assertEquals("ice_beam", state.selectedMove?.id)
+        vm.onOpenVoiceInputSheet()
+        assertFalse(state.chooseVoiceCommand(listOf(state.parseVoice("急所"))).autoApply)
+    }
+
+    @Test
+    fun speechCorrectionsPreferExactMatchesAndKeepRecognizedSlots() {
+        val recovered = state.parseVoice("株A182八巻自信足レーヌ")
+        assertEquals("garchomp", recovered.attackerSpecies?.id)
+        assertEquals("earthquake", recovered.move?.id)
+        assertEquals("primarina", recovered.defenderSpecies?.id)
+        assertEquals("choice_band", recovered.attack.item?.id)
+        assertEquals(182, recovered.attackerActualStats[StatType.ATK])
+        assertTrue(state.chooseVoiceCommand(listOf(recovered)).autoApply)
+        val exact = state.parseVoice("ガブA182鉢巻地震アシレ")
+        assertEquals(exact, state.chooseVoiceCommand(listOf(recovered, exact)).best)
+        assertEquals("ice_beam", state.parseVoice("ガブ冷ビ自信アシレ").move?.id)
+        val attacker = state.completeVoice(state.parseVoice("地震アシレ"), "ガブ", VoiceFieldNeeded.ATTACKER)
+        val defender = state.completeVoice(state.parseVoice("ガブ地震"), "アシレ", VoiceFieldNeeded.DEFENDER)
+        assertEquals(attacker.toSummaryJa(), defender.toSummaryJa())
+        assertTrue(state.chooseVoiceCommand(listOf(attacker)).autoApply)
+    }
+
+    @Test
+    fun voiceModePreviewsWithoutCommittingAndLocksTheSelectedTarget() {
+        vm.onOpenVoiceInputSheet()
+        val initial = state
+        assertNull(state.voicePreviewResult(state.parseVoice("ガブ 地震")))
+        val base = state.parseVoice("ガブ A182 地震 アシレーヌ")
+        assertEquals(155, state.voicePreviewResult(base)?.damageResult?.defenderMaxHp)
+        assertEquals(initial, state)
+        vm.onApplyVoiceCommand(base, true)
+        vm.onBeginVoiceEdit()
+        val session = VoiceSegments(state)
+        assertFalse(session.resolve("", listOf("攻撃 鉢巻"), true, VoiceTarget.DEFENSE).autoApply)
+        assertFalse(session.resolve("", listOf("H32"), true, VoiceTarget.FIELD).autoApply)
+        assertFalse(session.resolve("", listOf("ステロ"), false, VoiceTarget.ATTACK).autoApply)
+        assertTrue(state.parseVoice("ステロ").acceptedBy(VoiceTarget.FIELD))
+        assertTrue(state.parseVoice("鉢巻", false).acceptedBy(VoiceTarget.ATTACK))
+        val addition = session.resolve("", listOf("図太い H32 20"), true, VoiceTarget.DEFENSE)
+        assertTrue(addition.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(addition.best), true)
+        assertEquals(187, state.damageResult?.defenderMaxHp)
+        assertEquals(20, state.defender?.spread?.def)
+        vm.onUndoVoiceEdit()
+        assertTrue(state.isVoiceInputSheetOpen)
+        assertEquals(155, state.damageResult?.defenderMaxHp)
+        assertEquals(base, state.liveVoiceInput)
+        vm.onDismissVoiceInputSheet()
+        assertFalse(state.isVoiceInputSheetOpen)
+        assertEquals(155, state.damageResult?.defenderMaxHp)
+    }
+
+    @Test
+    fun newCombinedInputStartsOnAttackAndDoesNotBorrowPreviousMoveOrDefender() {
+        vm.onOpenVoiceInputSheet()
+        vm.onApplyVoiceCommand(state.parseVoice("ガブリアス 鉢巻 地震 アシレーヌ H32 雨"), true)
+        val previous = state
+        vm.onBeginVoiceEdit()
+        val fresh = state.voiceDraftFor(null)
+        assertNull(fresh.liveVoiceInput)
+        assertFalse(fresh.isVoiceFollowUp)
+        val first = fresh.parseVoice("ボーマンダ")
+        assertEquals("ボーマンダ", first.attackerSpecies?.nameJa)
+        assertEquals(listOf(VoiceFieldNeeded.MOVE, VoiceFieldNeeded.DEFENDER), fresh.missingVoiceFields(first))
+        assertFalse(fresh.chooseVoiceCommand(listOf(first)).autoApply)
+        assertNull(fresh.voicePreviewResult(first))
+        assertFalse(fresh.chooseVoiceCommand(listOf(fresh.parseVoice("ボーマンダ ふぶき"))).autoApply)
+        assertEquals(previous, state)
+        val session = VoiceSegments(fresh)
+        assertFalse(session.resolve("", listOf("ボーマンダ"), null).autoApply)
+        val full = session.resolve("ボーマンダ", listOf("ふぶき ガブリアス"), null)
+        assertTrue(full.autoApply)
+        assertEquals(previous, state)
+        vm.onApplyVoiceCommand(requireNotNull(full.best), true)
+        assertEquals("ボーマンダ", state.attacker?.species?.nameJa)
+        assertNull(state.attacker?.itemId)
+        assertEquals("ふぶき", state.selectedMove?.nameJa)
+        assertEquals("ガブリアス", state.defender?.species?.nameJa)
+        assertEquals(0, state.defender?.spread?.hp)
+        assertEquals(Weather.RAIN, state.field.weather)
+        vm.onUndoVoiceEdit()
+        assertEquals(previous.damageResult, state.damageResult)
+        assertEquals(previous.liveVoiceInput, state.liveVoiceInput)
+        assertEquals(previous.attacker, state.attacker)
+        assertEquals(previous.defender, state.defender)
+    }
+
+    @Test
+    fun fieldSpeechDisambiguatesElekiAndOnlyChangesFieldConditions() {
+        vm.onOpenVoiceInputSheet()
+        val base = "ガブリアス 地震 アシレーヌ"
+        assertEquals("レジエレキ", state.parseVoice("エレキ").attackerSpecies?.nameJa)
+        assertEquals(Terrain.ELECTRIC, state.parseVoice("$base エレキ").field.terrain)
+        for (name in listOf("エレキネット", "グラススライダー", "サイコキネシス", "ミストボール")) {
+            val parsed = state.parseVoice("ガブリアス $name アシレーヌ")
+            assertEquals(name, parsed.move?.nameJa)
+            assertNull(parsed.field.terrain)
+        }
+        vm.onApplyVoiceCommand(state.parseVoice(base), true)
+        val previous = state
+        val session = VoiceSegments(state)
+        fun field(text: String) = session.resolve("", listOf(text), false, VoiceTarget.FIELD)
+        assertFalse(field("エレキネット").autoApply)
+        assertFalse(field("攻撃 鉢巻").autoApply)
+        assertFalse(field("H32").autoApply)
+        assertFalse(field("グラス サイコ").autoApply)
+        val on = field("エレキ 飴 リフレクタ")
+        assertTrue(on.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(on.best), true)
+        assertEquals(Terrain.ELECTRIC, state.field.terrain)
+        assertEquals(Weather.RAIN, state.field.weather)
+        assertTrue(state.field.defenderSide.reflect)
+        val off = field("エレキなし 天候なし リフレクタなし")
+        assertTrue(off.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(off.best), true)
+        assertEquals(previous.field, state.field)
+        assertEquals(previous.attacker, state.attacker)
+        assertEquals(previous.defender, state.defender)
+        assertEquals(previous.selectedMove, state.selectedMove)
+    }
+
+    @Test
+    fun targetedDefenseAfterDiscardedDraftKeepsPreviousAttackAndMove() {
+        vm.onOpenVoiceInputSheet()
+        vm.onApplyVoiceCommand(state.parseVoice("ガブリアス 地震 アシレーヌ H32"), true)
+        val previous = state
+        vm.onBeginVoiceEdit()
+        val failed = VoiceSegments(state.voiceDraftFor(null))
+        assertFalse(failed.resolve("", listOf("ボーマンダ"), null).autoApply)
+        assertEquals(previous, state)
+        vm.onBeginVoiceEdit()
+        val targeted = VoiceSegments(state.voiceDraftFor(VoiceTarget.DEFENSE))
+        val change = targeted.resolve("", listOf("ボーマンダ"), true, VoiceTarget.DEFENSE)
+        assertTrue(change.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(change.best), true)
+        assertEquals(previous.attacker, state.attacker)
+        assertEquals(previous.selectedMove, state.selectedMove)
+        assertEquals("ボーマンダ", state.defender?.species?.nameJa)
+    }
+
+    @Test
+    fun fullHpSpreadPreviewsBeforeSilenceAndAcceptsAFollowingDefenseAmount() {
+        vm.onOpenVoiceInputSheet()
+        val initial = state
+        val line = "ガブリアス A182 地震 アシレーヌ H32"
+        val preview = requireNotNull(state.voicePreviewResult(state.parseVoice(line)))
+        assertEquals(187, preview.damageResult?.defenderMaxHp)
+        assertEquals(initial, state)
+        val session = VoiceSegments(state)
+        val decision = session.resolve("", listOf(line), null)
+        assertTrue(decision.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(decision.best), keepListening = true)
+        assertEquals(preview.damageResult?.defenderMaxHp, state.damageResult?.defenderMaxHp)
+        val extra = session.resolve("", listOf("20"), null)
+        assertTrue(extra.autoApply)
+        vm.onApplyVoiceCommand(requireNotNull(extra.best), keepListening = true)
+        assertEquals(187, state.damageResult?.defenderMaxHp)
+        assertEquals(20, state.defender?.spread?.def)
+    }
+
+    @Test
+    fun continuousSegmentsJoinSplitWordsAndKeepChangesBeforeRecomposition() {
+        vm.onOpenVoiceInputSheet()
+        val session = VoiceSegments(state)
+        var prefix = ""
+        fun receive(text: String): Boolean {
+            val decision = session.resolve(prefix, listOf(text), null)
+            if (decision.autoApply) {
+                vm.onApplyVoiceCommand(requireNotNull(decision.best), keepListening = true)
+                prefix = ""
+            } else prefix = decision.best?.rawText ?: "$prefix $text".trim()
+            return decision.autoApply
+        }
+        assertFalse(receive("ガブリアス A"))
+        assertFalse(receive("182 地震 アシ"))
+        assertTrue(receive("レーヌ"))
+        assertEquals(182, state.liveVoiceInput?.attackerActualStats?.get(StatType.ATK))
+        assertTrue(receive("H32"))
+        assertTrue(receive("20"))
+        assertEquals(187, state.damageResult?.defenderMaxHp)
+        assertEquals(20, state.defender?.spread?.def)
+        assertFalse(receive("攻撃"))
+        assertTrue(receive("鉢巻"))
+        assertEquals("choice_band", state.attacker?.itemId)
+        assertNull(state.defender?.itemId)
+    }
+
+    @Test
+    fun segmentedVoiceCalculatesOnFinalsAndKeepsTheActiveSide() {
+        val original = state
+        vm.onOpenVoiceInputSheet()
+        var draft = state.parseVoice("ガブリアス")
+        draft = state.completeVoice(draft, "A182", VoiceFieldNeeded.MOVE)
+        assertEquals(182, draft.attackerActualStats[StatType.ATK])
+        draft = state.completeVoice(draft, "地震", VoiceFieldNeeded.MOVE)
+        assertFalse(state.chooseVoiceCommand(listOf(draft)).autoApply)
+        assertEquals(original.damageResult, state.damageResult)
+        draft = state.completeVoice(draft, "アシレーヌ", VoiceFieldNeeded.DEFENDER)
+        assertTrue(state.chooseVoiceCommand(listOf(draft)).autoApply)
+        vm.onApplyVoiceCommand(draft, keepListening = true)
+        assertTrue(state.isVoiceInputSheetOpen)
+        val first = requireNotNull(state.damageResult)
+        assertEquals(155, first.defenderMaxHp)
+        fun add(text: String) {
+            val next = state.parseVoice(text)
+            assertTrue(text, state.chooseVoiceCommand(listOf(next)).autoApply)
+            vm.onApplyVoiceCommand(next, keepListening = true)
+        }
+        add("H32")
+        assertEquals(187, state.damageResult?.defenderMaxHp)
+        assertTrue(requireNotNull(state.damageResult).maxPercent < first.maxPercent)
+        assertEquals(20, state.parseVoice("二十").defense.sp[StatType.DEF])
+        add("B20")
+        assertEquals(20, state.defender?.spread?.def)
+        assertTrue(requireNotNull(state.damageResult).maxDamage < first.maxDamage)
+        add("攻撃 鉢巻")
+        assertEquals("choice_band", state.attacker?.itemId)
+        assertNull(state.defender?.itemId)
+        add("急所")
+        assertTrue(state.field.isCriticalHit)
+        assertTrue(state.timelineSteps.isEmpty())
+        vm.onDismissVoiceInputSheet()
+        assertNull(state.liveVoiceInput)
+        vm.onUndoVoiceCommand()
+        assertEquals(original.attacker, state.attacker)
+        assertEquals(original.defender, state.defender)
+        assertEquals(original.field, state.field)
+        assertFalse(state.isVoiceInputSheetOpen)
+    }
+
+    @Test
+    fun segmentedOptionsBeforeMoveDoNotAdvanceToDefensePrematurely() {
+        val start = state.parseVoice("ガブ")
+        val equipped = state.completeVoice(start, "鉢巻", VoiceFieldNeeded.MOVE)
+        val draft = state.completeVoice(equipped, "A182 地震", VoiceFieldNeeded.MOVE)
+        assertEquals("choice_band", draft.attack.item?.id)
+        assertEquals(182, draft.attackerActualStats[StatType.ATK])
+        val final = state.completeVoice(draft, "アシレ H32", VoiceFieldNeeded.DEFENDER)
+        assertTrue(final.endsOnDefense)
+        assertEquals(32, final.defense.sp[StatType.HP])
+        assertTrue(state.chooseVoiceCommand(listOf(final)).autoApply)
+    }
+
     @Test
     fun voiceAndManualInputsResolveBothSidesUsingTheSelectedMove() {
         val command = ParsedVoiceCommand(
@@ -238,6 +674,7 @@ class CalcViewModelTest {
         vm.onSetDefenderActualStat(StatType.DEF, 120)
         assertEquals(spoken.attacker, state.attacker)
         assertEquals(spoken.defender, state.defender)
+        vm.onOpenVoiceInputSheet(followUp = true)
         vm.onApplyVoiceCommand(ParsedVoiceCommand("HP65%", defenderHpPercent = 65))
         assertEquals(spoken.selectedMove, state.selectedMove)
         assertEquals(spoken.damageResult?.minDamage, state.damageResult?.minDamage)

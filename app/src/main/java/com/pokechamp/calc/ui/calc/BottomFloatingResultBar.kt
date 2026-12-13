@@ -71,7 +71,8 @@ internal fun BottomFloatingResultBar(
     onOpenDetailDialog: () -> Unit,
     onOpenTimelineSheet: () -> Unit,
     onAddCurrentToQueue: () -> Unit,
-    onOpenVoiceInput: () -> Unit
+    onOpenVoiceInput: () -> Unit,
+    resultOnly: Boolean = false
 ) {
     val semantics = LocalBattleSemanticColors.current
     val typeColors = LocalTypeColorScheme.current
@@ -200,7 +201,7 @@ internal fun BottomFloatingResultBar(
                     .fillMaxWidth()
                     .heightIn(min = 66.dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .clickable(enabled = result != null, onClick = onOpenDetailDialog)
+                    .clickable(enabled = result != null && !resultOnly, onClick = onOpenDetailDialog)
             ) {
                 Row(
                     modifier = Modifier
@@ -210,7 +211,7 @@ internal fun BottomFloatingResultBar(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Left: Attacker Sprite + Bold Stat
-                    Column(
+                    if (!resultOnly) Column(
                         modifier = Modifier.widthIn(min = 50.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
@@ -342,7 +343,7 @@ internal fun BottomFloatingResultBar(
                     }
 
                     // Right: Defender Sprite + Bold H / BD Stat
-                    Column(
+                    if (!resultOnly) Column(
                         modifier = Modifier.widthIn(min = 50.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
@@ -366,6 +367,8 @@ internal fun BottomFloatingResultBar(
                     }
                 }
             }
+
+            if (resultOnly) return@Column
 
             // 3. Subtle Secondary Controls Row: Compact Queue + Add to Queue + Voice Input
             val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }

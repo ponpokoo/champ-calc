@@ -32,8 +32,10 @@ import com.pokechamp.calc.ui.party.observePartyUiItems
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -143,15 +145,53 @@ class CalcViewModel(
         _uiState.update { it.copy(isDetailDialogOpen = false, critDamageResult = null) }
     }
 
-    override fun onOpenVoiceInputSheet() {
-        _uiState.update { it.copy(isVoiceInputSheetOpen = true) }
+    private var voiceEditStart: CalcUiState? = null
+    private var previousVoiceEdit: CalcUiState? = null
+
+    override fun onBeginVoiceEdit() {
+        voiceEditStart = _uiState.value
+    }
+
+    override fun onUndoVoiceEdit() {
+        val before = previousVoiceEdit ?: return
+        previousVoiceEdit = null
+        _uiState.update { current ->
+            recalculate(current.restoreVoiceInputs(before)).copy(
+                liveVoiceInput = before.liveVoiceInput, isVoiceFollowUp = before.isVoiceFollowUp
+            )
+        }
+        val restored = _uiState.value
+        voiceEditStart = restored
+        voiceUndo = if (restored.liveVoiceInput == null) null else voiceUndo?.let { it.first to restored }
+    }
+
+    override fun onOpenVoiceInputSheet(followUp: Boolean) {
+        _uiState.update { it.copy(isVoiceInputSheetOpen = true, isVoiceFollowUp = followUp, liveVoiceInput = null) }
+        previousVoiceEdit = null
+        onBeginVoiceEdit()
     }
 
     override fun onDismissVoiceInputSheet() {
-        _uiState.update { it.copy(isVoiceInputSheetOpen = false) }
+        voiceEditStart = null
+        previousVoiceEdit = null
+        _uiState.update { it.copy(isVoiceInputSheetOpen = false, isVoiceFollowUp = false, liveVoiceInput = null) }
     }
 
-    override fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String {
+    private var voiceUndo: Pair<CalcUiState, CalcUiState>? = null
+    private val _voiceResults = MutableSharedFlow<VoiceCalculation>(extraBufferCapacity = 1)
+    val voiceResults = _voiceResults.asSharedFlow()
+
+    override fun onUndoVoiceCommand() {
+        val (before, after) = voiceUndo ?: return
+        voiceUndo = null
+        _uiState.update { current ->
+            if (current.restoreVoiceInputs(after) == current) recalculate(current.restoreVoiceInputs(before))
+            else current
+        }
+    }
+
+    override fun onApplyVoiceCommand(parsed: ParsedVoiceCommand, keepListening: Boolean): String {
+        if (parsed.isEmpty || _uiState.value.missingVoiceFields(parsed).isNotEmpty()) return ""
         parsed.attackerSpecies?.let { recordRecentPokemon(it.id) }
         parsed.defenderSpecies?.let { recordRecentPokemon(it.id) }
         parsed.move?.let { move ->
@@ -160,7 +200,20 @@ class CalcViewModel(
             }
         }
 
-        updateAndRecalc { it.withVoiceCommand(parsed) }
+        val before = _uiState.value
+        val after = _uiState.updateAndGet { current ->
+            val calculated = recalculateAfterEdit(current, current.previewVoice(parsed).state)
+            calculated.copy(
+                isVoiceInputSheetOpen = keepListening,
+                isVoiceFollowUp = keepListening,
+                liveVoiceInput = parsed.takeIf { keepListening }
+            )
+        }
+        previousVoiceEdit = voiceEditStart
+        // One undo restores all confirmed segments of this microphone session.
+        val original = if (before.liveVoiceInput != null) voiceUndo?.first ?: before else before
+        voiceUndo = original to after
+        after.damageResult?.let { _voiceResults.tryEmit(VoiceCalculation(parsed, it)) }
         return parsed.toSummaryJa()
     }
 
