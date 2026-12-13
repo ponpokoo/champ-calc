@@ -103,7 +103,8 @@ internal fun BottomFloatingResultBar(
                 if (result.hitsToKoMin == 0) "定数で撃破 $probability%" else "乱数1発 $probability%"
             }
             KoVerdict.GUARANTEED_SURVIVE -> result.koSummaryJa
-                .substringBefore("(")
+                .replace("(", "")
+                .replace(")", "")
                 .trim()
         }
         !move.isDamageCalculable -> "計算対象外"
@@ -267,7 +268,7 @@ internal fun BottomFloatingResultBar(
                                 contentColor = koTone.onContainer,
                                 border = BorderStroke(0.9.dp, koTone.accent.copy(alpha = 0.45f))
                             ) {
-                                Text(
+                                AutoShrinkSingleLineText(
                                     text = shortVerdict,
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontSize = 12.sp,
@@ -275,8 +276,9 @@ internal fun BottomFloatingResultBar(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFeatureSettings = "tnum"
                                     ),
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    color = koTone.onContainer,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    minFontSize = 10.sp,
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                 )
                             }
