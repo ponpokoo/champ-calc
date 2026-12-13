@@ -490,7 +490,7 @@ internal fun BottomFloatingResultBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(R.drawable.ic_mic),
-                            contentDescription = "音声でまとめて入力",
+                            contentDescription = "音声入力（現在未対応）",
                             modifier = Modifier.size(18.dp)
                         )
                     }

@@ -49,7 +49,6 @@ import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonTypeEditorDialog
 import com.pokechamp.calc.ui.components.SlimPillButton
-import com.pokechamp.calc.ui.components.VoiceInputSheet
 import com.pokechamp.calc.ui.components.sharePlainText
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 
@@ -392,14 +391,17 @@ fun CalcScreen(
     }
 
     if (state.isVoiceInputSheetOpen) {
-        VoiceInputSheet(
-            speciesList = state.allSpecies,
-            movesList = state.allMoves,
-            onApplyCommand = callbacks::onApplyVoiceCommand,
-            onApplied = { summary ->
-                Toast.makeText(context, "反映しました: $summary", Toast.LENGTH_SHORT).show()
+        AlertDialog(
+            onDismissRequest = callbacks::onDismissVoiceInputSheet,
+            title = { Text("音声入力は現在未対応です") },
+            text = {
+                Text("音声認識機能を調整中のため、このバージョンでは利用できません。今後のアップデートで対応予定です。")
             },
-            onDismiss = callbacks::onDismissVoiceInputSheet
+            confirmButton = {
+                TextButton(onClick = callbacks::onDismissVoiceInputSheet) {
+                    Text("閉じる")
+                }
+            }
         )
     }
 }
