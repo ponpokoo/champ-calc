@@ -11,6 +11,7 @@ import com.pokechamp.calc.domain.model.HitRollGroup
 import com.pokechamp.calc.domain.model.HpBoundaryMode
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveHitRule
+import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.MultiHitRolls
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.TimelineStep
@@ -30,8 +31,12 @@ object DamageCalculator {
     }
 
     /**
-     * Calculates both the normal hit (as configured in [field]) and a forced critical hit
-     * (`field.copy(isCriticalHit = true)`) in one call for side-by-side detail display.
+     * Calculates the primary hit (as configured in [field] and [move]) together with its
+     * counterpart for side-by-side detail display:
+     * - When the primary hit is a critical hit (forced crit toggle or [MoveSpecialRule.ALWAYS_CRIT]),
+     *   the second result is the non-critical hit for reference.
+     * - Otherwise, the second result is a forced critical hit (or the same instance if crit was
+     *   already requested/guaranteed and prevented by an ability such as Battle Armor).
      */
     fun calculateWithCrit(
         attacker: BattleSide,
@@ -41,10 +46,34 @@ object DamageCalculator {
         defenderHpInput: DefenderHpInput = DefenderHpInput(),
         fixedSteps: List<TimelineStep> = emptyList()
     ): Pair<DamageResult, DamageResult> {
-        val normal = calculate(attacker, defender, move, field, defenderHpInput, fixedSteps = fixedSteps)
-        val crit = if (field.isCriticalHit) normal
-        else calculate(attacker, defender, move, field.copy(isCriticalHit = true), defenderHpInput, fixedSteps = fixedSteps)
-        return normal to crit
+        val primary = calculate(attacker, defender, move, field, defenderHpInput, fixedSteps = fixedSteps)
+        val comparison = when {
+            primary.isCritApplied -> {
+                val nonCritMove = if (move.specialRule == MoveSpecialRule.ALWAYS_CRIT) {
+                    move.copy(specialRule = MoveSpecialRule.NONE)
+                } else {
+                    move
+                }
+                calculate(
+                    attacker = attacker,
+                    defender = defender,
+                    move = nonCritMove,
+                    field = field.copy(isCriticalHit = false),
+                    defenderHpInput = defenderHpInput,
+                    fixedSteps = fixedSteps
+                ).copy(move = primary.move)
+            }
+            field.isCriticalHit || move.specialRule == MoveSpecialRule.ALWAYS_CRIT -> primary
+            else -> calculate(
+                attacker = attacker,
+                defender = defender,
+                move = move,
+                field = field.copy(isCriticalHit = true),
+                defenderHpInput = defenderHpInput,
+                fixedSteps = fixedSteps
+            )
+        }
+        return primary to comparison
     }
 
     fun calculate(

@@ -40,17 +40,45 @@ import org.junit.Test
 class DamageCalculatorTest {
 
     @Test
-    fun traceIsOptionalAndDetailsReuseAnAlreadyCriticalResult() {
+    fun traceIsOptionalAndCriticalPrimaryProvidesNonCritComparison() {
         val attacker = BattleSide(garchomp)
         val defender = BattleSide(porygon2)
         val field = FieldState(isCriticalHit = true)
         val hp = DefenderHpInput(61)
-        val (detailed, critical) = DamageCalculator.calculateWithCrit(attacker, defender, earthquake, field, hp)
+        val (detailed, comparison) = DamageCalculator.calculateWithCrit(attacker, defender, earthquake, field, hp)
         val immediate = DamageCalculator.calculate(attacker, defender, earthquake, field, hp, collectTrace = false)
 
         assertTrue(detailed.traceLines.isNotEmpty())
-        assertEquals(detailed, critical)
+        assertTrue(detailed.isCritApplied)
+        assertFalse(comparison.isCritApplied)
+        assertTrue(detailed.minDamage > comparison.minDamage)
         assertEquals(detailed.copy(traceLines = emptyList()), immediate)
+    }
+
+    @Test
+    fun alwaysCritMove_returnsCritPrimaryAndNonCritComparison() {
+        val flowerTrick = MoveData(
+            id = "flower_trick",
+            nameJa = "トリックフラワー",
+            nameEn = "Flower Trick",
+            type = PokemonType.GRASS,
+            category = MoveCategory.PHYSICAL,
+            basePower = 70,
+            specialRule = MoveSpecialRule.ALWAYS_CRIT
+        )
+        val attacker = BattleSide(garchomp)
+        val defender = BattleSide(porygon2)
+        val (primary, comparison) = DamageCalculator.calculateWithCrit(attacker, defender, flowerTrick)
+
+        assertTrue(primary.isCritApplied)
+        assertFalse(comparison.isCritApplied)
+        assertEquals(MoveSpecialRule.ALWAYS_CRIT, comparison.move.specialRule)
+        assertTrue(primary.minDamage > comparison.maxDamage)
+
+        val armoredDefender = defender.copy(abilityId = BattleIds.BATTLE_ARMOR)
+        val (armPrimary, armComparison) = DamageCalculator.calculateWithCrit(attacker, armoredDefender, flowerTrick)
+        assertFalse(armPrimary.isCritApplied)
+        assertTrue(armPrimary === armComparison)
     }
 
     private val garchomp = PokemonSpecies(

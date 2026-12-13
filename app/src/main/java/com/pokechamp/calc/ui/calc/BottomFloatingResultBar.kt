@@ -44,6 +44,7 @@ import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
@@ -98,7 +99,7 @@ internal fun BottomFloatingResultBar(
         result != null -> when (result.koVerdict) {
             KoVerdict.GUARANTEED_KO -> result.koSummaryJa
             KoVerdict.RANDOM_KO -> {
-                val probability = (result.singleTurnKoProbability * 100.0).roundToInt()
+                val probability = String.format(Locale.US, "%.1f", result.singleTurnKoProbability * 100.0)
                 if (result.hitsToKoMin == 0) "定数で撃破 $probability%" else "乱数1発 $probability%"
             }
             KoVerdict.GUARANTEED_SURVIVE -> result.koSummaryJa
@@ -243,7 +244,7 @@ internal fun BottomFloatingResultBar(
                         ) {
                             val displayMinDamage = result?.minDamage
                             val displayMaxDamage = result?.maxDamage
-                            Text(
+                            AutoShrinkSingleLineText(
                                 text = if (displayMinDamage != null && displayMaxDamage != null) {
                                     "${displayMinDamage}〜${displayMaxDamage}"
                                 } else {
@@ -256,9 +257,8 @@ internal fun BottomFloatingResultBar(
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.Black,
+                                minFontSize = 15.sp,
                                 modifier = Modifier.weight(1f)
                             )
                             Surface(

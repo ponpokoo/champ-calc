@@ -59,6 +59,7 @@ import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.CalculationTraceLine
 import com.pokechamp.calc.domain.model.DamageResult
+import com.pokechamp.calc.domain.model.EnvironmentImpact
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.KoVerdict
@@ -71,9 +72,12 @@ import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.components.rememberCompactTypePillBadgeWidth
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
+import com.pokechamp.calc.ui.theme.TonalAccent
 import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
 
@@ -224,6 +228,7 @@ fun CalcDetailDialog(
                                     softWrap = false
                                 )
                             }
+                            val isSuperEffective = result.typeEffectivenessQuarter >= 8
                             val multLabel = when {
                                 result.typeEffectivenessQuarter == 0 -> "無効"
                                 result.typeEffectivenessQuarter == 1 -> "0.25倍"
@@ -234,13 +239,26 @@ fun CalcDetailDialog(
                             }
                             Surface(
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                color = if (isSuperEffective) {
+                                    semantics.superEffective.container
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                border = if (isSuperEffective) {
+                                    BorderStroke(0.9.dp, semantics.superEffective.accent.copy(alpha = 0.45f))
+                                } else {
+                                    null
+                                }
                             ) {
                                 Text(
                                     text = multLabel,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (isSuperEffective) {
+                                        semantics.superEffective.onContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -251,10 +269,12 @@ fun CalcDetailDialog(
 
                     // Active Environment Modifiers & Conditions (placed prominently right above results)
                     val envNames = result.environmentImpacts.map { it.nameJa }.toSet()
+                    val appliedEnvImpacts = result.environmentImpacts.filter { it.isApplied }
+                    val inactiveEnvImpacts = result.environmentImpacts.filterNot { it.isApplied }
                     val nonEnvConditionTags = activeConditionTags.filterNot { it in envNames } +
                         result.appliedFixedDamage.map { "${it.labelJa} ${-it.damage}" }
                     if (result.environmentImpacts.isNotEmpty() || nonEnvConditionTags.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = "適用中の条件",
                                 style = MaterialTheme.typography.labelMedium,
@@ -266,56 +286,14 @@ fun CalcDetailDialog(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                result.environmentImpacts.forEach { impact ->
-                                    val bg = if (impact.isApplied) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
-                                    val fg = if (impact.isApplied) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                                    val dotColor = if (impact.isApplied) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = bg,
-                                        contentColor = fg,
-                                        border = BorderStroke(
-                                            width = if (impact.isApplied) 1.2.dp else 0.9.dp,
-                                            color = if (impact.isApplied) MaterialTheme.colorScheme.outline.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                        )
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(dotColor)
-                                            )
-                                            Text(
-                                                text = if (impact.isApplied && !impact.effectSummaryJa.isNullOrBlank()) {
-                                                    "${impact.nameJa}: ${impact.effectSummaryJa}"
-                                                } else {
-                                                    impact.nameJa
-                                                },
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = if (impact.isApplied) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
-                                    }
+                                appliedEnvImpacts.forEach { impact ->
+                                    DetailEnvironmentImpactTag(impact = impact)
                                 }
                                 nonEnvConditionTags.forEach { tag ->
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = tag,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
+                                    DetailConditionTag(tag = tag)
+                                }
+                                inactiveEnvImpacts.forEach { impact ->
+                                    DetailEnvironmentImpactTag(impact = impact)
                                 }
                             }
                         }
@@ -338,54 +316,13 @@ fun CalcDetailDialog(
                             modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = if (result.isCritApplied) "計算結果(急所)" else "通常",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = normalTone.container,
-                                        contentColor = normalTone.onContainer
-                                    ) {
-                                        Text(
-                                            text = result.koSummaryJa,
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = String.format(
-                                        Locale.JAPAN,
-                                        "%.1f%% 〜 %.1f%%",
-                                        result.minPercent,
-                                        result.maxPercent
-                                    ),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                            DetailResultHeaderRow(
+                                roleLabel = if (result.isCritApplied) "急所" else "通常",
+                                koSummaryJa = result.koSummaryJa,
+                                tone = normalTone,
+                                minPercent = result.minPercent,
+                                maxPercent = result.maxPercent
+                            )
 
                             DetailDamageBar(
                                 result = result,
@@ -428,54 +365,13 @@ fun CalcDetailDialog(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = "急所",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = critTone.container,
-                                            contentColor = critTone.onContainer
-                                        ) {
-                                            Text(
-                                                text = critResult.koSummaryJa,
-                                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                                                fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = String.format(
-                                            Locale.JAPAN,
-                                            "%.1f%% 〜 %.1f%%",
-                                            critResult.minPercent,
-                                            critResult.maxPercent
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
+                                DetailResultHeaderRow(
+                                    roleLabel = if (critResult.isCritApplied) "急所" else "通常",
+                                    koSummaryJa = critResult.koSummaryJa,
+                                    tone = critTone,
+                                    minPercent = critResult.minPercent,
+                                    maxPercent = critResult.maxPercent
+                                )
                                 DetailDamageBar(
                                     result = critResult,
                                     barColor = critTone.accent
@@ -577,8 +473,10 @@ fun CalcDetailDialog(
 
     if (showTraceDialog) {
         CalcTraceDialog(
-            normalTrace = result.traceLines,
-            critTrace = critResult?.traceLines.orEmpty(),
+            primaryIsCrit = result.isCritApplied,
+            primaryTrace = result.traceLines,
+            secondaryIsCrit = critResult?.isCritApplied ?: !result.isCritApplied,
+            secondaryTrace = critResult?.traceLines.orEmpty(),
             onDismiss = { showTraceDialog = false }
         )
     }
@@ -657,26 +555,33 @@ private fun SideMiniSummaryCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
                         )
                     }
+                    val typeBadgeWidth = rememberCompactTypePillBadgeWidth()
                     if (side.effectiveTypes.isEmpty()) {
                         Surface(
+                            modifier = Modifier.width(typeBadgeWidth),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ) {
-                            Text(
-                                text = "タイプなし",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
+                            ) {
+                                Text(
+                                    text = "タイプなし",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     } else {
                         side.effectiveTypes.forEach { type ->
                             TypePillBadge(
                                 type = type.toVisualKey(),
-                                compact = true
+                                compact = true,
+                                modifier = Modifier.width(typeBadgeWidth)
                             )
                         }
                     }
@@ -845,6 +750,195 @@ private fun DamageRollGrid(rolls: List<Int>, startHp: Int? = null) {
     }
 }
 
+private enum class ConditionTagRole {
+    ATTACK,
+    DEFENSE,
+    NEUTRAL
+}
+
+private fun classifyConditionTagRole(tag: String): ConditionTagRole = when {
+    tag.startsWith("防御") ||
+        tag == "リフレクター" ||
+        tag == "ひかりのかべ" ||
+        tag == "オーロラベール" ||
+        tag == "フレンドガード" ||
+        tag == "相手まもる" -> ConditionTagRole.DEFENSE
+    tag.startsWith("攻撃") ||
+        tag == "てだすけ" ||
+        tag == "急所" ||
+        tag == "バッテリー" ||
+        tag == "パワースポット" ||
+        tag == "はがねのせいしん(味方)" ||
+        tag == "プラス/マイナス(味方)" ||
+        tag == "フラワーギフト(味方)" ||
+        tag == "単体当て" ||
+        tag == "範囲0.75x" ||
+        tag.startsWith("たくわえる") ||
+        tag.startsWith("威力") ||
+        tag.endsWith("発動") -> ConditionTagRole.ATTACK
+    else -> ConditionTagRole.NEUTRAL
+}
+
+@Composable
+private fun DetailEnvironmentImpactTag(impact: EnvironmentImpact) {
+    val typeColors = LocalTypeColorScheme.current
+    val accent = typeColors[impact.toVisualKey()].accent
+    val tagShape = RoundedCornerShape(9.dp)
+    val bg = if (impact.isApplied) {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+    }
+    val fg = if (impact.isApplied) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val borderColor = if (impact.isApplied) {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    }
+    val dotColor = if (impact.isApplied) accent else accent.copy(alpha = 0.55f)
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 12.sp,
+        lineHeight = 15.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    Surface(
+        shape = tagShape,
+        color = bg,
+        contentColor = fg,
+        border = BorderStroke(if (impact.isApplied) 1.dp else 0.8.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (impact.isApplied) 7.dp else 6.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = impact.nameJa,
+                style = labelStyle,
+                fontWeight = if (impact.isApplied) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false
+            )
+            val summary = impact.effectSummaryJa
+            if (impact.isApplied && !summary.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(5.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = summary,
+                        style = labelStyle.copy(fontSize = 11.5.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailConditionTag(tag: String) {
+    val sectionTones = LocalSectionToneScheme.current
+    val role = classifyConditionTagRole(tag)
+    val bg = when (role) {
+        ConditionTagRole.ATTACK -> sectionTones.attack.cardContainer
+        ConditionTagRole.DEFENSE -> sectionTones.defense.cardContainer
+        ConditionTagRole.NEUTRAL -> MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    val fg = when (role) {
+        ConditionTagRole.ATTACK -> sectionTones.attack.headerOnContainer
+        ConditionTagRole.DEFENSE -> sectionTones.defense.headerOnContainer
+        ConditionTagRole.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+    }
+    val borderColor = when (role) {
+        ConditionTagRole.ATTACK -> sectionTones.attack.border
+        ConditionTagRole.DEFENSE -> sectionTones.defense.border
+        ConditionTagRole.NEUTRAL -> MaterialTheme.colorScheme.outlineVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(9.dp),
+        color = bg,
+        contentColor = fg,
+        border = BorderStroke(0.9.dp, borderColor)
+    ) {
+        Text(
+            text = tag,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontFeatureSettings = "tnum"
+            ),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun DetailResultHeaderRow(
+    roleLabel: String,
+    koSummaryJa: String,
+    tone: TonalAccent,
+    minPercent: Double,
+    maxPercent: Double
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = roleLabel,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
+        )
+        Box(modifier = Modifier.weight(1f)) {
+            Surface(
+                shape = CircleShape,
+                color = tone.container,
+                contentColor = tone.onContainer
+            ) {
+                AutoShrinkSingleLineText(
+                    text = koSummaryJa,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = tone.onContainer,
+                    fontWeight = FontWeight.ExtraBold,
+                    minFontSize = 10.sp,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                )
+            }
+        }
+        Text(
+            text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", minPercent, maxPercent),
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
 @Composable
 private fun DetailDamageBar(
     result: DamageResult,
@@ -887,8 +981,10 @@ private fun DetailDamageBar(
 
 @Composable
 private fun CalcTraceDialog(
-    normalTrace: List<CalculationTraceLine>,
-    critTrace: List<CalculationTraceLine>,
+    primaryIsCrit: Boolean,
+    primaryTrace: List<CalculationTraceLine>,
+    secondaryIsCrit: Boolean,
+    secondaryTrace: List<CalculationTraceLine>,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -920,24 +1016,24 @@ private fun CalcTraceDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "■ 通常計算",
+                        text = if (primaryIsCrit) "■ 急所計算" else "■ 通常計算",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (primaryIsCrit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
-                    TraceLineList(normalTrace)
+                    TraceLineList(primaryTrace)
 
-                    if (critTrace.isNotEmpty()) {
+                    if (secondaryTrace.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "■ 急所計算",
+                            text = if (secondaryIsCrit) "■ 急所計算" else "■ 通常計算",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.error
+                            color = if (secondaryIsCrit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
-                        TraceLineList(critTrace)
+                        TraceLineList(secondaryTrace)
                     }
                 }
 

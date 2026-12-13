@@ -86,7 +86,8 @@ data class BattleSemanticColors(
     val safeSurvive: TonalAccent,
     val hpHigh: TonalAccent,
     val hpMidSitrus: TonalAccent,
-    val hpLowDanger: TonalAccent
+    val hpLowDanger: TonalAccent,
+    val superEffective: TonalAccent
 )
 
 val LightBattleSemanticColors = BattleSemanticColors(
@@ -124,6 +125,11 @@ val LightBattleSemanticColors = BattleSemanticColors(
         container = Color(0xFFFFDAD6),
         onContainer = Color(0xFF410002),
         accent = Color(0xFFC62828)
+    ),
+    superEffective = TonalAccent(
+        container = Color(0xFFECE3FF),
+        onContainer = Color(0xFF33146E),
+        accent = Color(0xFF6B3FA0)
     )
 )
 
@@ -162,6 +168,11 @@ val DarkBattleSemanticColors = BattleSemanticColors(
         container = Color(0xFF8C1D18),
         onContainer = Color(0xFFFFDAD6),
         accent = Color(0xFFF28B82)
+    ),
+    superEffective = TonalAccent(
+        container = Color(0xFF3F2370),
+        onContainer = Color(0xFFECE3FF),
+        accent = Color(0xFFCBB2FF)
     )
 )
 
