@@ -50,7 +50,6 @@ internal fun FieldSectionCard(
     callbacks: CalcScreenCallbacks
 ) {
     val typeColors = LocalTypeColorScheme.current
-    val selectedBg = MaterialTheme.colorScheme.surfaceContainerHighest
 
     val weatherOrder = remember {
         listOf(Weather.NONE, Weather.RAIN, Weather.SUN, Weather.SANDSTORM, Weather.SNOW)
@@ -108,7 +107,7 @@ internal fun FieldSectionCard(
                         Surface(
                             shape = singlesShape,
                             color = ChampUiTokens.neutralContainer(isSingles),
-                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = ChampUiTokens.neutralContent(isSingles),
                             border = ChampUiTokens.neutralBorder(isSingles),
                             modifier = Modifier
                                 .weight(1f)
@@ -124,14 +123,14 @@ internal fun FieldSectionCard(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_person),
                                     contentDescription = null,
-                                    tint = if (isSingles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                                    tint = ChampUiTokens.neutralContent(isSingles),
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = BattleFormat.SINGLES.labelJa,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isSingles) FontWeight.Black else FontWeight.SemiBold,
+                                    fontWeight = if (isSingles) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -141,7 +140,7 @@ internal fun FieldSectionCard(
                         Surface(
                             shape = doublesShape,
                             color = ChampUiTokens.neutralContainer(isDoubles),
-                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = ChampUiTokens.neutralContent(isDoubles),
                             border = ChampUiTokens.neutralBorder(isDoubles),
                             modifier = Modifier
                                 .weight(1f)
@@ -157,14 +156,14 @@ internal fun FieldSectionCard(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_groups),
                                     contentDescription = null,
-                                    tint = if (isDoubles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                                    tint = ChampUiTokens.neutralContent(isDoubles),
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = BattleFormat.DOUBLES.labelJa,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isDoubles) FontWeight.Black else FontWeight.SemiBold,
+                                    fontWeight = if (isDoubles) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -188,10 +187,11 @@ internal fun FieldSectionCard(
                                 Weather.SANDSTORM -> "すな"
                                 else -> weather.labelJa
                             }
+                            val contentColor = ChampUiTokens.neutralContent(selected)
                             Surface(
                                 shape = shape,
                                 color = ChampUiTokens.neutralContainer(selected),
-                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = contentColor,
                                 border = ChampUiTokens.neutralBorder(selected),
                                 modifier = Modifier
                                     .weight(1f)
@@ -215,9 +215,9 @@ internal fun FieldSectionCard(
                                     AutoShrinkSingleLineText(
                                         text = label,
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                         ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = contentColor,
                                         minFontSize = 10.sp
                                     )
                                 }
@@ -244,10 +244,11 @@ internal fun FieldSectionCard(
                                 Terrain.PSYCHIC -> "サイコ"
                                 Terrain.MISTY -> "ミスト"
                             }
+                            val contentColor = ChampUiTokens.neutralContent(selected)
                             Surface(
                                 shape = shape,
                                 color = ChampUiTokens.neutralContainer(selected),
-                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = contentColor,
                                 border = ChampUiTokens.neutralBorder(selected),
                                 modifier = Modifier
                                     .weight(1f)
@@ -271,9 +272,9 @@ internal fun FieldSectionCard(
                                     AutoShrinkSingleLineText(
                                         text = label,
                                         style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                         ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = contentColor,
                                         minFontSize = 10.sp
                                     )
                                 }
@@ -294,8 +295,9 @@ internal fun FieldSectionCard(
                             label = "じゅうりょく",
                             selected = field.gravity,
                             onToggle = callbacks::onToggleGravity,
-                            selectedContainerColor = selectedBg,
-                            selectedContentColor = MaterialTheme.colorScheme.onSurface
+                            selectedContainerColor = ChampUiTokens.neutralContainer(true),
+                            selectedContentColor = ChampUiTokens.neutralContent(true),
+                            selectedBorderColor = ChampUiTokens.NeutralSelectedBorderColor
                         )
                     }
                 }

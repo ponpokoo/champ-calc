@@ -89,4 +89,66 @@ class MovePickerFiltersTest {
                 .isEmpty()
         )
     }
+
+    @Test
+    fun ordersLearnableTypesWithSpeciesTypesFirstThenByMoveCountDescending() {
+        val moves = listOf(
+            MoveData("tackle", "たいあたり", "Tackle", PokemonType.NORMAL, MoveCategory.PHYSICAL, 40),
+            MoveData("facade", "からげんき", "Facade", PokemonType.NORMAL, MoveCategory.PHYSICAL, 70),
+            MoveData("protect", "まもる", "Protect", PokemonType.NORMAL, MoveCategory.STATUS, 0),
+            MoveData("swords_dance", "つるぎのまい", "Swords Dance", PokemonType.NORMAL, MoveCategory.STATUS, 0),
+            MoveData("rock_slide", "いわなだれ", "Rock Slide", PokemonType.ROCK, MoveCategory.PHYSICAL, 75),
+            MoveData("stone_edge", "ストーンエッジ", "Stone Edge", PokemonType.ROCK, MoveCategory.PHYSICAL, 100),
+            MoveData("rock_tomb", "がんせきふうじ", "Rock Tomb", PokemonType.ROCK, MoveCategory.PHYSICAL, 60),
+            MoveData("flamethrower", "かえんほうしゃ", "Flamethrower", PokemonType.FIRE, MoveCategory.SPECIAL, 90),
+            MoveData("surf", "なみのり", "Surf", PokemonType.WATER, MoveCategory.SPECIAL, 90),
+            MoveData("dragon_claw", "ドラゴンクロー", "Dragon Claw", PokemonType.DRAGON, MoveCategory.PHYSICAL, 80),
+            MoveData("earthquake", "じしん", "Earthquake", PokemonType.GROUND, MoveCategory.PHYSICAL, 100),
+            MoveData("earth_power", "だいちのちから", "Earth Power", PokemonType.GROUND, MoveCategory.SPECIAL, 90)
+        )
+        val garchomp = species.copy(
+            types = listOf(PokemonType.DRAGON, PokemonType.GROUND),
+            learnableMoveIds = moves.map { it.id }
+        )
+        val moveIndex = MoveSearchIndex(moves)
+
+        // All moves (including status): DRAGON (1), GROUND (2) first by species type order,
+        // then NORMAL (4), ROCK (3), FIRE (1), WATER (1)
+        val allMoveOptions = moveIndex.filterOptions(
+            learnedIds = garchomp.learnableMoveIdSet,
+            damageCalculableOnly = false,
+            preferredTypes = garchomp.types
+        )
+        assertEquals(
+            listOf(
+                PokemonType.DRAGON,
+                PokemonType.GROUND,
+                PokemonType.NORMAL,
+                PokemonType.ROCK,
+                PokemonType.FIRE,
+                PokemonType.WATER
+            ),
+            allMoveOptions.typesFor(learnableOnly = true)
+        )
+        assertEquals(PokemonType.entries, allMoveOptions.typesFor(learnableOnly = false))
+
+        // Damage-calculable only: NORMAL drops to 2 (protect & swords_dance excluded), so ROCK (3) precedes NORMAL (2)
+        val damageOnlyOptions = moveIndex.filterOptions(
+            learnedIds = garchomp.learnableMoveIdSet,
+            damageCalculableOnly = true,
+            preferredTypes = garchomp.types
+        )
+        assertEquals(
+            listOf(
+                PokemonType.DRAGON,
+                PokemonType.GROUND,
+                PokemonType.ROCK,
+                PokemonType.NORMAL,
+                PokemonType.FIRE,
+                PokemonType.WATER
+            ),
+            damageOnlyOptions.typesFor(learnableOnly = true)
+        )
+        assertEquals(PokemonType.entries, damageOnlyOptions.typesFor(learnableOnly = false))
+    }
 }

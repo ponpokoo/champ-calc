@@ -35,6 +35,11 @@ object ChampUiTokens {
     val SubtleBorderWidth = 0.8.dp
     val EmphasizedBorderWidth = 1.2.dp
 
+    // Neutral selection colors (fixed soft gray + subtle border matching attack/defense chip lightness)
+    private val NeutralSelectedContainer = Color(0xFFE5E7EE)
+    private val NeutralSelectedContent = Color(0xFF191B23)
+    val NeutralSelectedBorderColor = Color(0xFF9EA2B0)
+
     @Composable
     fun subtleBorder(): BorderStroke = BorderStroke(
         width = SubtleBorderWidth,
@@ -44,7 +49,7 @@ object ChampUiTokens {
     @Composable
     fun neutralSelectedBorder(): BorderStroke = BorderStroke(
         width = EmphasizedBorderWidth,
-        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
+        color = NeutralSelectedBorderColor
     )
 
     @Composable
@@ -53,11 +58,11 @@ object ChampUiTokens {
 
     @Composable
     fun neutralContainer(selected: Boolean): Color =
-        if (selected) MaterialTheme.colorScheme.surfaceContainerHighest
+        if (selected) NeutralSelectedContainer
         else MaterialTheme.colorScheme.surfaceContainerLowest
 
     @Composable
     fun neutralContent(selected: Boolean): Color =
-        if (selected) MaterialTheme.colorScheme.onSurface
-        else MaterialTheme.colorScheme.onSurface
+        if (selected) NeutralSelectedContent
+        else MaterialTheme.colorScheme.onSurfaceVariant
 }

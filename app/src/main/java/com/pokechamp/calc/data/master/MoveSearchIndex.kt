@@ -31,12 +31,24 @@ internal class MoveSearchIndex(moves: List<MoveData>) {
         )
     }
 
-    fun filterOptions(learnedIds: Set<String>, damageCalculableOnly: Boolean = false): MovePickerFilterOptions {
+    fun filterOptions(
+        learnedIds: Set<String>,
+        damageCalculableOnly: Boolean = false,
+        preferredTypes: List<PokemonType> = emptyList()
+    ): MovePickerFilterOptions {
         val learnable = entries.filter { (move) ->
             move.id in learnedIds && (!damageCalculableOnly || move.isDamageCalculable)
         }
-        val types = learnable.mapTo(mutableSetOf()) { it.move.type }
-        return MovePickerFilterOptions(learnable.size, PokemonType.entries.filter { it in types })
+        val counts = learnable.groupingBy { it.move.type }.eachCount()
+        val preferredOrder = preferredTypes.distinct().withIndex().associate { (index, type) -> type to index }
+        val orderedTypes = counts.keys.sortedWith(
+            compareBy<PokemonType>(
+                { preferredOrder[it] ?: Int.MAX_VALUE },
+                { -(counts[it] ?: 0) },
+                { it.ordinal }
+            )
+        )
+        return MovePickerFilterOptions(learnable.size, orderedTypes)
     }
 
     fun search(

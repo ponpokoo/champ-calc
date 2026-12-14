@@ -147,6 +147,7 @@ fun ExpressiveMorphToggleChip(
     onToggle: () -> Unit,
     selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
     selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    selectedBorderColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val cornerRadius by animateDpAsState(
@@ -160,7 +161,7 @@ fun ExpressiveMorphToggleChip(
         label = "chipBg"
     )
     val fgColor by animateColorAsState(
-        targetValue = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (selected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = ExpressiveMotion.fastEffects(),
         label = "chipFg"
     )
@@ -175,7 +176,7 @@ fun ExpressiveMorphToggleChip(
         color = bgColor,
         contentColor = fgColor,
         border = if (selected) {
-            BorderStroke(1.2.dp, fgColor.copy(alpha = 0.25f))
+            BorderStroke(1.2.dp, selectedBorderColor ?: fgColor.copy(alpha = 0.25f))
         } else {
             BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         }

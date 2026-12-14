@@ -394,13 +394,13 @@ internal fun DefenseSectionCard(
                                             itemId = spriteItemId,
                                             category = ItemCategory.FIXED_EVENT,
                                             size = 17.dp,
-                                            tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tintFallback = ChampUiTokens.neutralContent(active)
                                         )
                                     }
                                     Text(
                                         text = chipLabel,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         softWrap = false
                                     )

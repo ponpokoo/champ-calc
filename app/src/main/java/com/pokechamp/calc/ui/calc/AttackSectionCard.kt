@@ -303,18 +303,18 @@ internal fun AttackSectionCard(
                                             withStyle(
                                                 SpanStyle(
                                                     color = qPal.accent,
-                                                    fontWeight = FontWeight.Bold
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                                 )
                                             ) {
                                                 append(powerText)
                                             }
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selected) {
                                             qPal.onContainer
                                         } else {
-                                            MaterialTheme.colorScheme.onSurface
+                                            MaterialTheme.colorScheme.onSurfaceVariant
                                         },
                                         maxLines = 1,
                                         softWrap = false

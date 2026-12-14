@@ -809,14 +809,21 @@ fun AdditiveTimelineSheet(
                             count > 0 -> "${chip.shortLabel} ×$count"
                             else -> chip.shortLabel
                         }
+                        val chipColor = if (atLimit) {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        } else {
+                            ChampUiTokens.neutralContainer(highlighted)
+                        }
+                        val chipContentColor = if (atLimit) {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        } else {
+                            ChampUiTokens.neutralContent(highlighted)
+                        }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            border = BorderStroke(
-                                width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-                            ),
+                            color = chipColor,
+                            contentColor = chipContentColor,
+                            border = ChampUiTokens.neutralBorder(highlighted),
                             modifier = Modifier
                                 .heightIn(min = 36.dp)
                                 .clip(shape)
@@ -835,13 +842,13 @@ fun AdditiveTimelineSheet(
                                         itemId = spriteItemId,
                                         category = ItemCategory.FIXED_EVENT,
                                         size = 16.dp,
-                                        tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tintFallback = chipContentColor
                                     )
                                 }
                                 Text(
                                     text = chipLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -874,14 +881,21 @@ fun AdditiveTimelineSheet(
                             count > 0 -> "${chip.shortLabel} ×$count"
                             else -> chip.shortLabel
                         }
+                        val chipColor = if (atLimit) {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        } else {
+                            ChampUiTokens.neutralContainer(highlighted)
+                        }
+                        val chipContentColor = if (atLimit) {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        } else {
+                            ChampUiTokens.neutralContent(highlighted)
+                        }
                         Surface(
                             shape = shape,
-                            color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            border = BorderStroke(
-                                width = if (highlighted) 1.4.dp else 0.8.dp,
-                                color = if (highlighted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-                            ),
+                            color = chipColor,
+                            contentColor = chipContentColor,
+                            border = ChampUiTokens.neutralBorder(highlighted),
                             modifier = Modifier
                                 .heightIn(min = 36.dp)
                                 .clip(shape)
@@ -900,13 +914,13 @@ fun AdditiveTimelineSheet(
                                         itemId = spriteItemId,
                                         category = ItemCategory.SURVIVAL_BERRY,
                                         size = 16.dp,
-                                        tintFallback = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tintFallback = chipContentColor
                                     )
                                 }
                                 Text(
                                     text = chipLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )

@@ -366,9 +366,10 @@ fun MoveQuickPickerSheet(
     onDismiss: () -> Unit
 ) {
     val learnedIds = species?.learnableMoveIdSet.orEmpty()
+    val speciesTypes = species?.types.orEmpty()
     val searchIndex = catalog.moveSearchIndex
-    val options = remember(searchIndex, learnedIds, damageCalculableOnly) {
-        searchIndex.filterOptions(learnedIds, damageCalculableOnly)
+    val options = remember(searchIndex, learnedIds, damageCalculableOnly, speciesTypes) {
+        searchIndex.filterOptions(learnedIds, damageCalculableOnly, speciesTypes)
     }
     var query by remember { mutableStateOf("") }
     val listState = rememberLazyListState()

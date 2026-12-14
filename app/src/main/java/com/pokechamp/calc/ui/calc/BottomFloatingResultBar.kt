@@ -393,11 +393,7 @@ internal fun BottomFloatingResultBar(
                 Surface(
                     shape = ChampUiTokens.ControlShape,
                     color = ChampUiTokens.neutralContainer(selected = hasMultiAttack),
-                    contentColor = if (hasMultiAttack) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    contentColor = ChampUiTokens.neutralContent(selected = hasMultiAttack),
                     border = ChampUiTokens.neutralBorder(selected = hasMultiAttack),
                     modifier = Modifier
                         .weight(1.1f)
@@ -419,7 +415,7 @@ internal fun BottomFloatingResultBar(
                         Text(
                             text = queueText,
                             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (hasMultiAttack) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis

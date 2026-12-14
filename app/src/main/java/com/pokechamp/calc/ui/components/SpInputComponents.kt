@@ -225,7 +225,7 @@ fun StatSpControlRow(
                                     Text(
                                         text = text,
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (checked) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                        fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
                                         color = fg
                                     )
                                 }
@@ -297,10 +297,12 @@ fun StatStageStepper(
                     onStageChange(stage - 1)
                 }
             }
+            val stageActive = stage != 0
             Surface(
                 shape = CircleShape,
-                color = ChampUiTokens.neutralContainer(stage != 0),
-                border = ChampUiTokens.neutralBorder(stage != 0),
+                color = ChampUiTokens.neutralContainer(stageActive),
+                contentColor = ChampUiTokens.neutralContent(stageActive),
+                border = ChampUiTokens.neutralBorder(stageActive),
                 modifier = Modifier
                     .heightIn(min = 38.dp)
                     .widthIn(min = 52.dp)
@@ -320,8 +322,8 @@ fun StatStageStepper(
                     Text(
                         text = if (stage > 0) "+$stage" else "$stage",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (stage != 0) FontWeight.Black else FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = if (stageActive) FontWeight.Bold else FontWeight.Medium,
+                        color = ChampUiTokens.neutralContent(stageActive)
                     )
                 }
             }
@@ -719,7 +721,7 @@ fun NatureAndStageRow(
                             Text(
                                 text = text,
                                 style = ExpressiveTextStyles.microNumeric,
-                                fontWeight = if (checked) FontWeight.Black else FontWeight.SemiBold,
+                                fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
                                 color = fg,
                                 maxLines = 1,
                                 softWrap = false
@@ -788,8 +790,8 @@ fun NatureAndStageRow(
                             Text(
                                 text = "$stageText ▾",
                                 style = ExpressiveTextStyles.statNumeric,
-                                fontWeight = if (active) FontWeight.Black else FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = ChampUiTokens.neutralContent(active),
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -876,7 +878,7 @@ private fun CompactConnectedPill(
             Text(
                 text = label,
                 style = ExpressiveTextStyles.microNumeric,
-                fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false
             )

@@ -435,7 +435,7 @@ private fun PartyStatTableRow(
                 Surface(
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp),
                     color = ChampUiTokens.neutralContainer(isUp),
-                    contentColor = if (isUp) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentColor = ChampUiTokens.neutralContent(isUp),
                     border = ChampUiTokens.neutralBorder(isUp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -452,7 +452,7 @@ private fun PartyStatTableRow(
                         Text(
                             text = "+",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isUp) FontWeight.Black else FontWeight.SemiBold,
+                            fontWeight = if (isUp) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -461,7 +461,7 @@ private fun PartyStatTableRow(
                 Surface(
                     shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     color = ChampUiTokens.neutralContainer(isDown),
-                    contentColor = if (isDown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentColor = ChampUiTokens.neutralContent(isDown),
                     border = ChampUiTokens.neutralBorder(isDown),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -478,7 +478,7 @@ private fun PartyStatTableRow(
                         Text(
                             text = "−",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isDown) FontWeight.Black else FontWeight.SemiBold,
+                            fontWeight = if (isDown) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -602,12 +602,12 @@ private fun StatMiniPillButton(
     onClick: () -> Unit
 ) {
     val bg = when {
-        selected -> MaterialTheme.colorScheme.surfaceContainerHighest
+        selected -> ChampUiTokens.neutralContainer(true)
         enabled -> MaterialTheme.colorScheme.surfaceContainerLowest
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val fg = when {
-        selected -> MaterialTheme.colorScheme.onSurface
+        selected -> ChampUiTokens.neutralContent(true)
         enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     }
@@ -630,7 +630,7 @@ private fun StatMiniPillButton(
             Text(
                 text = label,
                 style = ExpressiveTextStyles.microNumeric,
-                fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false
             )

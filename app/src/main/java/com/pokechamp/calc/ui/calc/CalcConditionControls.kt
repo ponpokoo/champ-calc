@@ -90,8 +90,10 @@ import com.pokechamp.calc.domain.model.MoveHitRule
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatusCondition
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.numericTextFieldValue
+import com.pokechamp.calc.ui.components.rememberFullTypePillBadgeWidth
 import com.pokechamp.calc.ui.components.resolveNumericTextFieldChange
 import com.pokechamp.calc.ui.components.withAllSelected
 import com.pokechamp.calc.ui.theme.ChampUiTokens
@@ -338,6 +340,7 @@ private fun AttackMovePicker(
 ) {
     val type = effectiveMoveType.toVisualKey()
     val palette = LocalTypeColorScheme.current[type]
+    val typeBadgeWidth = rememberFullTypePillBadgeWidth()
 
     Surface(
         modifier = modifier
@@ -350,15 +353,19 @@ private fun AttackMovePicker(
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                TypePillBadge(type = type, compact = false)
-                Text(
+                TypePillBadge(
+                    type = type,
+                    compact = false,
+                    modifier = Modifier.width(typeBadgeWidth)
+                )
+                AutoShrinkSingleLineText(
                     text = move.nameJa,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 16.5.sp,
@@ -366,8 +373,8 @@ private fun AttackMovePicker(
                     ),
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    minFontSize = 12.5.sp,
+                    modifier = Modifier.weight(1f)
                 )
             }
             Row(
@@ -442,7 +449,7 @@ private fun InlineCountDropdownPill(
         Surface(
             shape = ChampUiTokens.ControlShape,
             color = ChampUiTokens.neutralContainer(selected = true),
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = ChampUiTokens.neutralContent(selected = true),
             border = ChampUiTokens.neutralSelectedBorder(),
             modifier = Modifier
                 .heightIn(min = 38.dp)
@@ -456,7 +463,7 @@ private fun InlineCountDropdownPill(
                 Text(
                     text = "${currentCount}回" + if (canSelect) " ▾" else "",
                     style = ExpressiveTextStyles.statNumeric,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -587,17 +594,14 @@ private fun InlineDoublePowerToggle(
         animationSpec = ExpressiveMotion.fastSpatial(),
         label = "doublePowerCorner"
     )
+    val isActive = selected || autoApplied
     val bgColor by animateColorAsState(
-        targetValue = if (selected || autoApplied) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
+        targetValue = ChampUiTokens.neutralContainer(isActive),
         animationSpec = ExpressiveMotion.fastEffects(),
         label = "doublePowerBg"
     )
     val fgColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.onSurface,
+        targetValue = ChampUiTokens.neutralContent(isActive),
         animationSpec = ExpressiveMotion.fastEffects(),
         label = "doublePowerFg"
     )
@@ -606,7 +610,7 @@ private fun InlineDoublePowerToggle(
         shape = shape,
         color = bgColor,
         contentColor = fgColor,
-        border = ChampUiTokens.neutralBorder(selected || autoApplied),
+        border = ChampUiTokens.neutralBorder(isActive),
         modifier = Modifier
             .heightIn(min = 38.dp)
             .widthIn(min = 46.dp)
@@ -628,7 +632,7 @@ private fun InlineDoublePowerToggle(
             Text(
                 text = "×2",
                 style = ExpressiveTextStyles.statNumeric,
-                fontWeight = FontWeight.Black,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false
             )
@@ -732,16 +736,12 @@ internal fun SupremeOverlordPanel(
             val selected = option == clamped
             val shape = ExpressiveSegmentedShapes.horizontalGroupShape(index, 6, selected)
             val bg by animateColorAsState(
-                targetValue = if (selected) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLowest
-                },
+                targetValue = ChampUiTokens.neutralContainer(selected),
                 animationSpec = ExpressiveMotion.fastEffects(),
                 label = "overlordBg"
             )
             val fg by animateColorAsState(
-                targetValue = MaterialTheme.colorScheme.onSurface,
+                targetValue = ChampUiTokens.neutralContent(selected),
                 animationSpec = ExpressiveMotion.fastEffects(),
                 label = "overlordFg"
             )
@@ -769,7 +769,7 @@ internal fun SupremeOverlordPanel(
                     Text(
                         text = "1.$option",
                         style = ExpressiveTextStyles.statNumeric.copy(fontSize = 13.sp, lineHeight = 16.sp),
-                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false
                     )
