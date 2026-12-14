@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveSegmentedShapes
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
@@ -201,22 +202,16 @@ fun StatSpControlRow(
                         listOf(-1 to "↓", 0 to "無", 1 to "↑").forEachIndexed { idx, (sign, text) ->
                             val checked = natureSign == sign
                             val shape = ExpressiveSegmentedShapes.horizontalGroupShape(idx, 3, checked)
-                            val (bg, fg) = if (checked) {
-                                when (sign) {
-                                    1 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                                    -1 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-                                    else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                                }
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
-                            }
+                            val bg = ChampUiTokens.neutralContainer(checked)
+                            val fg = ChampUiTokens.neutralContent(checked)
                             Surface(
                                 shape = shape,
                                 color = bg,
                                 contentColor = fg,
+                                border = ChampUiTokens.neutralBorder(checked),
                                 modifier = Modifier
-                                    .heightIn(min = 40.dp)
-                                    .widthIn(min = 42.dp)
+                                    .heightIn(min = 36.dp)
+                                    .widthIn(min = 40.dp)
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -224,7 +219,7 @@ fun StatSpControlRow(
                                     }
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -304,13 +299,10 @@ fun StatStageStepper(
             }
             Surface(
                 shape = CircleShape,
-                color = when {
-                    stage > 0 -> MaterialTheme.colorScheme.tertiaryContainer
-                    stage < 0 -> MaterialTheme.colorScheme.errorContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                },
+                color = ChampUiTokens.neutralContainer(stage != 0),
+                border = ChampUiTokens.neutralBorder(stage != 0),
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 38.dp)
                     .widthIn(min = 52.dp)
                     .clip(CircleShape)
                     .clickable {
@@ -322,18 +314,14 @@ fun StatStageStepper(
                     }
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (stage > 0) "+$stage" else "$stage",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = when {
-                            stage > 0 -> MaterialTheme.colorScheme.onTertiaryContainer
-                            stage < 0 -> MaterialTheme.colorScheme.onErrorContainer
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
+                        fontWeight = if (stage != 0) FontWeight.Black else FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -454,7 +442,7 @@ fun StatAndSpStepperRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp),
+            .heightIn(min = 38.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -472,15 +460,15 @@ fun StatAndSpStepperRow(
 
         // 2) Direct-Editable Actual Stat Field
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = ChampUiTokens.ControlShape,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             border = BorderStroke(
-                width = if (actualFocused) 1.5.dp else 0.8.dp,
-                color = if (actualFocused) accentColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                width = if (actualFocused) 1.5.dp else ChampUiTokens.SubtleBorderWidth,
+                color = if (actualFocused) accentColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             ),
             modifier = Modifier
                 .width(50.dp)
-                .height(38.dp)
+                .height(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 BasicTextField(
@@ -545,15 +533,15 @@ fun StatAndSpStepperRow(
             softWrap = false
         )
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = ChampUiTokens.ControlShape,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             border = BorderStroke(
-                width = if (spFocused) 1.5.dp else 0.8.dp,
-                color = if (spFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                width = if (spFocused) 1.5.dp else ChampUiTokens.SubtleBorderWidth,
+                color = if (spFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             ),
             modifier = Modifier
                 .width(38.dp)
-                .height(38.dp)
+                .height(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 BasicTextField(
@@ -642,11 +630,11 @@ fun StatAndSpStepperRow(
 
         Spacer(Modifier.weight(1f))
 
-        // 5) Compact Connected [▼ | ▲] Stepper (40dp height)
+        // 5) Compact Connected [− | +] Stepper (36dp height)
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            ConnectedTriangleStepButton(
-                symbol = "▼",
-                shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+            ConnectedStepButton(
+                symbol = "−",
+                shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 5.dp, bottomEnd = 5.dp)
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 actualDirty = false
@@ -654,9 +642,9 @@ fun StatAndSpStepperRow(
                 focusManager.clearFocus()
                 onStepActualStat(-1)
             }
-            ConnectedTriangleStepButton(
-                symbol = "▲",
-                shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+            ConnectedStepButton(
+                symbol = "+",
+                shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 18.dp, bottomEnd = 18.dp)
             ) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 actualDirty = false
@@ -669,8 +657,9 @@ fun StatAndSpStepperRow(
 }
 
 /**
- * Sleek 1-row (~42dp) Nature [0.9 | 1.0 | 1.1] + Rank Stage [±0 ▼ ▲] row.
- * Fits cleanly on 360dp devices without wrapping while keeping ~40dp touch height.
+ * Sleek 1-row (~38dp) Nature [0.9 | 1.0 | 1.1] + Integrated Rank Stepper [− | ±0 ▾ | +].
+ * Uses neutral shading + border/weight so it never clashes with Attack/Defense section tones
+ * or Dynamic Color wallpaper shifts.
  */
 @Composable
 fun NatureAndStageRow(
@@ -686,7 +675,7 @@ fun NatureAndStageRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 42.dp),
+            .heightIn(min = 38.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -706,22 +695,16 @@ fun NatureAndStageRow(
                 listOf(-1 to "0.9", 0 to "1.0", 1 to "1.1").forEachIndexed { idx, (sign, text) ->
                     val checked = natureSign == sign
                     val shape = ExpressiveSegmentedShapes.horizontalGroupShape(idx, 3, checked)
-                    val (bg, fg) = if (checked) {
-                        when (sign) {
-                            1 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                            -1 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-                            else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                        }
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLowest to MaterialTheme.colorScheme.onSurface
-                    }
+                    val bg = ChampUiTokens.neutralContainer(checked)
+                    val fg = ChampUiTokens.neutralContent(checked)
                     Surface(
                         shape = shape,
                         color = bg,
                         contentColor = fg,
+                        border = ChampUiTokens.neutralBorder(checked),
                         modifier = Modifier
-                            .height(38.dp)
-                            .widthIn(min = 36.dp)
+                            .height(36.dp)
+                            .widthIn(min = 34.dp)
                             .clip(shape)
                             .clickable {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -747,7 +730,7 @@ fun NatureAndStageRow(
             }
         }
 
-        // Right: ランク ±0 ▾ (dropdown direct picker) + [▼][▲]
+        // Right: ランク [− | ±0 ▾ | +] integrated stepper (tap center for dropdown)
         var stageMenuExpanded by remember { mutableStateOf(false) }
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -755,97 +738,21 @@ fun NatureAndStageRow(
         ) {
             Text(
                 text = "ランク",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false
             )
-            Box {
-                val stageText = when {
-                    stage > 0 -> "+$stage"
-                    stage < 0 -> "$stage"
-                    else -> "±0"
-                }
-                val pillBg = when {
-                    stage > 0 -> MaterialTheme.colorScheme.tertiaryContainer
-                    stage < 0 -> MaterialTheme.colorScheme.errorContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerLowest
-                }
-                val pillFg = when {
-                    stage > 0 -> MaterialTheme.colorScheme.onTertiaryContainer
-                    stage < 0 -> MaterialTheme.colorScheme.onErrorContainer
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = pillBg,
-                    contentColor = pillFg,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .widthIn(min = 58.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            focusManager.clearFocus()
-                            stageMenuExpanded = true
-                        }
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "$stageText ▾",
-                            style = ExpressiveTextStyles.statNumeric,
-                            fontWeight = FontWeight.Black,
-                            color = pillFg,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-                DropdownMenu(
-                    expanded = stageMenuExpanded,
-                    onDismissRequest = { stageMenuExpanded = false },
-                    modifier = Modifier
-                        .width(88.dp)
-                        .heightIn(max = 300.dp)
-                ) {
-                    (6 downTo -6).forEach { value ->
-                        val label = when {
-                            value > 0 -> "+$value"
-                            value < 0 -> "$value"
-                            else -> "±0"
-                        }
-                        val selected = value == stage
-                        DropdownMenuItem(
-                            modifier = Modifier.height(38.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            text = {
-                                Text(
-                                    text = label,
-                                    style = ExpressiveTextStyles.statNumeric,
-                                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            },
-                            onClick = {
-                                stageMenuExpanded = false
-                                if (value != stage) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onStageChange(value)
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                ConnectedTriangleStepButton(
-                    symbol = "▼",
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                ConnectedStepButton(
+                    symbol = "−",
+                    enabled = stage > -6,
+                    width = 32.dp,
+                    shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 5.dp, bottomEnd = 5.dp)
                 ) {
                     focusManager.clearFocus()
                     if (stage > -6) {
@@ -853,9 +760,84 @@ fun NatureAndStageRow(
                         onStageChange(stage - 1)
                     }
                 }
-                ConnectedTriangleStepButton(
-                    symbol = "▲",
-                    shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+                Box {
+                    val stageText = when {
+                        stage > 0 -> "+$stage"
+                        stage < 0 -> "$stage"
+                        else -> "±0"
+                    }
+                    val active = stage != 0
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = ChampUiTokens.neutralContainer(active),
+                        contentColor = ChampUiTokens.neutralContent(active),
+                        border = ChampUiTokens.neutralBorder(active),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .widthIn(min = 50.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable {
+                                focusManager.clearFocus()
+                                stageMenuExpanded = true
+                            }
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "$stageText ▾",
+                                style = ExpressiveTextStyles.statNumeric,
+                                fontWeight = if (active) FontWeight.Black else FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = stageMenuExpanded,
+                        onDismissRequest = { stageMenuExpanded = false },
+                        modifier = Modifier
+                            .width(88.dp)
+                            .heightIn(max = 300.dp)
+                    ) {
+                        (6 downTo -6).forEach { value ->
+                            val label = when {
+                                value > 0 -> "+$value"
+                                value < 0 -> "$value"
+                                else -> "±0"
+                            }
+                            val selected = value == stage
+                            DropdownMenuItem(
+                                modifier = Modifier.height(38.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                text = {
+                                    Text(
+                                        text = label,
+                                        style = ExpressiveTextStyles.statNumeric,
+                                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                },
+                                onClick = {
+                                    stageMenuExpanded = false
+                                    if (value != stage) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onStageChange(value)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                ConnectedStepButton(
+                    symbol = "+",
+                    enabled = stage < 6,
+                    width = 32.dp,
+                    shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 18.dp, bottomEnd = 18.dp)
                 ) {
                     focusManager.clearFocus()
                     if (stage < 6) {
@@ -878,10 +860,11 @@ private fun CompactConnectedPill(
 ) {
     Surface(
         shape = shape,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = ChampUiTokens.neutralContainer(selected),
+        contentColor = ChampUiTokens.neutralContent(selected),
+        border = ChampUiTokens.neutralBorder(selected),
         modifier = Modifier
-            .height(38.dp)
+            .height(36.dp)
             .widthIn(min = minWidth)
             .clip(shape)
             .clickable(onClick = onClick)
@@ -902,25 +885,28 @@ private fun CompactConnectedPill(
 }
 
 @Composable
-private fun ConnectedTriangleStepButton(
+private fun ConnectedStepButton(
     symbol: String,
     shape: androidx.compose.ui.graphics.Shape,
+    enabled: Boolean = true,
+    width: androidx.compose.ui.unit.Dp = 34.dp,
     onClick: () -> Unit
 ) {
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+        border = ChampUiTokens.subtleBorder(),
         modifier = Modifier
-            .height(40.dp)
-            .width(34.dp)
+            .height(36.dp)
+            .width(width)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = symbol,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 softWrap = false

@@ -55,9 +55,9 @@ import com.pokechamp.calc.ui.components.TotalSpMeter
 import com.pokechamp.calc.ui.components.numericTextFieldValue
 import com.pokechamp.calc.ui.components.resolveNumericTextFieldChange
 import com.pokechamp.calc.ui.components.withAllSelected
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveSegmentedShapes
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
-import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 
 /**
  * Clean, single-glance 6-stat input table (H/A/B/C/D/S).
@@ -78,14 +78,14 @@ internal fun PartySixStatInputCard(
     onResetSpread: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = ChampUiTokens.CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        border = ChampUiTokens.subtleBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             // Table Column Headers
             Row(
@@ -190,7 +190,6 @@ private fun PartyStatTableRow(
 ) {
     val haptics = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
-    val sectionTones = LocalSectionToneScheme.current
 
     var spDraft by remember(resetKey, stat) { mutableStateOf(numericTextFieldValue(sp.toString())) }
     var spFocused by remember { mutableStateOf(false) }
@@ -261,16 +260,17 @@ private fun PartyStatTableRow(
         }
     }
 
-    val modifierTint = when (natureModifier) {
-        NatureModifier.UP -> sectionTones.attack.accent
-        NatureModifier.DOWN -> sectionTones.defense.accent
-        NatureModifier.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+    val modifierTint = MaterialTheme.colorScheme.onSurface
+    val statHeaderText = when (natureModifier) {
+        NatureModifier.UP -> "${stat.shortLabel}↑"
+        NatureModifier.DOWN -> "${stat.shortLabel}↓"
+        NatureModifier.NEUTRAL -> stat.shortLabel
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = 46.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -281,10 +281,10 @@ private fun PartyStatTableRow(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = stat.shortLabel,
+                text = statHeaderText,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = modifierTint,
+                fontWeight = if (natureModifier != NatureModifier.NEUTRAL) FontWeight.Black else FontWeight.ExtraBold,
+                color = if (natureModifier == NatureModifier.DOWN) MaterialTheme.colorScheme.onSurfaceVariant else modifierTint,
                 maxLines = 1,
                 softWrap = false
             )
@@ -434,8 +434,9 @@ private fun PartyStatTableRow(
             ) {
                 Surface(
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp),
-                    color = if (isUp) sectionTones.attack.accent else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = if (isUp) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ChampUiTokens.neutralContainer(isUp),
+                    contentColor = if (isUp) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = ChampUiTokens.neutralBorder(isUp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(21.dp)
@@ -451,7 +452,7 @@ private fun PartyStatTableRow(
                         Text(
                             text = "+",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = if (isUp) FontWeight.Black else FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -459,8 +460,9 @@ private fun PartyStatTableRow(
                 }
                 Surface(
                     shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    color = if (isDown) sectionTones.defense.accent else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = if (isDown) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ChampUiTokens.neutralContainer(isDown),
+                    contentColor = if (isDown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = ChampUiTokens.neutralBorder(isDown),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(21.dp)
@@ -476,7 +478,7 @@ private fun PartyStatTableRow(
                         Text(
                             text = "−",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = if (isDown) FontWeight.Black else FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -600,19 +602,25 @@ private fun StatMiniPillButton(
     onClick: () -> Unit
 ) {
     val bg = when {
-        selected -> MaterialTheme.colorScheme.primaryContainer
-        enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
+        selected -> MaterialTheme.colorScheme.surfaceContainerHighest
+        enabled -> MaterialTheme.colorScheme.surfaceContainerLowest
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val fg = when {
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+        selected -> MaterialTheme.colorScheme.onSurface
         enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    }
+    val border = when {
+        selected -> ChampUiTokens.neutralSelectedBorder()
+        enabled -> ChampUiTokens.subtleBorder()
+        else -> null
     }
     Surface(
         shape = shape,
         color = bg,
         contentColor = fg,
+        border = border,
         modifier = modifier
             .clip(shape)
             .semantics { contentDescription = contentDesc }

@@ -61,11 +61,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -91,6 +94,7 @@ import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.numericTextFieldValue
 import com.pokechamp.calc.ui.components.resolveNumericTextFieldChange
 import com.pokechamp.calc.ui.components.withAllSelected
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveSegmentedShapes
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
@@ -334,13 +338,14 @@ private fun AttackMovePicker(
 ) {
     val type = effectiveMoveType.toVisualKey()
     val palette = LocalTypeColorScheme.current[type]
+
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(ChampUiTokens.SubCardShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = ChampUiTokens.SubCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.2.dp, palette.accent.copy(alpha = 0.55f))
+        border = BorderStroke(1.5.dp, palette.accent.copy(alpha = 0.72f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
@@ -349,14 +354,18 @@ private fun AttackMovePicker(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                TypePillBadge(type = type, compact = true)
+                TypePillBadge(type = type, compact = false)
                 Text(
                     text = move.nameJa,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.5.sp,
+                        lineHeight = 20.sp
+                    ),
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -370,13 +379,33 @@ private fun AttackMovePicker(
                     color = palette.container
                 ) {
                     Text(
-                        text = "${move.category.labelJa} $power",
+                        text = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.onContainer
+                                )
+                            ) {
+                                append(move.category.labelJa)
+                            }
+                            withStyle(SpanStyle(fontSize = 11.sp)) {
+                                append(" ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = palette.onContainer
+                                )
+                            ) {
+                                append("$power")
+                            }
+                        },
                         style = ExpressiveTextStyles.microNumeric,
-                        fontWeight = FontWeight.Black,
-                        color = palette.onContainer,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
                 Text(
@@ -411,16 +440,17 @@ private fun InlineCountDropdownPill(
 
     Box {
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = ChampUiTokens.ControlShape,
+            color = ChampUiTokens.neutralContainer(selected = true),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = ChampUiTokens.neutralSelectedBorder(),
             modifier = Modifier
-                .heightIn(min = 42.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .heightIn(min = 38.dp)
+                .clip(ChampUiTokens.ControlShape)
                 .then(clickModifier)
         ) {
             Box(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -558,20 +588,16 @@ private fun InlineDoublePowerToggle(
         label = "doublePowerCorner"
     )
     val bgColor by animateColorAsState(
-        targetValue = when {
-            autoApplied -> MaterialTheme.colorScheme.secondaryContainer
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.surfaceContainerLowest
+        targetValue = if (selected || autoApplied) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest
         },
         animationSpec = ExpressiveMotion.fastEffects(),
         label = "doublePowerBg"
     )
     val fgColor by animateColorAsState(
-        targetValue = when {
-            autoApplied -> MaterialTheme.colorScheme.onSecondaryContainer
-            selected -> MaterialTheme.colorScheme.onPrimary
-            else -> MaterialTheme.colorScheme.onSurface
-        },
+        targetValue = MaterialTheme.colorScheme.onSurface,
         animationSpec = ExpressiveMotion.fastEffects(),
         label = "doublePowerFg"
     )
@@ -580,14 +606,10 @@ private fun InlineDoublePowerToggle(
         shape = shape,
         color = bgColor,
         contentColor = fgColor,
-        border = if (selected) {
-            BorderStroke(1.2.dp, fgColor.copy(alpha = 0.25f))
-        } else {
-            BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-        },
+        border = ChampUiTokens.neutralBorder(selected || autoApplied),
         modifier = Modifier
-            .heightIn(min = 42.dp)
-            .widthIn(min = 48.dp)
+            .heightIn(min = 38.dp)
+            .widthIn(min = 46.dp)
             .clip(shape)
             .clickable(
                 onClickLabel = accessibilityLabel,
@@ -600,7 +622,7 @@ private fun InlineDoublePowerToggle(
             )
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -711,7 +733,7 @@ internal fun SupremeOverlordPanel(
             val shape = ExpressiveSegmentedShapes.horizontalGroupShape(index, 6, selected)
             val bg by animateColorAsState(
                 targetValue = if (selected) {
-                    MaterialTheme.colorScheme.primaryContainer
+                    MaterialTheme.colorScheme.surfaceContainerHighest
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerLowest
                 },
@@ -719,11 +741,7 @@ internal fun SupremeOverlordPanel(
                 label = "overlordBg"
             )
             val fg by animateColorAsState(
-                targetValue = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                targetValue = MaterialTheme.colorScheme.onSurface,
                 animationSpec = ExpressiveMotion.fastEffects(),
                 label = "overlordFg"
             )
@@ -731,9 +749,10 @@ internal fun SupremeOverlordPanel(
                 shape = shape,
                 color = bg,
                 contentColor = fg,
+                border = ChampUiTokens.neutralBorder(selected),
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = 34.dp)
                     .clip(shape)
                     .clickable(
                         onClickLabel = "登場時に味方${option}匹ひんし 1.${option}倍",

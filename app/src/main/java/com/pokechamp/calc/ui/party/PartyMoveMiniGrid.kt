@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 
@@ -35,12 +36,12 @@ internal fun PartyMoveMiniGrid(
     val rows = visibleMoves.chunked(2)
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         rows.forEach { rowMoves ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 rowMoves.forEach { move ->
                     PartyMoveChip(
@@ -65,24 +66,24 @@ internal fun PartyMoveChip(
     val dotColor = typeColors[move.type.toVisualKey()].accent
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
+        shape = ChampUiTokens.ControlShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        border = ChampUiTokens.subtleBorder()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
                     .background(dotColor)
             )
             Text(
                 text = move.nameJa,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

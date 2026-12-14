@@ -66,6 +66,7 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
@@ -116,8 +117,9 @@ fun CalcHistoryScreen(
                         iconRes = R.drawable.ic_share,
                         iconSize = 14.dp,
                         horizontalPadding = 9.dp,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = ChampUiTokens.subtleBorder(),
                         onClickLabel = "計算履歴をまとめて共有",
                         onClick = {
                             val text = onBuildShareAllText()
@@ -132,7 +134,7 @@ fun CalcHistoryScreen(
                         horizontalPadding = 9.dp,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = ChampUiTokens.subtleBorder(),
                         onClickLabel = "履歴をすべて削除",
                         onClick = { showClearConfirm = true }
                     )
@@ -146,8 +148,13 @@ fun CalcHistoryScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal)),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 16.dp + bottomInset)
+            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing),
+            contentPadding = PaddingValues(
+                start = ChampUiTokens.ListScreenHorizontalPadding,
+                top = 8.dp,
+                end = ChampUiTokens.ListScreenHorizontalPadding,
+                bottom = 14.dp + bottomInset
+            )
         ) {
             if (state.items.isEmpty()) {
                 item {
@@ -360,14 +367,14 @@ private fun CalcHistoryCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = ChampUiTokens.CardShape,
         color = cardContainerColor,
         border = BorderStroke(
-            width = if (e.isPinned) 1.4.dp else 0.8.dp,
+            width = if (e.isPinned) ChampUiTokens.EmphasizedBorderWidth else ChampUiTokens.SubtleBorderWidth,
             color = if (e.isPinned) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             }
         ),
         modifier = Modifier.fillMaxWidth()
@@ -376,8 +383,8 @@ private fun CalcHistoryCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                    .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
             ) {
             // 1. Compact Header Row: Pin + Move/Timeline + Battle format & Timestamp
             Row(
@@ -473,24 +480,24 @@ private fun CalcHistoryCard(
 
             // 2. Reused BottomFloatingResultBar-style Hero Result Card (Left Attacker | Center Result | Right Defender)
             Surface(
-                shape = RoundedCornerShape(15.dp),
+                shape = ChampUiTokens.SubCardShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.2.dp, koTone.accent.copy(alpha = 0.36f)),
+                border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, koTone.accent.copy(alpha = 0.36f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp)
+                    .heightIn(min = 56.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     // Left: Attacker Sprite + Spread
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         if (item.attackerSpecies != null) {
                             PokemonSpriteIcon(
@@ -503,8 +510,8 @@ private fun CalcHistoryCard(
                             Text(
                                 text = atkSpreadLabel,
                                 style = ExpressiveTextStyles.microNumeric.copy(
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -517,7 +524,7 @@ private fun CalcHistoryCard(
                     // Center: Damage Range + KO Verdict Pill + Dual-tone Remaining HP Bar + % (& Start HP%)
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -527,8 +534,8 @@ private fun CalcHistoryCard(
                             Text(
                                 text = "${e.minDamage}〜${e.maxDamage}",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 20.sp,
-                                    lineHeight = 22.sp,
+                                    fontSize = 19.sp,
+                                    lineHeight = 21.sp,
                                     fontWeight = FontWeight.Black,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -542,19 +549,19 @@ private fun CalcHistoryCard(
                                 shape = CircleShape,
                                 color = koTone.container,
                                 contentColor = koTone.onContainer,
-                                border = BorderStroke(0.9.dp, koTone.accent.copy(alpha = 0.45f))
+                                border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.45f))
                             ) {
                                 Text(
                                     text = e.koSummaryJa,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFeatureSettings = "tnum"
                                     ),
                                     maxLines = 1,
                                     softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
                         }
@@ -567,7 +574,7 @@ private fun CalcHistoryCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
+                                .height(6.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
@@ -575,7 +582,7 @@ private fun CalcHistoryCard(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(remMaxFrac)
-                                        .height(7.dp)
+                                        .height(6.dp)
                                         .clip(CircleShape)
                                         .background(koTone.accent.copy(alpha = 0.42f))
                                 )
@@ -584,7 +591,7 @@ private fun CalcHistoryCard(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(remMinFrac)
-                                        .height(7.dp)
+                                        .height(6.dp)
                                         .clip(CircleShape)
                                         .background(koTone.accent)
                                 )
@@ -599,8 +606,8 @@ private fun CalcHistoryCard(
                             Text(
                                 text = String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", e.minPercent, e.maxPercent),
                                 style = ExpressiveTextStyles.statNumeric.copy(
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 13.sp,
+                                    lineHeight = 15.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -622,7 +629,7 @@ private fun CalcHistoryCard(
                     // Right: Defender Sprite + Spread / HP
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         if (item.defenderSpecies != null) {
                             PokemonSpriteIcon(
@@ -635,8 +642,8 @@ private fun CalcHistoryCard(
                             Text(
                                 text = defSpreadLabel,
                                 style = ExpressiveTextStyles.microNumeric.copy(
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -690,13 +697,13 @@ private fun CalcHistoryCard(
 
             // 5. Action Row: Slim 32dp pill inside 48dp touch height (transparent vertical padding absorbs card bottom spacing)
             HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp),
+                    .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -707,8 +714,8 @@ private fun CalcHistoryCard(
                     visualHeight = 32.dp,
                     touchHeight = 48.dp,
                     horizontalPadding = 11.dp,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     onClickLabel = "この履歴を計算画面へ送る",
                     onClick = onSendToCalc
                 )

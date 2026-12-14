@@ -37,6 +37,7 @@ import com.pokechamp.calc.domain.model.Terrain
 import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.SectionCardTone
 import com.pokechamp.calc.ui.theme.toVisualKey
@@ -50,9 +51,6 @@ internal fun FieldSectionCard(
 ) {
     val typeColors = LocalTypeColorScheme.current
     val selectedBg = MaterialTheme.colorScheme.surfaceContainerHighest
-    val selectedBorder = MaterialTheme.colorScheme.outline
-    val unselectedBg = MaterialTheme.colorScheme.surfaceContainerLowest
-    val unselectedBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     val weatherOrder = remember {
         listOf(Weather.NONE, Weather.RAIN, Weather.SUN, Weather.SANDSTORM, Weather.SNOW)
@@ -62,9 +60,9 @@ internal fun FieldSectionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = ChampUiTokens.CardShape,
         color = tone.cardContainer,
-        border = BorderStroke(1.dp, tone.border),
+        border = BorderStroke(ChampUiTokens.SubtleBorderWidth, tone.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -73,15 +71,15 @@ internal fun FieldSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(tone.headerContainer)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_landscape),
                     contentDescription = null,
                     tint = tone.headerOnContainer,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = "その他（場）",
@@ -92,37 +90,34 @@ internal fun FieldSectionCard(
             }
 
             Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(ChampUiTokens.CardInnerPadding),
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.SectionRowSpacing)
             ) {
                 // 対戦形式
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("対戦形式", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("対戦形式", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val isSingles = field.format == BattleFormat.SINGLES
                         val isDoubles = field.format == BattleFormat.DOUBLES
-                        val singlesShape = if (isSingles) RoundedCornerShape(12.dp) else CircleShape
-                        val doublesShape = if (isDoubles) RoundedCornerShape(12.dp) else CircleShape
+                        val singlesShape = if (isSingles) ChampUiTokens.ControlShape else CircleShape
+                        val doublesShape = if (isDoubles) ChampUiTokens.ControlShape else CircleShape
 
                         Surface(
                             shape = singlesShape,
-                            color = if (isSingles) selectedBg else unselectedBg,
+                            color = ChampUiTokens.neutralContainer(isSingles),
                             contentColor = MaterialTheme.colorScheme.onSurface,
-                            border = BorderStroke(
-                                width = if (isSingles) 1.4.dp else 0.8.dp,
-                                color = if (isSingles) selectedBorder else unselectedBorder
-                            ),
+                            border = ChampUiTokens.neutralBorder(isSingles),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 38.dp)
                                 .clip(singlesShape)
                                 .clickable { callbacks.onSelectBattleFormat(BattleFormat.SINGLES) }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
@@ -130,9 +125,9 @@ internal fun FieldSectionCard(
                                     painter = painterResource(R.drawable.ic_person),
                                     contentDescription = null,
                                     tint = if (isSingles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = BattleFormat.SINGLES.labelJa,
                                     style = MaterialTheme.typography.labelLarge,
@@ -145,20 +140,17 @@ internal fun FieldSectionCard(
 
                         Surface(
                             shape = doublesShape,
-                            color = if (isDoubles) selectedBg else unselectedBg,
+                            color = ChampUiTokens.neutralContainer(isDoubles),
                             contentColor = MaterialTheme.colorScheme.onSurface,
-                            border = BorderStroke(
-                                width = if (isDoubles) 1.4.dp else 0.8.dp,
-                                color = if (isDoubles) selectedBorder else unselectedBorder
-                            ),
+                            border = ChampUiTokens.neutralBorder(isDoubles),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 38.dp)
                                 .clip(doublesShape)
                                 .clickable { callbacks.onSelectBattleFormat(BattleFormat.DOUBLES) }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
@@ -166,9 +158,9 @@ internal fun FieldSectionCard(
                                     painter = painterResource(R.drawable.ic_groups),
                                     contentDescription = null,
                                     tint = if (isDoubles) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = BattleFormat.DOUBLES.labelJa,
                                     style = MaterialTheme.typography.labelLarge,
@@ -182,15 +174,15 @@ internal fun FieldSectionCard(
                 }
 
                 // 天候: [なし | あめ | はれ | すな | ゆき]
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("天候", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("天候", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         weatherOrder.forEach { weather ->
                             val selected = field.weather == weather
-                            val shape = if (selected) RoundedCornerShape(12.dp) else CircleShape
+                            val shape = if (selected) ChampUiTokens.ControlShape else CircleShape
                             val dotColor = weather.toVisualKey()?.let { typeColors[it].accent }
                             val label = when (weather) {
                                 Weather.SANDSTORM -> "すな"
@@ -198,15 +190,12 @@ internal fun FieldSectionCard(
                             }
                             Surface(
                                 shape = shape,
-                                color = if (selected) selectedBg else unselectedBg,
+                                color = ChampUiTokens.neutralContainer(selected),
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (selected) 1.4.dp else 0.8.dp,
-                                    color = if (selected) selectedBorder else unselectedBorder
-                                ),
+                                border = ChampUiTokens.neutralBorder(selected),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 36.dp)
                                     .clip(shape)
                                     .clickable { callbacks.onSelectWeather(weather) }
                             ) {
@@ -238,15 +227,15 @@ internal fun FieldSectionCard(
                 }
 
                 // フィールド: [なし | エレキ | グラス | サイコ | ミスト]
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("フィールド", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("フィールド", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         terrainOrder.forEach { terrain ->
                             val selected = field.terrain == terrain
-                            val shape = if (selected) RoundedCornerShape(12.dp) else CircleShape
+                            val shape = if (selected) ChampUiTokens.ControlShape else CircleShape
                             val dotColor = terrain.toVisualKey()?.let { typeColors[it].accent }
                             val label = when (terrain) {
                                 Terrain.NONE -> "なし"
@@ -257,15 +246,12 @@ internal fun FieldSectionCard(
                             }
                             Surface(
                                 shape = shape,
-                                color = if (selected) selectedBg else unselectedBg,
+                                color = ChampUiTokens.neutralContainer(selected),
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (selected) 1.4.dp else 0.8.dp,
-                                    color = if (selected) selectedBorder else unselectedBorder
-                                ),
+                                border = ChampUiTokens.neutralBorder(selected),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 36.dp)
                                     .clip(shape)
                                     .clickable { callbacks.onSelectTerrain(terrain) }
                             ) {
@@ -297,8 +283,8 @@ internal fun FieldSectionCard(
                 }
 
                 // その他の場の状態: じゅうりょく
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("場の状態", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("場の状態", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),

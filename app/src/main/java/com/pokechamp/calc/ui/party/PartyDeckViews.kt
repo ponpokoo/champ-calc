@@ -71,6 +71,7 @@ import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
@@ -169,8 +170,8 @@ internal fun PartyDeckListSection(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(bottom = 20.dp + bottomInset)
+        verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing),
+        contentPadding = PaddingValues(bottom = 16.dp + bottomInset)
     ) {
         items(parties, key = { it.id }) { party ->
             PartyDeckCard(
@@ -230,17 +231,17 @@ private fun PartyDeckCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(ChampUiTokens.CardShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = ChampUiTokens.CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = ChampUiTokens.subtleBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Header Row: Party Name + Format Badge + Count + Menu
             Row(
@@ -631,14 +632,14 @@ private fun PartyDetailSlotCard(
         poke != null -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     }
-    val borderWidth = if (isDragging || isSwapSource) 2.dp else 1.dp
+    val borderWidth = if (isDragging || isSwapSource) 1.6.dp else ChampUiTokens.SubtleBorderWidth
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(ChampUiTokens.CardShape)
             .clickable(onClick = onCardTap),
-        shape = RoundedCornerShape(18.dp),
+        shape = ChampUiTokens.CardShape,
         color = when {
             isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
             isSwapSource -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
@@ -706,23 +707,23 @@ private fun PartyDetailSlotCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                            .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
                     ) {
                         // Top Row: Sprite + Overlaid Item Badge | Name + Full Type Pills + Item/Nature/Ability + SP
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             PokemonSpriteWithItemBadge(
                                 poke = poke,
-                                spriteSize = 48.dp,
-                                badgeSize = 20.dp
+                                spriteSize = 44.dp,
+                                badgeSize = 18.dp
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -772,13 +773,13 @@ private fun PartyDetailSlotCard(
 
                     // Bottom Action Row unified with CalcHistoryCard & BOX Card
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 4.dp),
+                            .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {

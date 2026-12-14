@@ -73,6 +73,7 @@ import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.rememberCompactTypePillBadgeWidth
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
@@ -127,15 +128,15 @@ fun CalcDetailDialog(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 680.dp),
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 6.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Header: Matchup Overview (Move type pill moved inside Move summary card)
                 Text(
@@ -148,7 +149,7 @@ fun CalcDetailDialog(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // Attacker -> Defender Summary Strip (strictly aligned horizontally with equal height)
                     val summaryHeaderMinHeight = rememberSideSummaryHeaderHeight(
@@ -196,15 +197,15 @@ fun CalcDetailDialog(
 
                     // Move summary card: [Move Type Pill] Move Name + Category/Power ... Effectiveness Badge
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = ChampUiTokens.SubCardShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                        border = ChampUiTokens.subtleBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {

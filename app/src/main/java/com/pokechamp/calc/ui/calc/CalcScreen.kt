@@ -50,6 +50,7 @@ import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonTypeEditorDialog
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.sharePlainText
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 
 @Composable
@@ -136,8 +137,8 @@ fun CalcScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = ChampUiTokens.CalcScreenHorizontalPadding, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
         ) {
             AttackSectionCard(
                 tone = sectionTones.attack,
@@ -174,7 +175,7 @@ fun CalcScreen(
                 callbacks = callbacks
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
         }
 
         // ============================================================
@@ -197,10 +198,6 @@ fun CalcScreen(
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     Toast.makeText(context, "現在の技を追加しました", Toast.LENGTH_SHORT).show()
                 }
-            },
-            onOpenVoiceInput = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                callbacks.onOpenVoiceInputSheet()
             }
         )
     }

@@ -43,6 +43,7 @@ import com.pokechamp.calc.R
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
@@ -125,8 +126,8 @@ internal fun SavedPokemonBoxSection(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 20.dp + bottomInset)
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing),
+                contentPadding = PaddingValues(bottom = 16.dp + bottomInset)
             ) {
                 itemsIndexed(filtered, key = { _, it -> it.id }) { _, item ->
                     val sp = item.species
@@ -134,39 +135,39 @@ internal fun SavedPokemonBoxSection(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(ChampUiTokens.CardShape)
                             .clickable { onEdit(item) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = ChampUiTokens.CardShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        border = ChampUiTokens.subtleBorder()
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
                             ) {
                                 // Top Row: Sprite + Name + Types + Item/Nature/Ability
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                                 ) {
                                     if (sp != null) {
                                         PokemonSpriteWithItemBadge(
                                             poke = item,
-                                            spriteSize = 46.dp,
-                                            badgeSize = 19.dp
+                                            spriteSize = 44.dp,
+                                            badgeSize = 18.dp
                                         )
                                     }
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
                                             Text(
                                                 text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
@@ -204,42 +205,36 @@ internal fun SavedPokemonBoxSection(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
+
+                                        // Unified Compact SP Summary aligned with PartyDetailSlotCard
+                                        Text(
+                                            text = "${formatCompactSp(item)}  (${item.spread.total}/66)",
+                                            style = ExpressiveTextStyles.statNumeric.copy(
+                                                fontSize = 12.5.sp,
+                                                lineHeight = 15.sp
+                                            ),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
 
-                                // Unified Compact SP Summary
-                                Text(
-                                    text = "${formatCompactSp(item)}  (${item.spread.total}/66)",
-                                    style = ExpressiveTextStyles.statNumeric.copy(
-                                        fontSize = 13.sp,
-                                        lineHeight = 16.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-
-                                // 4 Moves with type dots
+                                // Unified 2x2 Move Mini Grid matching PartyDetailSlotCard
                                 if (item.moves.isNotEmpty()) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        item.moves.take(4).forEach { move ->
-                                            PartyMoveChip(move = move)
-                                        }
-                                    }
+                                    PartyMoveMiniGrid(moves = item.moves)
                                 }
                             }
 
                             // Bottom Action Row unified with CalcHistoryCard: slim 32dp Attack/Defense pills + Edit/Duplicate/Delete icons
                             HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                             )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 12.dp, end = 4.dp),
+                                    .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

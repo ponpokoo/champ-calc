@@ -97,6 +97,7 @@ import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.fixedEventItemId
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
@@ -197,8 +198,8 @@ fun AdditiveTimelineSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.86f)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
         ) {
             // Header + Save + Share + Clear All
             Row(
@@ -268,9 +269,9 @@ fun AdditiveTimelineSheet(
                 val range = result.startHpRange
                 val hpText = if (range.hasMultipleCandidates) "${range.minHp}〜${range.maxHp}" else "${range.maxHp}"
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ChampUiTokens.SubCardShape,
                     color = defTone.cardContainer,
-                    border = BorderStroke(1.dp, defTone.border),
+                    border = BorderStroke(ChampUiTokens.SubtleBorderWidth, defTone.border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

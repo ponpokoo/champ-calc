@@ -37,6 +37,7 @@ import com.pokechamp.calc.ui.party.PartyInlineSearchBar
 import com.pokechamp.calc.ui.party.PartyUiItem
 import com.pokechamp.calc.ui.party.SavedPokemonUiItem
 import com.pokechamp.calc.ui.party.filterSavedPokemon
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 
 @Composable
@@ -78,8 +79,8 @@ internal fun PartyQuickLoadSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.76f)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
         ) {
             Text(
                 text = targetTitle,
@@ -89,7 +90,7 @@ internal fun PartyQuickLoadSheet(
 
             if (savedPokemon.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ChampUiTokens.SubCardShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {

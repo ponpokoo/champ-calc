@@ -46,6 +46,7 @@ import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
@@ -56,7 +57,7 @@ import kotlin.math.roundToInt
 
 /**
  * Bottom Floating Result & Queue Bar (placed directly above FloatingThreeTabNavBar):
- * - Strictly fixed heights (38dp large Queue action row + 64dp bold Result card) -> ZERO vertical jitter!
+ * - Slim fixed structure (56dp+ compact Result card + 34dp Queue action row) -> ZERO vertical jitter!
  * - Tapping the main result row opens `CalcDetailDialog` (Normal + Crit + 16 Rolls + Trace).
  */
 @Composable
@@ -70,8 +71,7 @@ internal fun BottomFloatingResultBar(
     canAddAttack: Boolean,
     onOpenDetailDialog: () -> Unit,
     onOpenTimelineSheet: () -> Unit,
-    onAddCurrentToQueue: () -> Unit,
-    onOpenVoiceInput: () -> Unit
+    onAddCurrentToQueue: () -> Unit
 ) {
     val semantics = LocalBattleSemanticColors.current
     val typeColors = LocalTypeColorScheme.current
@@ -114,18 +114,18 @@ internal fun BottomFloatingResultBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 2.dp),
-        shape = RoundedCornerShape(20.dp),
+            .padding(horizontal = ChampUiTokens.CalcScreenHorizontalPadding, vertical = 2.dp),
+        shape = ChampUiTokens.CardShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 5.dp,
         shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = ChampUiTokens.subtleBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             // 1. Compact active weather/terrain & fixed-event strip (only when present)
             val envImpacts = result?.environmentImpacts.orEmpty()
@@ -193,38 +193,38 @@ internal fun BottomFloatingResultBar(
 
             // 2. Primary Hero Result Card (Tap -> CalcDetailDialog)
             Surface(
-                shape = RoundedCornerShape(15.dp),
+                shape = ChampUiTokens.SubCardShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.2.dp, koTone.accent.copy(alpha = 0.36f)),
+                border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, koTone.accent.copy(alpha = 0.36f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                    .heightIn(min = 56.dp)
+                    .clip(ChampUiTokens.SubCardShape)
                     .clickable(enabled = result != null, onClick = onOpenDetailDialog)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     // Left: Attacker Sprite + Bold Stat
                     Column(
-                        modifier = Modifier.widthIn(min = 50.dp),
+                        modifier = Modifier.widthIn(min = 44.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         PokemonSpriteIcon(
                             species = attacker.species,
                             isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
-                            size = 46.dp
+                            size = 38.dp
                         )
                         Text(
                             text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
                             style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.5.sp,
+                                lineHeight = 12.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -236,7 +236,7 @@ internal fun BottomFloatingResultBar(
                     // Center: Prominent Damage Range + Semantic Verdict Badge + HP Bar + %
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -252,34 +252,34 @@ internal fun BottomFloatingResultBar(
                                     "—"
                                 },
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 20.sp,
-                                    lineHeight = 22.sp,
+                                    fontSize = 19.sp,
+                                    lineHeight = 21.sp,
                                     fontWeight = FontWeight.Black,
                                     fontFeatureSettings = "tnum"
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Black,
-                                minFontSize = 15.sp,
+                                minFontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
                             Surface(
                                 shape = CircleShape,
                                 color = koTone.container,
                                 contentColor = koTone.onContainer,
-                                border = BorderStroke(0.9.dp, koTone.accent.copy(alpha = 0.45f))
+                                border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.45f))
                             ) {
                                 AutoShrinkSingleLineText(
                                     text = shortVerdict,
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFeatureSettings = "tnum"
                                     ),
                                     color = koTone.onContainer,
                                     fontWeight = FontWeight.ExtraBold,
                                     minFontSize = 10.sp,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
                         }
@@ -298,7 +298,7 @@ internal fun BottomFloatingResultBar(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
+                                .height(6.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
@@ -306,7 +306,7 @@ internal fun BottomFloatingResultBar(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(remMaxFrac)
-                                        .height(7.dp)
+                                        .height(6.dp)
                                         .clip(CircleShape)
                                         .background(barColor.copy(alpha = 0.42f))
                                 )
@@ -315,7 +315,7 @@ internal fun BottomFloatingResultBar(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(remMinFrac)
-                                        .height(7.dp)
+                                        .height(6.dp)
                                         .clip(CircleShape)
                                         .background(barColor)
                                 )
@@ -331,8 +331,8 @@ internal fun BottomFloatingResultBar(
                                 "0.0% 〜 0.0%"
                             },
                             style = ExpressiveTextStyles.statNumeric.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 13.sp,
+                                lineHeight = 15.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -343,20 +343,20 @@ internal fun BottomFloatingResultBar(
 
                     // Right: Defender Sprite + Bold H / BD Stat
                     Column(
-                        modifier = Modifier.widthIn(min = 50.dp),
+                        modifier = Modifier.widthIn(min = 44.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         PokemonSpriteIcon(
                             species = defender.species,
                             isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
-                            size = 46.dp
+                            size = 38.dp
                         )
                         Text(
                             text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
                             style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.5.sp,
+                                lineHeight = 12.sp,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -385,31 +385,24 @@ internal fun BottomFloatingResultBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp),
+                    .height(34.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Compact neutral Queue button (never overpowers the primary calculation result)
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (hasMultiAttack) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLowest
-                    },
+                    shape = ChampUiTokens.ControlShape,
+                    color = ChampUiTokens.neutralContainer(selected = hasMultiAttack),
                     contentColor = if (hasMultiAttack) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
+                        MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    border = BorderStroke(
-                        width = 0.8.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-                    ),
+                    border = ChampUiTokens.neutralBorder(selected = hasMultiAttack),
                     modifier = Modifier
-                        .weight(1.15f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .weight(1.1f)
+                        .height(32.dp)
+                        .clip(ChampUiTokens.ControlShape)
                         .clickable(onClick = onOpenTimelineSheet)
                 ) {
                     Row(
@@ -435,29 +428,22 @@ internal fun BottomFloatingResultBar(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = ChampUiTokens.ControlShape,
                     color = if (canAddAttack) {
-                        MaterialTheme.colorScheme.surfaceContainerLowest
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.surfaceContainer
                     },
                     contentColor = if (canAddAttack) {
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    border = BorderStroke(
-                        width = 0.8.dp,
-                        color = if (canAddAttack) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        }
-                    ),
+                    border = if (canAddAttack) null else ChampUiTokens.subtleBorder(),
                     modifier = Modifier
-                        .weight(0.95f)
-                        .height(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .weight(0.9f)
+                        .height(32.dp)
+                        .clip(ChampUiTokens.ControlShape)
                         .clickable(enabled = canAddAttack, onClick = onAddCurrentToQueue)
                 ) {
                     Row(
@@ -468,30 +454,9 @@ internal fun BottomFloatingResultBar(
                         Text(
                             text = if (canAddAttack || !move.isDamageCalculable) "+ キュー追加" else "追加上限",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             softWrap = false
-                        )
-                    }
-                }
-
-                // Compact Voice Input Button
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-                    modifier = Modifier
-                        .width(44.dp)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onOpenVoiceInput)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_mic),
-                            contentDescription = "音声入力（現在未対応）",
-                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

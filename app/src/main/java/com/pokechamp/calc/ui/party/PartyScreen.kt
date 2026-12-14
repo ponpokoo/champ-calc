@@ -46,6 +46,7 @@ import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
@@ -148,7 +149,7 @@ fun PartyScreen(
                             horizontalPadding = 9.dp,
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                             contentColor = MaterialTheme.colorScheme.onSurface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            border = ChampUiTokens.subtleBorder(),
                             onClickLabel = "テキストからパーティをインポート",
                             onClick = {
                                 swapSourceSlotIndex = null
@@ -160,8 +161,8 @@ fun PartyScreen(
                             iconRes = R.drawable.ic_add,
                             iconSize = 15.dp,
                             horizontalPadding = 9.dp,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             onClickLabel = "新規パーティを作成",
                             onClick = {
                                 swapSourceSlotIndex = null
@@ -175,8 +176,8 @@ fun PartyScreen(
                         iconRes = R.drawable.ic_add,
                         iconSize = 15.dp,
                         horizontalPadding = 10.dp,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClickLabel = "新しいマイポケモンを登録",
                         onClick = {
                             swapSourceSlotIndex = null
@@ -191,8 +192,8 @@ fun PartyScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(start = ChampUiTokens.ListScreenHorizontalPadding, end = ChampUiTokens.ListScreenHorizontalPadding, top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
             ) {
                 ExpressiveConnectedButtonGroup(
                     items = PartySectionTab.entries,
@@ -207,7 +208,7 @@ fun PartyScreen(
                             PartySectionTab.BOX -> "${tab.labelJa} (${state.savedPokemon.size})"
                         }
                     },
-                    minHeight = 42.dp
+                    minHeight = 40.dp
                 )
 
                 if (state.isLoading) {

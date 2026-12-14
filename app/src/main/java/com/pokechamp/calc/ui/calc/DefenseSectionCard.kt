@@ -63,6 +63,7 @@ import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.NatureAndStageRow
 import com.pokechamp.calc.ui.components.StatAndSpStepperRow
 import com.pokechamp.calc.ui.components.fixedEventItemId
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.SectionCardTone
 
@@ -98,9 +99,9 @@ internal fun DefenseSectionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = ChampUiTokens.CardShape,
         color = tone.cardContainer,
-        border = BorderStroke(1.dp, tone.border),
+        border = BorderStroke(ChampUiTokens.SubtleBorderWidth, tone.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -109,19 +110,19 @@ internal fun DefenseSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(tone.headerContainer)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_shield),
                         contentDescription = null,
                         tint = tone.headerOnContainer,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = "防御",
@@ -147,7 +148,7 @@ internal fun DefenseSectionCard(
                             text = "B/D両方",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                     Surface(
@@ -162,15 +163,15 @@ internal fun DefenseSectionCard(
                             text = "パーティから呼ぶ",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
                 }
             }
 
             Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(ChampUiTokens.CardInnerPadding),
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.SectionRowSpacing)
             ) {
                 PokemonHeaderBlock(
                     side = defender,
@@ -349,7 +350,7 @@ internal fun DefenseSectionCard(
                 }
 
                 // Fixed-Event Chips for 定数ダメージ (recovery events are handled in the Additive Queue sheet)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = "定数ダメージ",
                         style = MaterialTheme.typography.labelSmall,
@@ -357,14 +358,14 @@ internal fun DefenseSectionCard(
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         DAMAGE_QUICK_FIXED_EVENTS.take(5).forEach { chip ->
                             val count = fixedCounts[chip.type] ?: 0
                             val active = count > 0
                             val spriteItemId = fixedEventItemId(chip.type)
-                            val shape = if (active) RoundedCornerShape(12.dp) else CircleShape
+                            val shape = if (active) ChampUiTokens.ControlShape else CircleShape
                             val chipLabel = when {
                                 count > 1 -> "${chip.shortLabel} ×$count"
                                 active -> "✓ ${chip.shortLabel}"
@@ -372,14 +373,11 @@ internal fun DefenseSectionCard(
                             }
                             Surface(
                                 shape = shape,
-                                color = if (active) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (active) 1.4.dp else 0.9.dp,
-                                    color = if (active) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                ),
+                                color = ChampUiTokens.neutralContainer(active),
+                                contentColor = ChampUiTokens.neutralContent(active),
+                                border = ChampUiTokens.neutralBorder(active),
                                 modifier = Modifier
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 36.dp)
                                     .clip(shape)
                                     .clickable {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -387,7 +385,7 @@ internal fun DefenseSectionCard(
                                     }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {

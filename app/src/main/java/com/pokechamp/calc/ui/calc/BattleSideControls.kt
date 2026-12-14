@@ -45,6 +45,7 @@ import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.MegaFormPicker
 import com.pokechamp.calc.ui.components.MegaToggleChip
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.SectionCardTone
 
@@ -65,7 +66,7 @@ internal fun PokemonHeaderBlock(
     }
     val hasMega = megaForms.isNotEmpty() || side.species.isMega
 
-    // Compact 2-row Plan 2: Left Large Sprite (56dp) + Center 2 rows (Name + Mega / Form / Base Stats) + Right Stacked Types
+    // Compact 2-row header: Left Sprite (48dp) + Center 2 rows (Name + Mega / Form / Base Stats) + Right Stacked Types
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,32 +75,33 @@ internal fun PokemonHeaderBlock(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(ChampUiTokens.SubCardShape)
                 .clickable(onClick = onOpenPokemonPicker),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest
+            shape = ChampUiTokens.SubCardShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = ChampUiTokens.subtleBorder()
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PokemonSpriteIcon(
                     species = side.species,
                     isMegaEvolved = side.gimmick is GimmickState.MegaEvolved || side.species.isMega,
-                    size = 56.dp
+                    size = 48.dp
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     val nameStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp
+                        fontSize = 15.5.sp,
+                        lineHeight = 19.sp
                     )
                     val formSubStyle = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 12.5.sp,
-                        lineHeight = 16.sp
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
                     )
                     val displayName = if (battleForm != null) {
                         side.species.nameJa.substringBefore('(').trimEnd()
@@ -110,7 +112,7 @@ internal fun PokemonHeaderBlock(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 34.dp),
+                            .heightIn(min = 28.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -218,18 +220,19 @@ internal fun SectionPickerChip(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 38.dp)
+            .clip(ChampUiTokens.ControlShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        shape = ChampUiTokens.ControlShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = ChampUiTokens.subtleBorder()
     ) {
         Row(
             modifier = Modifier.padding(
                 start = 8.dp,
                 end = if (canClear && onClear != null) 3.dp else 8.dp,
-                top = 7.dp,
-                bottom = 7.dp
+                top = 5.dp,
+                bottom = 5.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -285,18 +288,19 @@ internal fun SectionItemPickerChip(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 38.dp)
+            .clip(ChampUiTokens.ControlShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        shape = ChampUiTokens.ControlShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = ChampUiTokens.subtleBorder()
     ) {
         Row(
             modifier = Modifier.padding(
                 start = 8.dp,
                 end = if (canClear && onClear != null) 3.dp else 8.dp,
-                top = 7.dp,
-                bottom = 7.dp
+                top = 5.dp,
+                bottom = 5.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)

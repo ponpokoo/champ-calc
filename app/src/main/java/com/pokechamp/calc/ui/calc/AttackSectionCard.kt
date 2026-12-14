@@ -40,8 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
@@ -66,8 +70,8 @@ import com.pokechamp.calc.ui.components.ContextualSpeedState
 import com.pokechamp.calc.ui.components.ExpressiveMorphToggleChip
 import com.pokechamp.calc.ui.components.NatureAndStageRow
 import com.pokechamp.calc.ui.components.StatAndSpStepperRow
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
-import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.SectionCardTone
 import com.pokechamp.calc.ui.theme.toVisualKey
@@ -95,9 +99,9 @@ internal fun AttackSectionCard(
     val itemName = item?.nameJa ?: "なし"
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = ChampUiTokens.CardShape,
         color = tone.cardContainer,
-        border = BorderStroke(1.dp, tone.border),
+        border = BorderStroke(ChampUiTokens.SubtleBorderWidth, tone.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -106,19 +110,19 @@ internal fun AttackSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(tone.headerContainer)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_swords),
                         contentDescription = null,
                         tint = tone.headerOnContainer,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = "攻撃",
@@ -140,14 +144,14 @@ internal fun AttackSectionCard(
                         text = "パーティから呼ぶ",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             }
 
             Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(ChampUiTokens.CardInnerPadding),
+                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.SectionRowSpacing)
             ) {
                 // Unified Pokemon Header: Large Sprite (56dp) + Name + Base Stats, and Types + Single Mega Cycle Button
                 PokemonHeaderBlock(
@@ -264,34 +268,56 @@ internal fun AttackSectionCard(
                         quickMoves.take(4).forEach { qm ->
                             val selected = qm.id == move.id
                             val qPal = LocalTypeColorScheme.current[qm.type.toVisualKey()]
+                            val chipBg = if (selected) {
+                                qPal.container
+                                    .copy(alpha = 0.24f)
+                                    .compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            }
                             Surface(
-                                shape = if (selected) RoundedCornerShape(10.dp) else CircleShape,
-                                color = if (selected) qPal.container else MaterialTheme.colorScheme.surfaceContainerLowest,
+                                shape = if (selected) ChampUiTokens.ControlShape else CircleShape,
+                                color = chipBg,
                                 border = BorderStroke(
-                                    width = if (selected) 1.4.dp else 0.8.dp,
-                                    color = if (selected) qPal.accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    width = if (selected) 1.1.dp else ChampUiTokens.SubtleBorderWidth,
+                                    color = if (selected) {
+                                        qPal.accent.copy(alpha = 0.65f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                    }
                                 ),
                                 modifier = Modifier
-                                    .heightIn(min = 34.dp)
-                                    .clip(if (selected) RoundedCornerShape(10.dp) else CircleShape)
+                                    .heightIn(min = 29.dp)
+                                    .clip(if (selected) ChampUiTokens.ControlShape else CircleShape)
                                     .clickable { callbacks.onSelectMove(qm) }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val powerText = if (qm.basePower > 0) "${qm.basePower}" else "変"
                                     Text(
-                                        text = qm.nameJa,
+                                        text = buildAnnotatedString {
+                                            append(qm.nameJa)
+                                            append(" ")
+                                            withStyle(
+                                                SpanStyle(
+                                                    color = qPal.accent,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            ) {
+                                                append(powerText)
+                                            }
+                                        },
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        color = if (selected) qPal.onContainer else MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = if (qm.basePower > 0) "${qm.basePower}" else "変",
-                                        style = ExpressiveTextStyles.microNumeric,
-                                        color = qPal.accent
+                                        color = if (selected) {
+                                            qPal.onContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }

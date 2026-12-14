@@ -43,6 +43,7 @@ import com.pokechamp.calc.ui.components.EffectiveTypeColumn
 import com.pokechamp.calc.ui.components.MegaFormPicker
 import com.pokechamp.calc.ui.components.MegaToggleChip
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalTypeColorScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
@@ -60,7 +61,7 @@ internal fun EditorPokemonHeaderCard(
     val bs = species.baseStats
     val hasMega = megaForms.isNotEmpty() || species.isMega
 
-    // Unified with CalcScreen PokemonHeaderBlock: Left Pokemon Card (56dp Sprite + Name + Mega + Base Stats) + Right Stacked Type Column
+    // Unified with CalcScreen PokemonHeaderBlock: Left Pokemon Card (48dp Sprite + Name + Mega + Base Stats) + Right Stacked Type Column
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -69,40 +70,40 @@ internal fun EditorPokemonHeaderCard(
         Surface(
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(ChampUiTokens.SubCardShape)
                 .clickable(onClick = onOpenSpeciesPicker),
-            shape = RoundedCornerShape(16.dp),
+            shape = ChampUiTokens.SubCardShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            border = ChampUiTokens.subtleBorder()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PokemonSpriteIcon(
                     species = species,
                     isMegaEvolved = isMegaEvolved,
-                    size = 56.dp
+                    size = 48.dp
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     val nameStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 20.sp
+                        fontSize = 15.5.sp,
+                        lineHeight = 19.sp
                     )
                     val formSubStyle = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 12.5.sp,
-                        lineHeight = 16.sp
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 34.dp),
+                            .heightIn(min = 28.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -173,20 +174,20 @@ internal fun EditorMoveSlotCard(
     }
     Surface(
         modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 50.dp)
+            .clip(ChampUiTokens.ControlShape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = ChampUiTokens.ControlShape,
         color = when {
             isSwapSource -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
             move != null -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
         },
         border = BorderStroke(
-            width = if (isSwapSource) 1.8.dp else 0.8.dp,
+            width = if (isSwapSource) 1.4.dp else ChampUiTokens.SubtleBorderWidth,
             color = borderColor
         )
     ) {
@@ -289,19 +290,19 @@ internal fun EditorSingleLinePickerChip(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 38.dp)
+            .clip(ChampUiTokens.ControlShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = ChampUiTokens.ControlShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = ChampUiTokens.subtleBorder()
     ) {
         Row(
             modifier = Modifier.padding(
                 start = 8.dp,
                 end = if (canClear) 3.dp else 8.dp,
-                top = 7.dp,
-                bottom = 7.dp
+                top = 5.dp,
+                bottom = 5.dp
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)

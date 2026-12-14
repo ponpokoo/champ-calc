@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
 
 private enum class SettingsSubPage(val titleJa: String) {
@@ -170,8 +171,13 @@ private fun SettingsMainContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 14.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(
+            start = ChampUiTokens.ListScreenHorizontalPadding,
+            top = 10.dp,
+            end = ChampUiTokens.ListScreenHorizontalPadding,
+            bottom = 14.dp + bottomInset
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             SettingsSection(title = "計算設定") {
@@ -250,9 +256,9 @@ private fun SettingsSection(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = ChampUiTokens.CardShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
+            border = ChampUiTokens.subtleBorder(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -279,7 +285,7 @@ private fun SettingsSwitchRow(
                 role = Role.Switch,
                 onClick = { onCheckedChange(!checked) }
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -331,7 +337,7 @@ private fun SettingsInfoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -380,7 +386,7 @@ private fun SettingsNavigationRow(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

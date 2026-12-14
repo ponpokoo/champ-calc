@@ -451,29 +451,29 @@ fun EffectiveTypeColumn(
     val pillWidth = rememberEffectiveTypeColumnWidth()
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.End
     ) {
         if (types.isEmpty()) {
             val shape = RoundedCornerShape(10.dp)
             Surface(
                 shape = shape,
-                color = if (isCustomized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = if (isCustomized) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isCustomized) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 border = BorderStroke(
-                    width = if (isCustomized) 1.4.dp else 0.9.dp,
-                    color = if (isCustomized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    width = if (isCustomized) 1.2.dp else 0.8.dp,
+                    color = if (isCustomized) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
                     .width(pillWidth)
-                    .heightIn(min = 30.dp)
+                    .heightIn(min = 26.dp)
                     .clip(shape)
                     .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             ) {
                 Box(
                     modifier = Modifier.padding(
                         horizontal = effectiveTypeColumnHorizontalPadding,
-                        vertical = 4.dp
+                        vertical = 3.dp
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -496,12 +496,12 @@ fun EffectiveTypeColumn(
                     color = palette.container,
                     contentColor = palette.onContainer,
                     border = BorderStroke(
-                        width = if (isCustomized) 1.5.dp else 1.dp,
+                        width = if (isCustomized) 1.4.dp else 0.9.dp,
                         color = if (isCustomized) palette.accent else palette.accent.copy(alpha = 0.45f)
                     ),
                     modifier = Modifier
                         .width(pillWidth)
-                        .heightIn(min = 30.dp)
+                        .heightIn(min = 26.dp)
                         .clip(shape)
                         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 ) {
@@ -513,7 +513,7 @@ fun EffectiveTypeColumn(
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.padding(
                             horizontal = effectiveTypeColumnHorizontalPadding,
-                            vertical = 4.dp
+                            vertical = 3.dp
                         )
                     )
                 }

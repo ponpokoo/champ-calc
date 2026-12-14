@@ -247,10 +247,11 @@ private fun DefenderHpReadout(
     }
     var showBoundaryDialog by remember { mutableStateOf(false) }
 
+    val hasTrailingActions = state.boundaryInfo != null || state.startHpPercent < 100
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
+            .heightIn(min = if (hasTrailingActions) 48.dp else 30.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

@@ -49,7 +49,7 @@ fun <T> ExpressiveConnectedButtonGroup(
     onSelect: (T) -> Unit,
     labelProvider: (T) -> String,
     badgeCountProvider: ((T) -> Int)? = null,
-    minHeight: Dp = 44.dp,
+    minHeight: Dp = 40.dp,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -168,7 +168,7 @@ fun ExpressiveMorphToggleChip(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 34.dp)
             .clip(shape)
             .clickable(onClick = onToggle),
         shape = shape,
@@ -177,11 +177,11 @@ fun ExpressiveMorphToggleChip(
         border = if (selected) {
             BorderStroke(1.2.dp, fgColor.copy(alpha = 0.25f))
         } else {
-            BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         }
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(

@@ -81,7 +81,7 @@ import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
-import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 
 /**
  * Full-screen My Pokemon registration & editing dialog.
@@ -111,7 +111,6 @@ fun MyPokemonEditorDialog(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
-    val sectionTones = LocalSectionToneScheme.current
 
     fun requestClose() {
         focusManager.clearFocus()
@@ -274,8 +273,8 @@ fun MyPokemonEditorDialog(
                         .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
                         .imePadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = ChampUiTokens.ListScreenHorizontalPadding, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
                 ) {
                     // 1) Pokemon Header Card (unified with CalcScreen's 2-row compact Pokemon card)
                     EditorPokemonHeaderCard(
@@ -303,20 +302,20 @@ fun MyPokemonEditorDialog(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .heightIn(min = 38.dp)
+                                    .clip(ChampUiTokens.ControlShape)
                                     .clickable {
                                         focusManager.clearFocus()
                                         showNatureMenu = true
                                     },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = ChampUiTokens.ControlShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                                border = ChampUiTokens.subtleBorder()
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -342,16 +341,10 @@ fun MyPokemonEditorDialog(
                                         )
                                         if (editor.nature.boosted != null && editor.nature.lowered != null) {
                                             Text(
-                                                text = "${editor.nature.boosted.shortLabel}↑",
+                                                text = "${editor.nature.boosted.shortLabel}↑ ${editor.nature.lowered.shortLabel}↓",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = sectionTones.attack.accent
-                                            )
-                                            Text(
-                                                text = "${editor.nature.lowered.shortLabel}↓",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = sectionTones.defense.accent
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         } else {
                                             Text(
@@ -395,16 +388,10 @@ fun MyPokemonEditorDialog(
                                                 )
                                                 if (nat.boosted != null && nat.lowered != null) {
                                                     Text(
-                                                        text = "${nat.boosted.shortLabel}↑",
+                                                        text = "${nat.boosted.shortLabel}↑ ${nat.lowered.shortLabel}↓",
                                                         style = MaterialTheme.typography.labelMedium,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = sectionTones.attack.accent
-                                                    )
-                                                    Text(
-                                                        text = "${nat.lowered.shortLabel}↓",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = sectionTones.defense.accent
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 } else {
                                                     Text(
@@ -484,18 +471,19 @@ fun MyPokemonEditorDialog(
                                 editor.species.spPresets.forEach { preset: SpPreset ->
                                     Surface(
                                         modifier = Modifier
-                                            .heightIn(min = 40.dp)
+                                            .heightIn(min = 34.dp)
                                             .clip(CircleShape)
                                             .clickable {
                                                 focusManager.clearFocus()
                                                 callbacks.onApplyEditorPreset(preset)
                                             },
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        border = ChampUiTokens.subtleBorder()
                                     ) {
                                         Box(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
