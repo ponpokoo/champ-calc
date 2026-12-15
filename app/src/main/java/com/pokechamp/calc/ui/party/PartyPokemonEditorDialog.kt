@@ -74,6 +74,7 @@ import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.SpPreset
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
@@ -209,60 +210,27 @@ fun MyPokemonEditorDialog(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                enabled = canSave,
-                                role = Role.Button,
-                                onClickLabel = "マイポケモンを保存",
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val slotNum = editor.assignToSlotIndex?.plus(1)
-                                    callbacks.onSaveEditor(LoadCalcTarget.NONE)
-                                    val msg = if (isSlotAssignment && slotNum != null) {
-                                        "保存してスロット $slotNum にセットしました"
-                                    } else {
-                                        "保存しました"
-                                    }
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (canSave) {
-                                MaterialTheme.colorScheme.primary
+                    HeaderPillButton(
+                        label = if (isSlotAssignment) "保存してセット" else "保存",
+                        enabled = canSave,
+                        iconRes = R.drawable.ic_save,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        border = null,
+                        onClickLabel = "マイポケモンを保存",
+                        onClick = {
+                            focusManager.clearFocus()
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val slotNum = editor.assignToSlotIndex?.plus(1)
+                            callbacks.onSaveEditor(LoadCalcTarget.NONE)
+                            val msg = if (isSlotAssignment && slotNum != null) {
+                                "保存してスロット $slotNum にセットしました"
                             } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                            },
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            shadowElevation = if (canSave) 2.dp else 0.dp,
-                            modifier = Modifier.height(38.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_save),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                                Text(
-                                    text = if (isSlotAssignment) "保存してセット" else "保存",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                "保存しました"
                             }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
-                    }
+                    )
                 }
 
                 // Main Scrollable Form Content

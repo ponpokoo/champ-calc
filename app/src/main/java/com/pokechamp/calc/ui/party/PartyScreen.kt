@@ -43,6 +43,7 @@ import com.pokechamp.calc.R
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
@@ -142,27 +143,21 @@ fun PartyScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        SlimPillButton(
+                        HeaderPillButton(
                             label = "インポート",
                             iconRes = R.drawable.ic_description,
-                            iconSize = 14.dp,
-                            horizontalPadding = 9.dp,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                            border = ChampUiTokens.subtleBorder(),
                             onClickLabel = "テキストからパーティをインポート",
                             onClick = {
                                 swapSourceSlotIndex = null
                                 callbacks.onOpenPartyImport()
                             }
                         )
-                        SlimPillButton(
+                        HeaderPillButton(
                             label = "新規",
                             iconRes = R.drawable.ic_add,
-                            iconSize = 15.dp,
-                            horizontalPadding = 9.dp,
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            border = null,
                             onClickLabel = "新規パーティを作成",
                             onClick = {
                                 swapSourceSlotIndex = null
@@ -171,13 +166,12 @@ fun PartyScreen(
                         )
                     }
                 } else {
-                    SlimPillButton(
+                    HeaderPillButton(
                         label = "個体登録",
                         iconRes = R.drawable.ic_add,
-                        iconSize = 15.dp,
-                        horizontalPadding = 10.dp,
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        border = null,
                         onClickLabel = "新しいマイポケモンを登録",
                         onClick = {
                             swapSourceSlotIndex = null

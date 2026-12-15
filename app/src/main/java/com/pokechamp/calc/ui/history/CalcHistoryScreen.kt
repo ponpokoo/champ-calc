@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,7 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +61,7 @@ import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.ui.components.sharePlainText
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
@@ -70,7 +70,6 @@ import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
-import com.pokechamp.calc.ui.theme.SectionCardTone
 import com.pokechamp.calc.ui.theme.TypeVisualKey
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -112,14 +111,9 @@ fun CalcHistoryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    SlimPillButton(
+                    HeaderPillButton(
                         label = "まとめて共有",
                         iconRes = R.drawable.ic_share,
-                        iconSize = 14.dp,
-                        horizontalPadding = 9.dp,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        border = ChampUiTokens.subtleBorder(),
                         onClickLabel = "計算履歴をまとめて共有",
                         onClick = {
                             val text = onBuildShareAllText()
@@ -129,12 +123,9 @@ fun CalcHistoryScreen(
                         }
                     )
 
-                    SlimPillButton(
+                    HeaderPillButton(
                         label = "全消去",
-                        horizontalPadding = 9.dp,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        border = ChampUiTokens.subtleBorder(),
                         onClickLabel = "履歴をすべて削除",
                         onClick = { showClearConfirm = true }
                     )
@@ -340,14 +331,7 @@ private fun CalcHistoryCard(
         }
     }
 
-    // Always use opaque card surfaces so swipe backdrop never bleeds through.
-    val cardContainerColor = if (e.isPinned) {
-        MaterialTheme.colorScheme.secondaryContainer
-            .copy(alpha = 0.28f)
-            .compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
+    val formatLabel = if (e.battleFormat == "DOUBLES") "ダブル" else "シングル"
 
     val koTone = when {
         e.koVerdictName == KoVerdict.GUARANTEED_KO.name -> semantics.guaranteedKo
@@ -366,144 +350,95 @@ private fun CalcHistoryCard(
         }
     }
 
+    // Always use an opaque neutral surface so swipe backdrop never bleeds through
+    // and move type / KO verdict remain the primary color focal points.
     Surface(
         shape = ChampUiTokens.CardShape,
-        color = cardContainerColor,
-        border = BorderStroke(
-            width = if (e.isPinned) ChampUiTokens.EmphasizedBorderWidth else ChampUiTokens.SubtleBorderWidth,
-            color = if (e.isPinned) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-            }
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = ChampUiTokens.subtleBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
+                    .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-            // 1. Compact Header Row: Pin + Move/Timeline + Battle format & Timestamp
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+                // 1. Clean Header Row: Type/Timeline + Move Name | Compact Format & Timestamp
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (e.isPinned) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_push_pin),
-                                    contentDescription = "ピン留め中",
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
-                        }
-                    }
-                    if (!e.isTimeline) {
-                        TypePillBadge(type = moveTypeKey, compact = true)
-                        Text(
-                            text = e.moveNameJa,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (!e.isTimeline) {
+                            TypePillBadge(type = moveTypeKey, compact = true)
                             Text(
-                                text = "加算 ${e.timelineStepCount}手順",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                        if (e.conditionsSummaryJa.isNotBlank()) {
-                            Text(
-                                text = e.conditionsSummaryJa,
-                                style = MaterialTheme.typography.titleSmall,
+                                text = e.moveNameJa,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ) {
+                                Text(
+                                    text = "加算 ${e.timelineStepCount}手順",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            if (e.conditionsSummaryJa.isNotBlank()) {
+                                Text(
+                                    text = e.conditionsSummaryJa,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                            }
                         }
                     }
-                }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ) {
-                        Text(
-                            text = if (e.battleFormat == "DOUBLES") "ダブル" else "シングル",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
                     Text(
-                        text = dateStr,
+                        text = "$formatLabel · $dateStr",
                         style = ExpressiveTextStyles.microNumeric,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
-            }
 
-            // 2. Reused BottomFloatingResultBar-style Hero Result Card (Left Attacker | Center Result | Right Defender)
-            Surface(
-                shape = ChampUiTokens.SubCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, koTone.accent.copy(alpha = 0.36f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-            ) {
+                // 2. Flat Integrated Result Row (Left Attacker | Center Damage & HP Bar | Right Defender)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     // Left: Attacker Sprite + Spread
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
                         if (item.attackerSpecies != null) {
                             PokemonSpriteIcon(
                                 species = item.attackerSpecies,
                                 isMegaEvolved = e.attackerIsMega,
-                                size = 38.dp
+                                size = 40.dp
                             )
                         }
                         if (atkSpreadLabel.isNotBlank()) {
@@ -524,7 +459,7 @@ private fun CalcHistoryCard(
                     // Center: Damage Range + KO Verdict Pill + Dual-tone Remaining HP Bar + % (& Start HP%)
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -534,8 +469,8 @@ private fun CalcHistoryCard(
                             Text(
                                 text = "${e.minDamage}〜${e.maxDamage}",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 19.sp,
-                                    lineHeight = 21.sp,
+                                    fontSize = 20.sp,
+                                    lineHeight = 22.sp,
                                     fontWeight = FontWeight.Black,
                                     fontFeatureSettings = "tnum"
                                 ),
@@ -629,13 +564,13 @@ private fun CalcHistoryCard(
                     // Right: Defender Sprite + Spread / HP
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
                         if (item.defenderSpecies != null) {
                             PokemonSpriteIcon(
                                 species = item.defenderSpecies,
                                 isMegaEvolved = e.defenderIsMega,
-                                size = 38.dp
+                                size = 40.dp
                             )
                         }
                         if (defSpreadLabel.isNotBlank()) {
@@ -653,57 +588,51 @@ private fun CalcHistoryCard(
                         }
                     }
                 }
-            }
 
-            // 4. Conditions Summary: Color-coded compact chips (Attack=Red, Defense=Blue, Field=Neutral)
-            if (!conditionGroups.isEmpty) {
-                val neutralFieldTone = SectionCardTone(
-                    cardContainer = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    headerContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    headerOnContainer = MaterialTheme.colorScheme.onSurfaceVariant,
-                    accent = MaterialTheme.colorScheme.onSurfaceVariant,
-                    border = MaterialTheme.colorScheme.outlineVariant
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (conditionGroups.attacker.isNotEmpty()) {
-                        HistoryConditionGroupChip(
-                            roleLabel = "攻",
-                            items = conditionGroups.attacker,
-                            tone = sectionTones.attack
-                        )
-                    }
-                    if (conditionGroups.defender.isNotEmpty()) {
-                        HistoryConditionGroupChip(
-                            roleLabel = "防",
-                            items = conditionGroups.defender,
-                            tone = sectionTones.defense
-                        )
-                    }
-                    if (conditionGroups.field.isNotEmpty()) {
-                        HistoryConditionGroupChip(
-                            roleLabel = "場",
-                            items = conditionGroups.field,
-                            tone = neutralFieldTone
-                        )
+                // 3. Conditions Summary: Neutral chips with color-coded leading role badge (Attack=Red, Defense=Blue, Field=Neutral)
+                if (!conditionGroups.isEmpty) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (conditionGroups.attacker.isNotEmpty()) {
+                            HistoryConditionGroupChip(
+                                roleLabel = "攻",
+                                items = conditionGroups.attacker,
+                                badgeContainerColor = sectionTones.attack.headerContainer,
+                                badgeContentColor = sectionTones.attack.headerOnContainer
+                            )
+                        }
+                        if (conditionGroups.defender.isNotEmpty()) {
+                            HistoryConditionGroupChip(
+                                roleLabel = "防",
+                                items = conditionGroups.defender,
+                                badgeContainerColor = sectionTones.defense.headerContainer,
+                                badgeContentColor = sectionTones.defense.headerOnContainer
+                            )
+                        }
+                        if (conditionGroups.field.isNotEmpty()) {
+                            HistoryConditionGroupChip(
+                                roleLabel = "場",
+                                items = conditionGroups.field,
+                                badgeContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                badgeContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
 
-            }
-
-            // 5. Action Row: Slim 32dp pill inside 48dp touch height (transparent vertical padding absorbs card bottom spacing)
+            // 4. Action Row: Neutral 32dp pill inside 48dp touch height + Pin / Copy / Share / Delete icons
             HorizontalDivider(
-                modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                modifier = Modifier.padding(horizontal = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
+                    .padding(start = 14.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -713,21 +642,39 @@ private fun CalcHistoryCard(
                     iconSize = 15.dp,
                     visualHeight = 32.dp,
                     touchHeight = 48.dp,
-                    horizontalPadding = 11.dp,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    horizontalPadding = 12.dp,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = ChampUiTokens.subtleBorder(),
                     onClickLabel = if (e.isTimeline) "キューを復元" else "この履歴を計算画面へ送る",
                     onClick = onSendToCalc
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_push_pin),
-                            contentDescription = if (e.isPinned) "ピン解除" else "ピン留め",
-                            tint = if (e.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
+                        if (e.isPinned) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_push_pin),
+                                        contentDescription = "ピン解除",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_push_pin),
+                                contentDescription = "ピン留め",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
                     IconButton(onClick = onCopy, modifier = Modifier.size(48.dp)) {
                         Icon(
@@ -858,22 +805,23 @@ private fun deduplicateActivatedAbilities(items: List<String>): List<String> {
 private fun HistoryConditionGroupChip(
     roleLabel: String,
     items: List<String>,
-    tone: SectionCardTone
+    badgeContainerColor: Color,
+    badgeContentColor: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = tone.cardContainer,
-        border = BorderStroke(0.8.dp, tone.border.copy(alpha = 0.75f))
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = ChampUiTokens.subtleBorder()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+            modifier = Modifier.padding(start = 5.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = tone.headerContainer,
-                contentColor = tone.headerOnContainer
+                shape = RoundedCornerShape(5.dp),
+                color = badgeContainerColor,
+                contentColor = badgeContentColor
             ) {
                 Text(
                     text = roleLabel,
@@ -885,7 +833,7 @@ private fun HistoryConditionGroupChip(
             Text(
                 text = items.joinToString("・"),
                 style = MaterialTheme.typography.labelMedium,
-                color = tone.headerOnContainer,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

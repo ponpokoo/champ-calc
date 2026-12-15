@@ -60,14 +60,16 @@ import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.DualTypeRow
 import com.pokechamp.calc.ui.components.ExpressiveConnectedButtonGroup
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
 import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
-import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.toVisualKey
 
@@ -152,59 +154,24 @@ internal fun PartyImportDialog(state: PartyImportState, callbacks: PartyScreenCa
                             state.isSaving -> "保存中..."
                             else -> "新規保存"
                         }
-                        Box(
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clip(CircleShape)
-                                .clickable(
-                                    enabled = actionEnabled,
-                                    role = Role.Button,
-                                    onClickLabel = actionLabel,
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        if (preview == null) {
-                                            callbacks.onPreviewPartyImport()
-                                        } else {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            callbacks.onSavePartyImport()
-                                        }
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (actionEnabled) {
-                                    MaterialTheme.colorScheme.primary
+                        HeaderPillButton(
+                            label = actionLabel,
+                            enabled = actionEnabled,
+                            iconRes = if (preview != null) R.drawable.ic_save else null,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            border = null,
+                            onClickLabel = actionLabel,
+                            onClick = {
+                                focusManager.clearFocus()
+                                if (preview == null) {
+                                    callbacks.onPreviewPartyImport()
                                 } else {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                },
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                shadowElevation = if (actionEnabled) 2.dp else 0.dp,
-                                modifier = Modifier.height(38.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 15.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    if (preview != null) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_save),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = actionLabel,
-                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    callbacks.onSavePartyImport()
                                 }
                             }
-                        }
+                        )
                     }
                 }
 
@@ -430,9 +397,9 @@ private fun ImportedMemberPreviewCard(member: ImportedPartyMember) {
 
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = ChampUiTokens.CardShape,
         color = if (species != null) {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            MaterialTheme.colorScheme.surfaceContainerLowest
         } else {
             MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
         },
@@ -509,22 +476,23 @@ private fun ImportedMemberPreviewCard(member: ImportedPartyMember) {
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
+                            AutoShrinkSingleLineText(
                                 text = displayName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                color = MaterialTheme.colorScheme.onSurface,
+                                minFontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
                             )
-                            TypePillBadge(type = species.primaryType.toVisualKey(), compact = true)
-                            val sec = species.secondaryType
-                            if (sec != null && sec != species.primaryType) {
-                                TypePillBadge(type = sec.toVisualKey(), compact = true)
-                            }
+                            DualTypeRow(
+                                primaryType = species.primaryType.toVisualKey(),
+                                secondaryType = species.secondaryType?.toVisualKey(),
+                                compact = false
+                            )
                         }
 
                         Text(
@@ -543,9 +511,10 @@ private fun ImportedMemberPreviewCard(member: ImportedPartyMember) {
                             text = spText,
                             style = ExpressiveTextStyles.statNumeric.copy(
                                 fontSize = 13.sp,
-                                lineHeight = 16.sp
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.Bold
                             ),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

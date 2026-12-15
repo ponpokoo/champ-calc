@@ -40,12 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
-import com.pokechamp.calc.ui.components.ItemSpriteIcon
-import com.pokechamp.calc.ui.components.SlimPillButton
-import com.pokechamp.calc.ui.components.TypePillBadge
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.DualTypeRow
 import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
-import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,7 +62,6 @@ internal fun SavedPokemonBoxSection(
     onSearchFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val sectionTones = LocalSectionToneScheme.current
     val filtered = remember(items, searchQuery) {
         filterSavedPokemon(items, searchQuery)
     }
@@ -138,21 +135,21 @@ internal fun SavedPokemonBoxSection(
                             .clip(ChampUiTokens.CardShape)
                             .clickable { onEdit(item) },
                         shape = ChampUiTokens.CardShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         border = ChampUiTokens.subtleBorder()
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
+                                    .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                // Top Row: Sprite + Name + Types + Item/Nature/Ability
+                                // Top Row: Sprite + Name + Right-aligned Type Pills + Item/Nature/Ability + SP
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     if (sp != null) {
                                         PokemonSpriteWithItemBadge(
@@ -166,54 +163,44 @@ internal fun SavedPokemonBoxSection(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Row(
+                                            modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text(
+                                            AutoShrinkSingleLineText(
                                                 text = item.nickname.ifBlank { sp?.nameJa ?: item.speciesId },
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f, fill = false)
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                minFontSize = 13.sp,
+                                                modifier = Modifier.weight(1f)
                                             )
                                             if (sp != null) {
-                                                TypePillBadge(type = sp.primaryType.toVisualKey(), compact = true)
-                                                val sec = sp.secondaryType
-                                                if (sec != null && sec != sp.primaryType) {
-                                                    TypePillBadge(type = sec.toVisualKey(), compact = true)
-                                                }
+                                                DualTypeRow(
+                                                    primaryType = sp.primaryType.toVisualKey(),
+                                                    secondaryType = sp.secondaryType?.toVisualKey(),
+                                                    compact = false
+                                                )
                                             }
                                         }
 
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            if (!item.itemId.isNullOrBlank()) {
-                                                ItemSpriteIcon(
-                                                    itemId = item.itemId,
-                                                    category = item.itemCategory,
-                                                    size = 14.dp
-                                                )
-                                            }
-                                            Text(
-                                                text = "${item.itemNameJa ?: "道具なし"}・${item.nature.labelJa}・${item.abilityNameJa ?: "特性なし"}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                        Text(
+                                            text = "${item.itemNameJa ?: "道具なし"}・${item.nature.labelJa}・${item.abilityNameJa ?: "特性なし"}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
 
                                         // Unified Compact SP Summary aligned with PartyDetailSlotCard
                                         Text(
                                             text = "${formatCompactSp(item)}  (${item.spread.total}/66)",
                                             style = ExpressiveTextStyles.statNumeric.copy(
-                                                fontSize = 12.5.sp,
-                                                lineHeight = 15.sp
+                                                fontSize = 13.sp,
+                                                lineHeight = 16.sp,
+                                                fontWeight = FontWeight.Bold
                                             ),
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -226,15 +213,15 @@ internal fun SavedPokemonBoxSection(
                                 }
                             }
 
-                            // Bottom Action Row unified with CalcHistoryCard: slim 32dp Attack/Defense pills + Edit/Duplicate/Delete icons
+                            // Bottom Action Row unified with CalcHistoryCard & PartyDetailSlotCard
                             HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
                             )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
+                                    .padding(start = 14.dp, end = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -242,24 +229,12 @@ internal fun SavedPokemonBoxSection(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    SlimPillButton(
-                                        label = "攻撃へ",
-                                        visualHeight = 32.dp,
-                                        touchHeight = 48.dp,
-                                        horizontalPadding = 12.dp,
-                                        containerColor = sectionTones.attack.headerContainer,
-                                        contentColor = sectionTones.attack.headerOnContainer,
-                                        onClickLabel = "攻撃側として計算画面へ送る",
+                                    PartyCalcSendButton(
+                                        isAttack = true,
                                         onClick = { onLoadToCalc(item, true) }
                                     )
-                                    SlimPillButton(
-                                        label = "防御へ",
-                                        visualHeight = 32.dp,
-                                        touchHeight = 48.dp,
-                                        horizontalPadding = 12.dp,
-                                        containerColor = sectionTones.defense.headerContainer,
-                                        contentColor = sectionTones.defense.headerOnContainer,
-                                        onClickLabel = "防御側として計算画面へ送る",
+                                    PartyCalcSendButton(
+                                        isAttack = false,
                                         onClick = { onLoadToCalc(item, false) }
                                     )
                                 }

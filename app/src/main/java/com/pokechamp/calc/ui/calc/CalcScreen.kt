@@ -3,7 +3,6 @@ package com.pokechamp.calc.ui.calc
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,27 +15,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,11 +41,12 @@ import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.ui.components.AbilityQuickPickerSheet
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.HeaderIconButton
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.ItemQuickPickerSheet
 import com.pokechamp.calc.ui.components.MoveQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonQuickPickerSheet
 import com.pokechamp.calc.ui.components.PokemonTypeEditorDialog
-import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.sharePlainText
 import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
@@ -381,10 +377,10 @@ private fun SimpleTopHeaderBar(
     onOpenSettings: () -> Unit
 ) {
     val editing = queueEditNumber != null
-    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.15f
+    val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.1f
     AppTopHeaderBar(
         edgeToEdge = false,
-        contentPadding = PaddingValues(start = 12.dp, end = if (editing) 6.dp else 4.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 6.dp),
         horizontalSpacing = 6.dp,
         containerColor = if (editing) {
             MaterialTheme.colorScheme.primaryContainer
@@ -393,7 +389,7 @@ private fun SimpleTopHeaderBar(
         }
     ) {
         if (queueEditNumber != null) {
-            SlimPillButton(
+            HeaderPillButton(
                 label = if (compact) "中止" else "キャンセル",
                 iconRes = R.drawable.ic_close,
                 onClick = onCancelEdit,
@@ -419,34 +415,14 @@ private fun SimpleTopHeaderBar(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = "入力をリセット",
-                        onClick = onReset
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_restart_alt),
-                            contentDescription = "入力リセット",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
+            HeaderIconButton(
+                iconRes = R.drawable.ic_restart_alt,
+                contentDescription = "入力リセット",
+                onClickLabel = "入力をリセット",
+                onClick = onReset
+            )
         } else {
-            SlimPillButton(
+            HeaderPillButton(
                 label = if (compact) "交代" else "攻防交代",
                 iconRes = R.drawable.ic_swap_vert,
                 onClick = onSwapSides,
@@ -464,39 +440,19 @@ private fun SimpleTopHeaderBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SlimPillButton(
+                HeaderPillButton(
                     label = if (compact) "リセット" else "入力リセット",
                     iconRes = if (compact) null else R.drawable.ic_restart_alt,
                     onClick = onReset,
                     onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット"
                 )
 
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "設定画面を開く",
-                            onClick = onOpenSettings
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_settings),
-                                contentDescription = "設定",
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
+                HeaderIconButton(
+                    iconRes = R.drawable.ic_settings,
+                    contentDescription = "設定",
+                    onClickLabel = "設定画面を開く",
+                    onClick = onOpenSettings
+                )
             }
         }
     }

@@ -38,6 +38,8 @@ import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.LazyListState
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.HeaderIconButton
+import com.pokechamp.calc.ui.components.HeaderPillButton
 import com.pokechamp.calc.ui.components.sharePlainText
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -219,45 +221,32 @@ internal fun QueueScreen(
             )
             if (steps.isNotEmpty()) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (result != null) {
-                        IconButton(
+                        HeaderIconButton(
+                            iconRes = if (savedFlash) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border,
+                            contentDescription = "タイムラインを保存",
+                            contentColor = if (savedFlash) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             onClick = {
                                 onSaveTimeline()
                                 savedFlash = true
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (savedFlash) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
-                                ),
-                                contentDescription = "タイムラインを保存",
-                                tint = if (savedFlash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = onShareTimeline,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "タイムラインを共有",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                            }
+                        )
+                        HeaderIconButton(
+                            iconRes = R.drawable.ic_share,
+                            contentDescription = "タイムラインを共有",
+                            onClick = onShareTimeline
+                        )
                     }
-                    SlimPillButton(
+                    HeaderPillButton(
                         label = "全消去",
-                        horizontalPadding = 9.dp,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        border = ChampUiTokens.subtleBorder(),
                         onClickLabel = "キューをすべて削除",
                         onClick = { clearRequested = true }
                     )

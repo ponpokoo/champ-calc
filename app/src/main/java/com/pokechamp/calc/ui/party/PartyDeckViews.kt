@@ -65,15 +65,14 @@ import kotlin.math.abs
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.model.ItemCategory
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.HeaderIconButton
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.DualTypeRow
 import com.pokechamp.calc.ui.components.ItemSpriteIcon
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
-import com.pokechamp.calc.ui.components.SlimPillButton
-import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.theme.ChampUiTokens
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
-import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.toVisualKey
 
 @Composable
@@ -234,7 +233,7 @@ private fun PartyDeckCard(
             .clip(ChampUiTokens.CardShape)
             .clickable(onClick = onClick),
         shape = ChampUiTokens.CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = ChampUiTokens.subtleBorder()
     ) {
         Column(
@@ -455,17 +454,11 @@ internal fun PartyDetailScreenContent(
             }
 
             Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_tune),
-                        contentDescription = "パーティ設定",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                HeaderIconButton(
+                    iconRes = R.drawable.ic_tune,
+                    contentDescription = "パーティ設定",
+                    onClick = { menuExpanded = true }
+                )
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false }
@@ -623,7 +616,6 @@ private fun PartyDetailSlotCard(
 ) {
     val poke = slot.pokemon
     val species = poke?.species
-    val sectionTones = LocalSectionToneScheme.current
 
     val borderColor = when {
         isDragging -> MaterialTheme.colorScheme.primary
@@ -643,7 +635,6 @@ private fun PartyDetailSlotCard(
         color = when {
             isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
             isSwapSource -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
-            poke != null -> MaterialTheme.colorScheme.surfaceContainerLow
             else -> MaterialTheme.colorScheme.surfaceContainerLowest
         },
         border = BorderStroke(borderWidth, borderColor)
@@ -707,14 +698,14 @@ private fun PartyDetailSlotCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = ChampUiTokens.CardInnerPadding, end = ChampUiTokens.CardInnerPadding, top = 8.dp, bottom = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(ChampUiTokens.ListCardRowSpacing)
+                            .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Top Row: Sprite + Overlaid Item Badge | Name + Full Type Pills + Item/Nature/Ability + SP
+                        // Top Row: Sprite + Overlaid Item Badge | Name + Right-aligned Type Pills + Item/Nature/Ability + SP
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             PokemonSpriteWithItemBadge(
                                 poke = poke,
@@ -726,22 +717,23 @@ private fun PartyDetailSlotCard(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(
+                                    AutoShrinkSingleLineText(
                                         text = poke.nickname.ifBlank { species.nameJa },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        minFontSize = 13.sp,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    TypePillBadge(type = species.primaryType.toVisualKey(), compact = true)
-                                    val sec = species.secondaryType
-                                    if (sec != null && sec != species.primaryType) {
-                                        TypePillBadge(type = sec.toVisualKey(), compact = true)
-                                    }
+                                    DualTypeRow(
+                                        primaryType = species.primaryType.toVisualKey(),
+                                        secondaryType = species.secondaryType?.toVisualKey(),
+                                        compact = false
+                                    )
                                 }
 
                                 Text(
@@ -756,16 +748,17 @@ private fun PartyDetailSlotCard(
                                     text = formatCompactSp(poke),
                                     style = ExpressiveTextStyles.statNumeric.copy(
                                         fontSize = 13.sp,
-                                        lineHeight = 16.sp
+                                        lineHeight = 16.sp,
+                                        fontWeight = FontWeight.Bold
                                     ),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
 
-                        // Full 4-move 2x2 Grid (full width so move names never truncate unnecessarily)
+                        // Full 4-move 2x2 Grid unified with CalcHistoryCard chips
                         if (poke.moves.isNotEmpty()) {
                             PartyMoveMiniGrid(moves = poke.moves)
                         }
@@ -773,13 +766,13 @@ private fun PartyDetailSlotCard(
 
                     // Bottom Action Row unified with CalcHistoryCard & BOX Card
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = ChampUiTokens.CardInnerPadding),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = ChampUiTokens.CardInnerPadding, end = 4.dp),
+                            .padding(start = 14.dp, end = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -787,26 +780,16 @@ private fun PartyDetailSlotCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            SlimPillButton(
-                                label = "攻撃へ",
-                                visualHeight = 32.dp,
-                                touchHeight = 48.dp,
-                                horizontalPadding = 12.dp,
-                                containerColor = sectionTones.attack.headerContainer,
-                                contentColor = sectionTones.attack.headerOnContainer,
-                                onClickLabel = "攻撃側として計算画面へ送る",
+                            PartyCalcSendButton(
+                                isAttack = true,
+                                enabled = !isSwapModeActive,
                                 onClick = {
                                     if (!isSwapModeActive) onLoadToCalc(poke, true)
                                 }
                             )
-                            SlimPillButton(
-                                label = "防御へ",
-                                visualHeight = 32.dp,
-                                touchHeight = 48.dp,
-                                horizontalPadding = 12.dp,
-                                containerColor = sectionTones.defense.headerContainer,
-                                contentColor = sectionTones.defense.headerOnContainer,
-                                onClickLabel = "防御側として計算画面へ送る",
+                            PartyCalcSendButton(
+                                isAttack = false,
+                                enabled = !isSwapModeActive,
                                 onClick = {
                                     if (!isSwapModeActive) onLoadToCalc(poke, false)
                                 }
