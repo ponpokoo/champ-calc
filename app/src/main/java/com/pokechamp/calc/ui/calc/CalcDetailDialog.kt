@@ -1101,7 +1101,7 @@ private fun TraceLineList(lines: List<CalculationTraceLine>) {
     }
 }
 
-private fun statLabelJa(stat: StatType): String = when (stat) {
+internal fun statLabelJa(stat: StatType): String = when (stat) {
     StatType.HP -> "HP"
     StatType.ATK -> "攻撃"
     StatType.DEF -> "防御"

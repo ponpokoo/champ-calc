@@ -5,11 +5,13 @@ import com.pokechamp.calc.domain.engine.TimelineSimulator
 import com.pokechamp.calc.domain.engine.resolveDamageMove
 import com.pokechamp.calc.domain.model.BattleSide
 import com.pokechamp.calc.domain.model.FixedEventType
+import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.TimelineStart
 import com.pokechamp.calc.domain.model.TimelineStep
 import java.util.UUID
 
 internal fun CalcUiState.addCurrentAttack(id: String, overwrite: Boolean): CalcUiState {
+    if (queueEdit != null) return this
     if (overwrite && !isQueueOverwriteDialogOpen) return this
     val atk = attacker ?: return this
     val def = defender ?: return this
@@ -19,13 +21,27 @@ internal fun CalcUiState.addCurrentAttack(id: String, overwrite: Boolean): CalcU
     if (!replacesQueue && timelineSteps.hasReachedManualAttackLimit()) {
         return copy(isQueueOverwriteDialogOpen = false)
     }
+    val start = if (replacesQueue) null else timelineStart
+    val attackerBase = if (start == null) null else firstAttacker(atk.species.queueIdentityKey)
+    val attack = captureAttack(id, atk.withBuild(attackerBase), def.withBuild(start?.defender), move)
+    val steps = if (replacesQueue) listOf(attack) else timelineSteps + attack
+    return copy(
+        timelineStart = start ?: captureQueueStart(def),
+        timelineSteps = steps,
+        isQueueOverwriteDialogOpen = false
+    ).recalculateQueue()
+}
+
+internal fun CalcUiState.captureAttack(
+    id: String, atk: BattleSide, def: BattleSide, move: MoveData
+): TimelineStep.AttackSnapshot {
     val attackField = if (move.isShellSideArm) {
         val category = resolveDamageMove(atk, def, move, field).category
         field.copy(shellSideArmCategory = category)
     } else {
         field
     }
-    val attack = TimelineStep.AttackSnapshot(
+    return TimelineStep.AttackSnapshot(
         id = id,
         labelJa = "${atk.species.nameJa} の ${move.nameJa}",
         attacker = atk,
@@ -34,13 +50,6 @@ internal fun CalcUiState.addCurrentAttack(id: String, overwrite: Boolean): CalcU
         hitCountOverride = field.manualHitCount,
         defender = def.copy(currentHpPercent = 100)
     )
-    val start = if (replacesQueue) null else timelineStart
-    val steps = if (replacesQueue) listOf(attack) else timelineSteps + attack
-    return copy(
-        timelineStart = start ?: captureQueueStart(def),
-        timelineSteps = steps,
-        isQueueOverwriteDialogOpen = false
-    ).recalculateQueue()
 }
 
 private fun CalcUiState.captureQueueStart(defender: BattleSide) =

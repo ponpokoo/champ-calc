@@ -7,9 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,9 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokechamp.calc.R
@@ -42,7 +45,6 @@ import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.GimmickState
 import com.pokechamp.calc.domain.model.KoVerdict
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.TimelineResult
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.PokemonSpriteIcon
@@ -66,13 +68,16 @@ internal fun BottomFloatingResultBar(
     defender: BattleSide,
     move: MoveData,
     result: DamageResult?,
-    timelineSteps: List<TimelineStep>,
-    timelineResult: TimelineResult?,
-    canAddAttack: Boolean,
+    state: CalcUiState,
     onOpenDetailDialog: () -> Unit,
-    onOpenTimelineSheet: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onFinishEdit: (Boolean) -> Unit,
     onAddCurrentToQueue: () -> Unit
 ) {
+    val timelineSteps = state.timelineSteps
+    val timelineResult = state.timelineResult
+    val canAddAttack = move.isDamageCalculable &&
+        (state.hasDifferentQueueTarget || !timelineSteps.hasReachedManualAttackLimit())
     val semantics = LocalBattleSemanticColors.current
     val typeColors = LocalTypeColorScheme.current
     val atkStats = StatCalculator.calculateAll(attacker)
@@ -111,6 +116,10 @@ internal fun BottomFloatingResultBar(
         else -> "—"
     }
 
+    val edit = state.queueEdit
+    val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }
+    val hasMultiAttack = edit == null && enabledAttackCount >= 2 && timelineResult != null
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -119,18 +128,22 @@ internal fun BottomFloatingResultBar(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 5.dp,
         shadowElevation = 4.dp,
-        border = ChampUiTokens.subtleBorder()
+        border = if (edit != null) {
+            BorderStroke(ChampUiTokens.EmphasizedBorderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        } else {
+            ChampUiTokens.subtleBorder()
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 9.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            // 1. Compact active weather/terrain & fixed-event strip (only when present)
+            // 1. Compact strip: Combined Queue Verdict (2+ attacks) + active weather/terrain & fixed-event chips
             val envImpacts = result?.environmentImpacts.orEmpty()
             val appliedFixed = result?.appliedFixedDamage.orEmpty()
-            if (envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
+            if (hasMultiAttack || envImpacts.isNotEmpty() || appliedFixed.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -138,6 +151,69 @@ internal fun BottomFloatingResultBar(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val summaryResult = timelineResult?.takeIf { hasMultiAttack }
+                    if (summaryResult != null) {
+                        val summaryTone = when (summaryResult.finalKoVerdict) {
+                            KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
+                            KoVerdict.RANDOM_KO -> semantics.rollKo
+                            KoVerdict.GUARANTEED_SURVIVE -> semantics.safeSurvive
+                        }
+                        val summary = when (summaryResult.finalKoVerdict) {
+                            KoVerdict.GUARANTEED_KO -> "確定撃破"
+                            KoVerdict.RANDOM_KO -> "撃破 ${(summaryResult.finalKoProbability * 100.0).roundToInt()}%"
+                            KoVerdict.GUARANTEED_SURVIVE -> "残 ${summaryResult.remainingPctMin}%"
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            border = ChampUiTokens.subtleBorder(),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable(onClick = onOpenQueue)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 8.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_queue_list),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "合算",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = summaryTone.container,
+                                    contentColor = summaryTone.onContainer
+                                ) {
+                                    Text(
+                                        text = summary,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                                    )
+                                }
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chevron_right),
+                                    contentDescription = "キューを開く",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
                     appliedFixed.forEach { ev ->
                         Surface(
                             shape = CircleShape,
@@ -191,265 +267,247 @@ internal fun BottomFloatingResultBar(
                 }
             }
 
-            // 2. Primary Hero Result Card (Tap -> CalcDetailDialog)
-            Surface(
-                shape = ChampUiTokens.SubCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, koTone.accent.copy(alpha = 0.36f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(ChampUiTokens.SubCardShape)
-                    .clickable(enabled = result != null, onClick = onOpenDetailDialog)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    // Left: Attacker Sprite + Bold Stat
-                    Column(
-                        modifier = Modifier.widthIn(min = 44.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
-                    ) {
-                        PokemonSpriteIcon(
-                            species = attacker.species,
-                            isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
-                            size = 38.dp
-                        )
-                        Text(
-                            text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
-                            style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 10.5.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    // Center: Prominent Damage Range + Semantic Verdict Badge + HP Bar + %
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val displayMinDamage = result?.minDamage
-                            val displayMaxDamage = result?.maxDamage
-                            AutoShrinkSingleLineText(
-                                text = if (displayMinDamage != null && displayMaxDamage != null) {
-                                    "${displayMinDamage}〜${displayMaxDamage}"
-                                } else {
-                                    "—"
-                                },
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 19.sp,
-                                    lineHeight = 21.sp,
-                                    fontWeight = FontWeight.Black,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Black,
-                                minFontSize = 14.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = koTone.container,
-                                contentColor = koTone.onContainer,
-                                border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.45f))
-                            ) {
-                                AutoShrinkSingleLineText(
-                                    text = shortVerdict,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = koTone.onContainer,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    minFontSize = 10.sp,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-
-                        // Dual-tone remaining HP bar
-                        val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
-                        val startHp = result?.defenderStartHpRange?.maxHp ?: 0
-                        val remMaxFrac = result?.let {
-                            val remaining = it.remainingHpRange?.last ?: (startHp - it.minDamage)
-                            (remaining / maxHpF).coerceIn(0f, 1f)
-                        } ?: 1f
-                        val remMinFrac = result?.let {
-                            val remaining = it.remainingHpRange?.first ?: (startHp - it.maxDamage)
-                            (remaining / maxHpF).coerceIn(0f, 1f)
-                        } ?: 1f
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        ) {
-                            if (remMaxFrac > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(remMaxFrac)
-                                        .height(6.dp)
-                                        .clip(CircleShape)
-                                        .background(barColor.copy(alpha = 0.42f))
-                                )
-                            }
-                            if (remMinFrac > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(remMinFrac)
-                                        .height(6.dp)
-                                        .clip(CircleShape)
-                                        .background(barColor)
-                                )
-                            }
-                        }
-
-                        val displayMinPct = result?.minPercent
-                        val displayMaxPct = result?.maxPercent
-                        Text(
-                            text = if (displayMinPct != null && displayMaxPct != null) {
-                                String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
-                            } else {
-                                "0.0% 〜 0.0%"
-                            },
-                            style = ExpressiveTextStyles.statNumeric.copy(
-                                fontSize = 13.sp,
-                                lineHeight = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    // Right: Defender Sprite + Bold H / BD Stat
-                    Column(
-                        modifier = Modifier.widthIn(min = 44.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
-                    ) {
-                        PokemonSpriteIcon(
-                            species = defender.species,
-                            isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
-                            size = 38.dp
-                        )
-                        Text(
-                            text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
-                            style = ExpressiveTextStyles.microNumeric.copy(
-                                fontSize = 10.5.sp,
-                                lineHeight = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-            }
-
-            // 3. Subtle Secondary Controls Row: Compact Queue + Add to Queue + Voice Input
-            val enabledAttackCount = timelineSteps.count { it is TimelineStep.AttackSnapshot && it.enabled }
-            val queueCount = timelineSteps.manualAttackCount()
-            val hasMultiAttack = enabledAttackCount >= 2 && timelineResult != null
-            val queueText = if (hasMultiAttack) {
-                val summary = when (timelineResult.finalKoVerdict) {
-                    KoVerdict.GUARANTEED_KO -> "確定"
-                    KoVerdict.RANDOM_KO -> "撃破${(timelineResult.finalKoProbability * 100.0).roundToInt()}%"
-                    KoVerdict.GUARANTEED_SURVIVE -> "残${timelineResult.remainingPctMin}%"
-                }
-                "キュー($queueCount) 合算:$summary"
-            } else {
-                "キュー($queueCount)"
-            }
-
+            // 2. Primary Hero Result Card (Tap -> CalcDetailDialog) + Inline "+ キュー" Button (normal mode)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Compact neutral Queue button (never overpowers the primary calculation result)
                 Surface(
-                    shape = ChampUiTokens.ControlShape,
-                    color = ChampUiTokens.neutralContainer(selected = hasMultiAttack),
-                    contentColor = ChampUiTokens.neutralContent(selected = hasMultiAttack),
-                    border = ChampUiTokens.neutralBorder(selected = hasMultiAttack),
+                    shape = ChampUiTokens.SubCardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, koTone.accent.copy(alpha = 0.36f)),
                     modifier = Modifier
-                        .weight(1.1f)
-                        .height(32.dp)
-                        .clip(ChampUiTokens.ControlShape)
-                        .clickable(onClick = onOpenTimelineSheet)
+                        .weight(1f)
+                        .heightIn(min = 58.dp)
+                        .clip(ChampUiTokens.SubCardShape)
+                        .clickable(enabled = result != null, onClick = onOpenDetailDialog)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_queue_list),
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = queueText,
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = if (hasMultiAttack) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        // Left: Attacker Sprite + Bold Stat
+                        Column(
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                        ) {
+                            PokemonSpriteIcon(
+                                species = attacker.species,
+                                isMegaEvolved = attacker.gimmick is GimmickState.MegaEvolved || attacker.species.isMega,
+                                size = 36.dp
+                            )
+                            Text(
+                                text = "${atkStatType.shortLabel}${atkStats[atkStatType]}",
+                                style = ExpressiveTextStyles.microNumeric.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+
+                        // Center: Prominent Damage Range + Semantic Verdict Badge + HP Bar + %
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            val stacked = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.1f
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically,
+                                maxItemsInEachRow = if (stacked) 1 else 2
+                            ) {
+                                val displayMinDamage = result?.minDamage
+                                val displayMaxDamage = result?.maxDamage
+                                AutoShrinkSingleLineText(
+                                    text = if (displayMinDamage != null && displayMaxDamage != null) {
+                                        "${displayMinDamage}〜${displayMaxDamage}"
+                                    } else {
+                                        "—"
+                                    },
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 18.sp,
+                                        lineHeight = 20.sp,
+                                        fontWeight = FontWeight.Black,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Black,
+                                    minFontSize = 13.sp,
+                                    modifier = if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f)
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = koTone.container,
+                                    contentColor = koTone.onContainer,
+                                    border = BorderStroke(0.8.dp, koTone.accent.copy(alpha = 0.45f))
+                                ) {
+                                    AutoShrinkSingleLineText(
+                                        text = shortVerdict,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = koTone.onContainer,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        minFontSize = 9.5.sp,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            // Dual-tone remaining HP bar
+                            val maxHpF = (result?.defenderMaxHp ?: 1).coerceAtLeast(1).toFloat()
+                            val startHp = result?.defenderStartHpRange?.maxHp ?: 0
+                            val remMaxFrac = result?.let {
+                                val remaining = it.remainingHpRange?.last ?: (startHp - it.minDamage)
+                                (remaining / maxHpF).coerceIn(0f, 1f)
+                            } ?: 1f
+                            val remMinFrac = result?.let {
+                                val remaining = it.remainingHpRange?.first ?: (startHp - it.maxDamage)
+                                (remaining / maxHpF).coerceIn(0f, 1f)
+                            } ?: 1f
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            ) {
+                                if (remMaxFrac > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(remMaxFrac)
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(barColor.copy(alpha = 0.42f))
+                                    )
+                                }
+                                if (remMinFrac > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(remMinFrac)
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(barColor)
+                                    )
+                                }
+                            }
+
+                            val displayMinPct = result?.minPercent
+                            val displayMaxPct = result?.maxPercent
+                            AutoShrinkSingleLineText(
+                                text = if (displayMinPct != null && displayMaxPct != null) {
+                                    String.format(Locale.JAPAN, "%.1f%% 〜 %.1f%%", displayMinPct, displayMaxPct)
+                                } else {
+                                    "0.0% 〜 0.0%"
+                                },
+                                style = ExpressiveTextStyles.statNumeric.copy(
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                minFontSize = 10.sp
+                            )
+                        }
+
+                        // Right: Defender Sprite + Bold H / BD Stat
+                        Column(
+                            modifier = Modifier.widthIn(min = 42.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                        ) {
+                            PokemonSpriteIcon(
+                                species = defender.species,
+                                isMegaEvolved = defender.gimmick is GimmickState.MegaEvolved || defender.species.isMega,
+                                size = 36.dp
+                            )
+                            Text(
+                                text = "H${defStats.hp} ${defStatType.shortLabel}${defStats[defStatType]}",
+                                style = ExpressiveTextStyles.microNumeric.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
 
+                val actionEnabled = if (edit != null) {
+                    move.isDamageCalculable && !state.hasDifferentQueueTarget
+                } else {
+                    canAddAttack
+                }
+                val actionIcon = if (edit != null) R.drawable.ic_check else R.drawable.ic_add
+                val actionLabel = when {
+                    edit != null -> "上書き"
+                    canAddAttack || !move.isDamageCalculable -> "キュー"
+                    else -> "上限"
+                }
+                val actionDesc = when {
+                    edit != null -> "キュー #${edit.number} を上書き"
+                    canAddAttack -> "現在の技をキューに追加"
+                    else -> "キュー追加上限"
+                }
                 Surface(
-                    shape = ChampUiTokens.ControlShape,
-                    color = if (canAddAttack) {
+                    shape = ChampUiTokens.SubCardShape,
+                    color = if (actionEnabled) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.surfaceContainer
                     },
-                    contentColor = if (canAddAttack) {
+                    contentColor = if (actionEnabled) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    border = if (canAddAttack) null else ChampUiTokens.subtleBorder(),
+                    border = if (actionEnabled) null else ChampUiTokens.subtleBorder(),
                     modifier = Modifier
-                        .weight(0.9f)
-                        .height(32.dp)
-                        .clip(ChampUiTokens.ControlShape)
-                        .clickable(enabled = canAddAttack, onClick = onAddCurrentToQueue)
+                        .width(52.dp)
+                        .fillMaxHeight()
+                        .heightIn(min = 58.dp)
+                        .clip(ChampUiTokens.SubCardShape)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = actionDesc
+                        }
+                        .clickable(enabled = actionEnabled) {
+                            if (edit != null) onFinishEdit(true) else onAddCurrentToQueue()
+                        }
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    Column(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
+                        Icon(
+                            painter = painterResource(actionIcon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Text(
-                            text = if (canAddAttack || !move.isDamageCalculable) "+ キュー追加" else "追加上限",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp
+                            ),
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             softWrap = false

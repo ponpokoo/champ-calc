@@ -27,6 +27,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import com.pokechamp.calc.ui.calc.QueueScreen
+import com.pokechamp.calc.ui.calc.hasQueueEdits
+import com.pokechamp.calc.ui.calc.manualAttackCount
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,8 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pokechamp.calc.R
 import com.pokechamp.calc.data.local.CalcHistoryRepository
@@ -56,6 +68,7 @@ import com.pokechamp.calc.data.local.UserPreferencesRepository
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.ui.calc.CalcScreen
 import com.pokechamp.calc.ui.calc.CalcViewModel
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.history.CalcHistoryScreen
@@ -67,6 +80,7 @@ import com.pokechamp.calc.ui.settings.SettingsViewModel
 import com.pokechamp.calc.ui.theme.AppThemeMode
 import com.pokechamp.calc.ui.theme.ChampionsCalcTheme
 import com.pokechamp.calc.ui.theme.ExpressiveMotion
+import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -75,18 +89,19 @@ enum class AppDestination(
     val labelJa: String,
     @DrawableRes val iconRes: Int
 ) {
-    CALC("ダメージ計算", R.drawable.ic_calculate),
-    HISTORY("計算履歴", R.drawable.ic_history),
+    CALC("計算", R.drawable.ic_calculate),
+    QUEUE("キュー", R.drawable.ic_queue_list),
+    HISTORY("履歴", R.drawable.ic_history),
     PARTY("パーティ", R.drawable.ic_groups)
 }
 
-private val NavPillHeight = 52.dp
+private val NavPillHeight = 60.dp
 private val NavPillVerticalPadding = 6.dp
 
 /**
  * Root Composable entry point for MainActivity.
- * Features a sleek Material 3 Expressive Floating 3-Tab Bottom Pill Navigation
- * (ダメージ計算 / 計算履歴 / パーティ) shared cleanly across all screens with zero ads.
+ * Features a sleek Material 3 Expressive Floating 4-Tab Bottom Pill Navigation
+ * (計算 / キュー / 履歴 / パーティ) shared cleanly across all screens with zero ads.
  */
 @Composable
 fun PokeChampAppRoot(
@@ -126,6 +141,9 @@ fun PokeChampAppRoot(
 
     val scrollScope = rememberCoroutineScope()
     val calcScrollState = rememberScrollState()
+    val queueListState = rememberLazyListState()
+    val queueContent = rememberSaveableStateHolder()
+    val editScrollState = rememberScrollState()
     val historyListState = rememberLazyListState()
     val partyScreenState = rememberSaveableStateHolder()
     val partyScrollRequests = remember { Channel<Unit>(Channel.CONFLATED) }
@@ -150,10 +168,39 @@ fun PokeChampAppRoot(
     val calcState by calcViewModel.uiState.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
 
+    var pendingTab by rememberSaveable { mutableStateOf<AppDestination?>(null) }
+
+    fun finishEdit(save: Boolean, destination: AppDestination = AppDestination.QUEUE) {
+        if (!calcViewModel.finishEdit(save)) return
+        // Remove the temporary calculator visit from the back stack.
+        if (tabHistory.last() == AppDestination.CALC && tabHistory.size > 1) {
+            tabHistory = ArrayList(tabHistory.dropLast(1))
+        }
+        openTab(destination)
+    }
+
+    fun leaveEditor(destination: AppDestination) {
+        if (calcState.hasQueueEdits) pendingTab = destination else finishEdit(false, destination)
+    }
+
+    BackHandler(enabled = calcState.queueEdit != null && !isSettingsOpen) { leaveEditor(AppDestination.QUEUE) }
+
     ChampionsCalcTheme(
         themeMode = AppThemeMode.LIGHT,
         dynamicColor = prefs.dynamicColor
     ) {
+        pendingTab?.let { destination ->
+            AlertDialog(
+                onDismissRequest = { pendingTab = null },
+                title = { Text("編集中の変更を破棄しますか？") },
+                confirmButton = {
+                    TextButton(onClick = { pendingTab = null; finishEdit(false, destination) }) {
+                        Text("破棄", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { pendingTab = null }) { Text("編集を続ける") } }
+            )
+        }
         Surface(
             modifier = modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface
@@ -198,12 +245,30 @@ fun PokeChampAppRoot(
                                 AppDestination.CALC -> CalcScreen(
                                     state = calcState,
                                     callbacks = calcViewModel,
+                                    onOpenQueue = { openTab(AppDestination.QUEUE) },
+                                    onFinishEdit = { finishEdit(it) },
                                     onOpenSettings = { isSettingsOpen = true },
                                     modifier = Modifier
                                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
                                         .padding(bottom = navPillFootprint),
-                                    scrollState = calcScrollState
+                                    scrollState = if (calcState.queueEdit != null) editScrollState else calcScrollState
                                 )
+
+                                AppDestination.QUEUE -> queueContent.SaveableStateProvider(dest) {
+                                    QueueScreen(
+                                        state = calcState,
+                                        model = calcViewModel,
+                                        timelineListState = queueListState,
+                                        bottomInset = listBottomInset,
+                                        onCalculate = { openTab(AppDestination.CALC) },
+                                        onEdit = { id ->
+                                            if (calcViewModel.startEdit(id)) {
+                                                scrollScope.launch { editScrollState.scrollTo(0) }
+                                                openTab(AppDestination.CALC)
+                                            }
+                                        }
+                                    )
+                                }
 
                                 AppDestination.HISTORY -> {
                                     val historyViewModel: CalcHistoryViewModel = viewModel(
@@ -217,7 +282,9 @@ fun PokeChampAppRoot(
                                         state = historyState,
                                         onSendToCalc = { item ->
                                             if (calcViewModel.loadFromHistory(item.entity)) {
-                                                openTab(AppDestination.CALC)
+                                                val queue = calcViewModel.uiState.value.timelineStart != null
+                                                if (queue) scrollScope.launch { queueListState.scrollToItem(0) }
+                                                openTab(if (queue) AppDestination.QUEUE else AppDestination.CALC)
                                             }
                                         },
                                         onTogglePin = historyViewModel::togglePinned,
@@ -263,16 +330,20 @@ fun PokeChampAppRoot(
                             SystemNavigationBarProtection(Modifier.matchParentSize())
                         }
                         if (!hideNavForSearch) {
-                            FloatingThreeTabNavBar(
+                            FloatingTabNavBar(
                                 current = currentDestination,
+                                queueCount = calcState.timelineSteps.manualAttackCount(),
                                 modifier = Modifier.align(Alignment.BottomCenter),
                                 onSelect = { destination ->
                                     if (destination != tabHistory.last()) {
-                                        openTab(destination)
+                                        if (calcState.queueEdit != null) leaveEditor(destination) else openTab(destination)
                                     } else {
                                         when (destination) {
                                             AppDestination.CALC -> scrollScope.launch {
                                                 calcScrollState.animateScrollTo(0)
+                                            }
+                                            AppDestination.QUEUE -> scrollScope.launch {
+                                                queueListState.animateScrollToItem(0)
                                             }
                                             AppDestination.HISTORY -> scrollScope.launch {
                                                 if (historyListState.canScrollBackward) {
@@ -296,8 +367,9 @@ fun PokeChampAppRoot(
 }
 
 @Composable
-private fun FloatingThreeTabNavBar(
+private fun FloatingTabNavBar(
     current: AppDestination,
+    queueCount: Int,
     onSelect: (AppDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -326,12 +398,13 @@ private fun FloatingThreeTabNavBar(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(4.dp),
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppDestination.entries.forEach { dest ->
                     val selected = dest == current
+                    val showQueueBadge = dest == AppDestination.QUEUE && queueCount > 0
                     val bgColor by animateColorAsState(
                         targetValue = if (selected) {
                             MaterialTheme.colorScheme.primaryContainer
@@ -356,29 +429,56 @@ private fun FloatingThreeTabNavBar(
                             .weight(1f)
                             .fillMaxSize()
                             .clip(CircleShape)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = if (showQueueBadge) {
+                                    "${dest.labelJa}、${queueCount}件"
+                                } else {
+                                    dest.labelJa
+                                }
+                            }
                             .clickable { onSelect(dest) },
                         shape = CircleShape,
                         color = bgColor,
                         contentColor = fgColor
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 6.dp)
+                        Column(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                         ) {
-                            Icon(
-                                painter = painterResource(dest.iconRes),
-                                contentDescription = dest.labelJa,
-                                tint = fgColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
+                            BadgedBox(badge = {
+                                if (showQueueBadge) {
+                                    Badge(
+                                        modifier = Modifier.offset(x = 6.dp, y = (-2).dp),
+                                        containerColor = MaterialTheme.colorScheme.inverseSurface,
+                                        contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                                    ) {
+                                        Text(
+                                            text = queueCount.toString(),
+                                            style = ExpressiveTextStyles.microNumeric.copy(
+                                                fontSize = 10.sp,
+                                                lineHeight = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                            }) {
+                                Icon(
+                                    painter = painterResource(dest.iconRes),
+                                    contentDescription = null,
+                                    tint = fgColor,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            AutoShrinkSingleLineText(
                                 text = dest.labelJa,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 color = fgColor,
-                                maxLines = 1,
-                                softWrap = false
+                                minFontSize = 9.5.sp
                             )
                         }
                     }

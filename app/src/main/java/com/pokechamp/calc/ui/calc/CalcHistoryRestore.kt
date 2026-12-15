@@ -91,7 +91,7 @@ private fun CalcUiState.withHistoryInputs(restored: RestoredCalcSnapshot): CalcU
         timelineSteps = restoredQueueSteps,
         isQueueOverwriteDialogOpen = false,
         isDetailDialogOpen = false,
-        isTimelineSheetOpen = restored.isTimeline,
+        queueEdit = null,
         isVoiceInputSheetOpen = false,
         activePicker = CalcPickerTarget.NONE,
         partyPickerTargetSide = PartyLoadTargetSide.NONE,

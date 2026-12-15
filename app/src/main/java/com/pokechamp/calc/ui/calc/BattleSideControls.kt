@@ -54,7 +54,7 @@ internal fun PokemonHeaderBlock(
     side: BattleSide,
     tone: SectionCardTone,
     allSpecies: List<PokemonSpecies>,
-    onOpenPokemonPicker: () -> Unit,
+    onOpenPokemonPicker: (() -> Unit)?,
     onEditTypes: () -> Unit,
     onToggleMega: (String?) -> Unit,
     onToggleBattleForm: () -> Unit
@@ -76,7 +76,7 @@ internal fun PokemonHeaderBlock(
             modifier = Modifier
                 .weight(1f)
                 .clip(ChampUiTokens.SubCardShape)
-                .clickable(onClick = onOpenPokemonPicker),
+                .clickable(enabled = onOpenPokemonPicker != null) { onOpenPokemonPicker?.invoke() },
             shape = ChampUiTokens.SubCardShape,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             border = ChampUiTokens.subtleBorder()
@@ -140,7 +140,7 @@ internal fun PokemonHeaderBlock(
                                     tone = tone
                                 )
                             }
-                        } else {
+                        } else if (onOpenPokemonPicker != null) {
                             Text(
                                 text = "▸",
                                 style = MaterialTheme.typography.titleSmall,
@@ -150,15 +150,14 @@ internal fun PokemonHeaderBlock(
                     }
 
                     // Row 2: Compact hyphenated base stats (e.g. 108-130-95-80-85-102)
-                    Text(
+                    AutoShrinkSingleLineText(
                         text = "${bs.hp}-${bs.atk}-${bs.def}-${bs.spa}-${bs.spd}-${bs.spe}",
                         style = ExpressiveTextStyles.microNumeric.copy(
                             fontSize = 12.sp,
                             lineHeight = 15.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
+                        minFontSize = 8.sp,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

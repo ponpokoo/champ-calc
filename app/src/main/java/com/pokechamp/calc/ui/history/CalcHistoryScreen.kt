@@ -708,15 +708,15 @@ private fun CalcHistoryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SlimPillButton(
-                    label = "計算へ送る",
-                    iconRes = R.drawable.ic_calculate,
+                    label = if (e.isTimeline) "キューへ" else "計算へ送る",
+                    iconRes = if (e.isTimeline) R.drawable.ic_queue_list else R.drawable.ic_calculate,
                     iconSize = 15.dp,
                     visualHeight = 32.dp,
                     touchHeight = 48.dp,
                     horizontalPadding = 11.dp,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClickLabel = "この履歴を計算画面へ送る",
+                    onClickLabel = if (e.isTimeline) "キューを復元" else "この履歴を計算画面へ送る",
                     onClick = onSendToCalc
                 )
 

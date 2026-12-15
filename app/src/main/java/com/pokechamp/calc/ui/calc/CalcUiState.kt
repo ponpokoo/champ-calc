@@ -29,7 +29,7 @@ internal fun List<TimelineStep>.hasReachedManualAttackLimit(): Boolean =
     manualAttackCount() >= MAX_MANUAL_ATTACK_STEPS
 
 internal val CalcUiState.hasDifferentQueueTarget: Boolean
-    get() = timelineStart?.defender?.species?.id?.let { it != defender?.species?.id } == true
+    get() = timelineStart?.defender?.species?.queueIdentityKey?.let { it != defender?.species?.queueIdentityKey } == true
 
 /** Single-trigger fixed events (ON/OFF toggle, never duplicated); all others can be added repeatedly. */
 fun FixedEventType.isSingleInstanceEvent(): Boolean =
@@ -156,7 +156,7 @@ data class CalcUiState(
     val partyPickerTargetSide: PartyLoadTargetSide = PartyLoadTargetSide.NONE,
     val typeEditorTarget: TypeEditorTarget = TypeEditorTarget.NONE,
     val isDetailDialogOpen: Boolean = false,
-    val isTimelineSheetOpen: Boolean = false,
+    val queueEdit: QueueEdit? = null,
     val isVoiceInputSheetOpen: Boolean = false,
     val showBothDefenseStats: Boolean = false,
     val recentlySaved: Boolean = false,

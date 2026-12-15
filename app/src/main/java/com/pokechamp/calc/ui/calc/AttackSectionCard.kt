@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,16 +51,11 @@ import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.engine.hasStatusAbilityBoost
-import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
-import com.pokechamp.calc.domain.model.DamageResult
-import com.pokechamp.calc.domain.model.FieldState
-import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveData
 import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.NatureModifier
-import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.StatSpread
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.StatusCondition
@@ -83,14 +77,15 @@ internal fun AttackSectionCard(
     attacker: BattleSide,
     defender: BattleSide,
     move: MoveData,
-    quickMoves: List<MoveData>,
-    field: FieldState,
-    damageResult: DamageResult?,
-    allSpecies: List<PokemonSpecies>,
-    allAbilities: List<AbilityData>,
-    allItems: List<ItemData>,
+    state: CalcUiState,
     callbacks: CalcScreenCallbacks
 ) {
+    val field = state.field
+    val quickMoves = state.attackerQuickMoves.filter { it.isDamageCalculable }
+    val damageResult = state.damageResult
+    val allSpecies = state.allSpecies
+    val allAbilities = state.allAbilities
+    val allItems = state.allItems
     val stats = StatCalculator.calculateAll(attacker)
     var showAllyAbilitiesSheet by remember { mutableStateOf(false) }
     val primaryAtkStat = move.attackStat

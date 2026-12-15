@@ -204,7 +204,7 @@ class CalcViewModelTest {
         vm.onClearTimeline()
         assertNull(state.timelineResult)
         assertTrue(vm.loadFromHistory(saved))
-        assertTrue(state.isTimelineSheetOpen)
+        assertNull(state.queueEdit)
         assertEquals(original.timelineStart, state.timelineStart)
         assertEquals(original.timelineSteps, state.timelineSteps)
         assertEquals(original.timelineResult?.finalKoProbability, state.timelineResult?.finalKoProbability)
@@ -331,6 +331,172 @@ class CalcViewModelTest {
         vm.onToggleBattleForm(asAttacker = true)
         assertEquals("morpeko_hangry", state.attacker?.species?.id)
         assertTrue(state.field.powerConditions.fickleBeamDoubled)
+    }
+
+    private val attacks get() = state.timelineSteps.filterIsInstance<TimelineStep.AttackSnapshot>()
+
+    @Test
+    fun queueBuildChangesPreserveStagesAndSeparateNormalInputs() = runTest(dispatcher) {
+        vm.onSelectAttackerSpecies(state.allSpecies.first { it.id == "latios" })
+        vm.onSelectDefenderSpecies(state.allSpecies.first { it.id == "primarina" })
+        vm.onSelectMove(state.allMoves.first { it.id == "luster_purge" })
+        assertTrue(vm.onAddCurrentToQueue())
+        vm.onDefenderStageChange(StatType.SPD, -1)
+        assertTrue(vm.onAddCurrentToQueue())
+        val def = state.timelineStart!!.defender
+        val next = def.copy(nature = Nature.CALM, spread = def.spread.copy(hp = 32, spd = 30))
+        vm.adjust(false, def, next)
+        assertEquals(listOf(0, -1), attacks.map { it.defender!!.stages.spd })
+        assertTrue(attacks.all { it.defender!!.spread == next.spread && it.defender.nature == Nature.CALM })
+        val max = StatCalculator.calculateAll(next).hp
+        assertEquals(max, state.timelineStart!!.maxHp)
+        assertEquals(max, state.timelineResult!!.startHpRange.maxHp)
+        assertEquals(def.spread, state.defender!!.spread)
+        val atk = attacks.first().attacker
+        vm.adjust(true, atk, atk.copy(spread = atk.spread.copy(spa = 20)))
+        assertTrue(vm.onAddCurrentToQueue())
+        assertEquals(20, attacks.last().attacker.spread.spa)
+        assertEquals(next.spread, attacks.last().defender!!.spread)
+        vm.onEditQueueHp(max, max - 1)
+        vm.adjust(false, next, def)
+        assertEquals(StatCalculator.calculateAll(def).hp, state.timelineStart!!.exactHp)
+        val oldMax = state.timelineStart!!.maxHp
+        vm.onEditQueueHp(oldMax, oldMax)
+        vm.adjust(false, def, next)
+        assertEquals(max, state.timelineStart!!.exactHp)
+        vm.onEditQueueHp(max, max / 2)
+        vm.adjust(false, next, next.copy(itemId = BattleIds.SITRUS_BERRY, itemActive = true))
+        assertTrue(state.timelineResult!!.sitrusTriggerProbability > 0.0)
+    }
+
+    @Test
+    fun editAndDuplicatePreserveIdsOrderEnabledFlagsAndEquipment() = runTest(dispatcher) {
+        vm.onSelectAttackerItem(state.allItems.first { it.id == "normal_gem" })
+        vm.onAddCurrentToQueue()
+        val first = attacks.single()
+        vm.duplicate(first.id)
+        val second = attacks.last()
+        assertTrue(first.id != second.id)
+        assertEquals(first, second.copy(id = first.id))
+        vm.onToggleTimelineStep(second.id, false)
+        vm.onSelectWeather(Weather.SUN)
+        vm.onDefenderHpPercentChange(75)
+        val original = state
+        assertTrue(vm.startEdit(second.id))
+        assertFalse(state.hasQueueEdits)
+        vm.onSwapSides()
+        vm.onSelectDefenderSpecies(state.allSpecies.first { it.id == "garchomp" })
+        vm.onOpenPartyPicker(false)
+        assertEquals(PartyLoadTargetSide.NONE, state.partyPickerTargetSide)
+        assertFalse(state.hasQueueEdits)
+        assertFalse(vm.onAddCurrentToQueue())
+        vm.onSelectWeather(Weather.RAIN)
+        assertTrue(state.hasQueueEdits)
+        assertTrue(vm.finishEdit(false))
+        assertEquals(original.timelineSteps, state.timelineSteps)
+        assertEquals(original.field, state.field)
+        assertEquals(original.defenderHpInput, state.defenderHpInput)
+        assertTrue(vm.startEdit(second.id))
+        vm.onSelectAttackerItem(null)
+        vm.onAttackerSpChange(StatType.SPA, 14)
+        vm.onSelectWeather(Weather.RAIN)
+        assertTrue(vm.finishEdit(true))
+        assertEquals(original.attacker, state.attacker)
+        assertEquals(original.field, state.field)
+        assertEquals(listOf(first.id, second.id), attacks.map { it.id })
+        assertEquals(listOf("normal_gem", null), attacks.map { it.attacker.itemId })
+        assertTrue(attacks.all { it.attacker.spread.spa == 14 })
+        assertFalse(attacks.last().enabled)
+        assertEquals(Weather.RAIN, attacks.last().field.weather)
+        val saved = state
+        vm.onSaveTimelineResult()
+        runCurrent()
+        vm.onClearTimeline()
+        assertTrue(vm.loadFromHistory(history.entries.value.single()))
+        assertEquals(saved.timelineSteps, state.timelineSteps)
+        repeat(12) { vm.duplicate(first.id) }
+        assertEquals(10, attacks.size)
+    }
+
+    @Test
+    fun queueKeysAndStatsRespectFormsMirrorsAndMoveRules() {
+        fun species(id: String) = state.allSpecies.first { it.id == id }
+        assertEquals("morpeko", species("morpeko_hangry").queueIdentityKey)
+        assertEquals("raichu_alola", species("raichu_alola").queueIdentityKey)
+        vm.onSelectAttackerSpecies(species("venusaur"))
+        vm.onSelectDefenderSpecies(species("venusaur"))
+        vm.onSelectMove(state.allMoves.first { it.id == "psyshock" })
+        assertTrue(vm.onAddCurrentToQueue())
+        vm.onToggleDefenderMega(species("venusaur").megaForms.first().megaPokemonId)
+        assertTrue(vm.onAddCurrentToQueue())
+        val def = state.timelineStart!!.defender
+        val mega = attacks.last().defender!!
+        assertEquals(listOf(StatType.HP, StatType.DEF), attacks.queueStats(def, false))
+        vm.adjust(false, def, def.copy(abilityId = null, itemId = BattleIds.SITRUS_BERRY, spread = def.spread.copy(hp = 22)))
+        assertEquals(mega.abilityId, attacks.last().defender!!.abilityId)
+        assertEquals(mega.itemId, attacks.last().defender!!.itemId)
+        assertTrue(attacks.all { it.attacker.spread.hp == 0 && it.defender!!.spread.hp == 22 })
+        vm.onSelectMove(state.allMoves.first { it.id == "shell_side_arm" })
+        vm.onSelectShellSideArmCategory(MoveCategory.SPECIAL)
+        assertTrue(vm.onAddCurrentToQueue())
+        assertEquals(listOf(StatType.HP, StatType.DEF, StatType.SPD), attacks.queueStats(def, false))
+    }
+
+    @Test
+    fun percentageStartAndLegacyDifferencesSurviveUnrelatedEdits() {
+        vm.onDefenderHpPercentChange(67)
+        vm.onAddCurrentToQueue()
+        val original = attacks.single()
+        val def = state.timelineStart!!.defender
+        vm.adjust(false, def, def.copy(spread = def.spread.copy(hp = 19)))
+        assertNull(state.timelineStart!!.exactHp)
+        assertEquals(67, state.timelineStart!!.hpInput.percent)
+        assertEquals(67, state.timelineResult!!.startHpRange.percent)
+        val legacy = original.copy(id = "legacy", useDefenderItemSnapshot = true, defender = null,
+            defenderItemId = BattleIds.ORAN_BERRY, defenderItemActive = true,
+            attacker = original.attacker.copy(spread = original.attacker.spread.copy(atk = 7)))
+        val restored = state.copy(timelineSteps = listOf(attacks.single(), legacy)).recalculateQueue()
+        val edited = restored.startQueueEdit(original.id)
+        val saved = edited.copy(field = edited.field.copy(isCriticalHit = true)).commitQueueEdit()
+        assertEquals(legacy, saved.timelineSteps.last())
+        val changed = saved.adjustQueue(false, def, def.copy(spread = def.spread.copy(hp = 10)))
+        val last = changed.timelineSteps.last() as TimelineStep.AttackSnapshot
+        assertEquals(BattleIds.ORAN_BERRY, last.defender!!.itemId)
+        assertEquals(10, last.defender.spread.hp)
+    }
+
+    @Test
+    fun nonDamageEditCannotCommitAndClearRestoresNormalInputs() {
+        vm.onAddCurrentToQueue()
+        val normal = state
+        vm.startEdit(attacks.single().id)
+        val invalid = state.copy(selectedMove = state.allMoves.first { !it.isDamageCalculable })
+        assertEquals(invalid, invalid.commitQueueEdit())
+        vm.onToggleHelpingHand()
+        vm.onClearTimeline()
+        assertNull(state.queueEdit)
+        assertEquals(normal.field, state.field)
+        assertTrue(state.timelineSteps.isEmpty())
+    }
+
+    @Test
+    fun explicitApplyCopiesBuildButKeepsCalculatorStagesAndQueueIndependent() {
+        vm.onAddCurrentToQueue()
+        val before = state.timelineStart!!.defender
+        val next = before.copy(spread = before.spread.copy(hp = 18), nature = Nature.CALM,
+            itemId = BattleIds.ORAN_BERRY, itemActive = true)
+        vm.adjust(false, before, next)
+        vm.onDefenderStageChange(StatType.SPD, -2)
+        vm.onSelectWeather(Weather.RAIN)
+        assertEquals(before.spread, state.defender!!.spread)
+        val queue = state.timelineSteps
+        vm.applyBuild(false, next)
+        assertEquals(next.spread, state.defender!!.spread)
+        assertEquals(Nature.CALM, state.defender!!.nature)
+        assertEquals(BattleIds.ORAN_BERRY, state.defender!!.itemId)
+        assertEquals(-2, state.defender!!.stages.spd)
+        assertEquals(Weather.RAIN, state.field.weather)
+        assertEquals(queue, state.timelineSteps)
     }
 
     private class RecordingHistory : CalcHistoryRepository {

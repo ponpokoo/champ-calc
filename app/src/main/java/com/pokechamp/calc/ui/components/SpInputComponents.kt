@@ -7,6 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -354,6 +357,7 @@ fun StatAndSpStepperRow(
     onSpChange: (Int) -> Unit,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     resetKey: Any = statLabel.orEmpty(),
+    queueLayout: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
@@ -602,8 +606,11 @@ fun StatAndSpStepperRow(
             }
         }
 
-        // 4) Compact Connected [0 | 32] Quick Chips
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Leave room for the steppers on narrow queue panels.
+        val minimumWidth = if (queueLayout) 365 else 350
+        val quickChips = LocalConfiguration.current.screenWidthDp >= minimumWidth &&
+            LocalDensity.current.fontScale <= 1.1f
+        if (quickChips) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             CompactConnectedPill(
                 label = "0",
                 selected = sp == 0,
@@ -632,9 +639,11 @@ fun StatAndSpStepperRow(
 
         Spacer(Modifier.weight(1f))
 
-        // 5) Compact Connected [− | +] Stepper (36dp height)
+        // 5) Compact Connected [− | +] Stepper (visual 36dp, expanded 48dp touch height in queueLayout)
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             ConnectedStepButton(
+                width = if (queueLayout) 36.dp else 34.dp,
+                touchHeight = if (queueLayout) 48.dp else 36.dp,
                 symbol = "−",
                 shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 5.dp, bottomEnd = 5.dp)
             ) {
@@ -645,6 +654,8 @@ fun StatAndSpStepperRow(
                 onStepActualStat(-1)
             }
             ConnectedStepButton(
+                width = if (queueLayout) 36.dp else 34.dp,
+                touchHeight = if (queueLayout) 48.dp else 36.dp,
                 symbol = "+",
                 shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 18.dp, bottomEnd = 18.dp)
             ) {
@@ -674,63 +685,20 @@ fun NatureAndStageRow(
     val haptics = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 38.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    FlowRow(
+        modifier = modifier.fillMaxWidth().heightIn(min = 38.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Left: 性格 [0.9 | 1.0 | 1.1]
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = "性格",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                listOf(-1 to "0.9", 0 to "1.0", 1 to "1.1").forEachIndexed { idx, (sign, text) ->
-                    val checked = natureSign == sign
-                    val shape = ExpressiveSegmentedShapes.horizontalGroupShape(idx, 3, checked)
-                    val bg = ChampUiTokens.neutralContainer(checked)
-                    val fg = ChampUiTokens.neutralContent(checked)
-                    Surface(
-                        shape = shape,
-                        color = bg,
-                        contentColor = fg,
-                        border = ChampUiTokens.neutralBorder(checked),
-                        modifier = Modifier
-                            .height(36.dp)
-                            .widthIn(min = 34.dp)
-                            .clip(shape)
-                            .clickable {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                focusManager.clearFocus()
-                                onNatureSignChange(sign)
-                            }
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = text,
-                                style = ExpressiveTextStyles.microNumeric,
-                                fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
-                                color = fg,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
+        NatureSegmentedSelector(
+            natureSign = natureSign,
+            onNatureSignChange = {
+                focusManager.clearFocus()
+                onNatureSignChange(it)
             }
-        }
+        )
 
         // Right: ランク [− | ±0 ▾ | +] integrated stepper (tap center for dropdown)
         var stageMenuExpanded by remember { mutableStateOf(false) }
@@ -853,6 +821,73 @@ fun NatureAndStageRow(
 }
 
 @Composable
+fun NatureSegmentedSelector(
+    natureSign: Int,
+    onNatureSignChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    touchHeight: androidx.compose.ui.unit.Dp = 36.dp,
+    visualHeight: androidx.compose.ui.unit.Dp = 34.dp
+) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "性格",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(-1 to "0.9", 0 to "1.0", 1 to "1.1").forEachIndexed { idx, (sign, text) ->
+                val checked = natureSign == sign
+                val shape = ExpressiveSegmentedShapes.horizontalGroupShape(idx, 3, checked)
+                val bg = ChampUiTokens.neutralContainer(checked)
+                val fg = ChampUiTokens.neutralContent(checked)
+                Box(
+                    modifier = Modifier
+                        .height(touchHeight)
+                        .widthIn(min = if (touchHeight >= 48.dp) 44.dp else 34.dp)
+                        .clip(shape)
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNatureSignChange(sign)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = shape,
+                        color = bg,
+                        contentColor = fg,
+                        border = ChampUiTokens.neutralBorder(checked),
+                        modifier = Modifier
+                            .height(visualHeight)
+                            .widthIn(min = if (touchHeight >= 48.dp) 42.dp else 34.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = text,
+                                style = ExpressiveTextStyles.microNumeric,
+                                fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
+                                color = fg,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CompactConnectedPill(
     label: String,
     selected: Boolean,
@@ -892,27 +927,35 @@ private fun ConnectedStepButton(
     shape: androidx.compose.ui.graphics.Shape,
     enabled: Boolean = true,
     width: androidx.compose.ui.unit.Dp = 34.dp,
+    touchHeight: androidx.compose.ui.unit.Dp = 36.dp,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = shape,
-        color = if (enabled) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-        border = ChampUiTokens.subtleBorder(),
+    Box(
         modifier = Modifier
-            .height(36.dp)
+            .height(touchHeight)
             .width(width)
             .clip(shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = symbol,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                softWrap = false
-            )
+        Surface(
+            shape = shape,
+            color = if (enabled) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            border = ChampUiTokens.subtleBorder(),
+            modifier = Modifier
+                .height(36.dp)
+                .width(width)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = symbol,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }

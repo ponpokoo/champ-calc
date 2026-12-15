@@ -93,8 +93,6 @@ interface CalcScreenCallbacks {
     fun onEditQueueHp(maxHp: Int, startHp: Int)
     fun onToggleSingleFixedEvent(type: FixedEventType)
     fun onToggleFixedEventInQueue(type: FixedEventType)
-    fun onOpenTimelineSheet()
-    fun onDismissTimelineSheet()
     fun onMoveTimelineStep(fromIndex: Int, toIndex: Int)
     fun onToggleTimelineStep(stepId: String, enabled: Boolean)
     fun onRemoveTimelineStep(stepId: String)

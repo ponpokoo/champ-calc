@@ -42,6 +42,7 @@ fun AppTopHeaderBar(
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp),
     horizontalSpacing: Dp = 6.dp,
     edgeToEdge: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable RowScope.() -> Unit
 ) {
     val insets = if (edgeToEdge) {
@@ -50,7 +51,7 @@ fun AppTopHeaderBar(
         Modifier.statusBarsPadding()
     }
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = containerColor,
         tonalElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
     ) {

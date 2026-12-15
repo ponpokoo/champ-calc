@@ -101,6 +101,7 @@ class CalcViewModel(
     }
 
     fun loadFromSavedPokemon(item: SavedPokemonUiItem, asAttacker: Boolean) {
+        if (!asAttacker && _uiState.value.queueEdit != null) return
         updateAndRecalc { it.withSavedPokemon(item, asAttacker) }
     }
 
@@ -110,7 +111,7 @@ class CalcViewModel(
     }
 
     override fun onOpenPicker(target: CalcPickerTarget) {
-        _uiState.update { it.copy(activePicker = target) }
+        _uiState.update { if (it.queueEdit != null && target == CalcPickerTarget.DEFENDER_POKEMON) it else it.copy(activePicker = target) }
     }
 
     override fun onDismissPicker() {
@@ -118,6 +119,7 @@ class CalcViewModel(
     }
 
     override fun onOpenPartyPicker(asAttacker: Boolean) {
+        if (!asAttacker && _uiState.value.queueEdit != null) return
         _uiState.update {
             it.copy(
                 partyPickerTargetSide = if (asAttacker) PartyLoadTargetSide.ATTACKER else PartyLoadTargetSide.DEFENDER
@@ -192,6 +194,7 @@ class CalcViewModel(
     }
 
     override fun onSelectDefenderSpecies(species: PokemonSpecies) {
+        if (_uiState.value.queueEdit != null) return
         recordRecentPokemon(species.id)
         updateAndRecalc { it.withSpecies(species, asAttacker = false) }
     }
@@ -349,7 +352,9 @@ class CalcViewModel(
 
     override fun onToggleFlowerGift() = updateAttackerConditions { copy(flowerGift = !flowerGift) }
 
-    override fun onSwapSides() = updateAndRecalc { it.swapSides() }
+    override fun onSwapSides() {
+        if (_uiState.value.queueEdit == null) updateAndRecalc { it.swapSides() }
+    }
 
     override fun onResetBattleInputs() {
         _uiState.update { current ->
@@ -383,13 +388,19 @@ class CalcViewModel(
     override fun onEditQueueHp(maxHp: Int, startHp: Int) =
         _uiState.update { it.editQueueHp(maxHp, startHp) }
 
-    override fun onOpenTimelineSheet() {
-        _uiState.update { it.copy(isTimelineSheetOpen = true) }
-    }
+    internal fun startEdit(id: String) = _uiState.updateAndGet { it.startQueueEdit(id) }.queueEdit != null
 
-    override fun onDismissTimelineSheet() {
-        _uiState.update { it.copy(isTimelineSheetOpen = false) }
-    }
+    internal fun finishEdit(save: Boolean) = _uiState.updateAndGet {
+        if (save) it.commitQueueEdit() else it.cancelQueueEdit()
+    }.queueEdit == null
+
+    internal fun duplicate(id: String) = _uiState.update { it.duplicateAttack(id) }
+
+    internal fun adjust(asAttacker: Boolean, before: BattleSide, next: BattleSide) =
+        _uiState.update { it.adjustQueue(asAttacker, before, next) }
+
+    internal fun applyBuild(asAttacker: Boolean, side: BattleSide) =
+        _uiState.update { it.applyQueueBuild(asAttacker, side) }
 
     override fun onMoveTimelineStep(fromIndex: Int, toIndex: Int) =
         _uiState.update { it.moveQueueStep(fromIndex, toIndex) }
@@ -401,7 +412,7 @@ class CalcViewModel(
         _uiState.update { it.removeQueueStep(stepId) }
 
     override fun onClearTimeline() {
-        _uiState.update { it.copy(timelineStart = null, timelineSteps = emptyList(), timelineResult = null) }
+        _uiState.update { it.cancelQueueEdit().copy(timelineStart = null, timelineSteps = emptyList(), timelineResult = null) }
     }
 
     override fun onSaveCurrentResult() {
@@ -486,7 +497,22 @@ class CalcViewModel(
     }
 
     private fun updateAndRecalc(transform: (CalcUiState) -> CalcUiState) {
-        _uiState.update { current -> recalculateAfterEdit(current, transform(current)) }
+        _uiState.update { current ->
+            var next = transform(current)
+            if (current.queueEdit != null) {
+                if (next.hasDifferentQueueTarget) return@update current
+                val atk = next.attacker
+                if (atk != null && current.attacker?.species?.queueIdentityKey != atk.species.queueIdentityKey) {
+                    next = next.copy(attacker = atk.withBuild(current.firstAttacker(atk.species.queueIdentityKey)))
+                }
+                for ((before, after) in listOf(current.attacker to next.attacker, current.defender to next.defender)) {
+                    if (before != null && after != null && !after.spread.isValid &&
+                        after.spread != before.spread && after.spread.total >= before.spread.total
+                    ) return@update current
+                }
+            }
+            recalculateAfterEdit(current, next)
+        }
     }
 
     private fun updateAttacker(transform: CalcUiState.(BattleSide) -> BattleSide) =

@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -58,6 +60,8 @@ fun CalcScreen(
     state: CalcUiState,
     callbacks: CalcScreenCallbacks,
     onOpenSettings: () -> Unit = {},
+    onOpenQueue: () -> Unit = {},
+    onFinishEdit: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState()
 ) {
@@ -114,9 +118,14 @@ fun CalcScreen(
         // 1. ULTRA-SIMPLE TOP HEADER BAR (~48dp): 攻防交代 | ChampCalc | リセット | 設定
         // ============================================================
         SimpleTopHeaderBar(
+            queueEditNumber = state.queueEdit?.number,
             onSwapSides = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 callbacks.onSwapSides()
+            },
+            onCancelEdit = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onFinishEdit(false)
             },
             onReset = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -145,12 +154,7 @@ fun CalcScreen(
                 attacker = attacker,
                 defender = defender,
                 move = move,
-                quickMoves = state.attackerQuickMoves.filter { it.isDamageCalculable },
-                field = state.field,
-                damageResult = state.damageResult,
-                allSpecies = state.allSpecies,
-                allAbilities = state.allAbilities,
-                allItems = state.allItems,
+                state = state,
                 callbacks = callbacks
             )
 
@@ -158,14 +162,7 @@ fun CalcScreen(
                 tone = sectionTones.defense,
                 defender = defender,
                 move = move,
-                field = state.field,
-                damageResult = state.damageResult,
-                defenderHpPercent = state.defenderHpInput.percent,
-                fixedSteps = state.singleFixedSteps,
-                showBothDefenseStats = state.showBothDefenseStats,
-                allSpecies = state.allSpecies,
-                allAbilities = state.allAbilities,
-                allItems = state.allItems,
+                state = state,
                 callbacks = callbacks
             )
 
@@ -187,12 +184,10 @@ fun CalcScreen(
             defender = defender,
             move = move,
             result = state.damageResult,
-            timelineSteps = state.timelineSteps,
-            timelineResult = state.timelineResult,
-            canAddAttack = move.isDamageCalculable &&
-                (state.hasDifferentQueueTarget || !state.timelineSteps.hasReachedManualAttackLimit()),
+            state = state,
             onOpenDetailDialog = callbacks::onOpenDetailDialog,
-            onOpenTimelineSheet = callbacks::onOpenTimelineSheet,
+            onOpenQueue = onOpenQueue,
+            onFinishEdit = onFinishEdit,
             onAddCurrentToQueue = {
                 if (callbacks.onAddCurrentToQueue()) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -361,32 +356,6 @@ fun CalcScreen(
         CalcPickerTarget.NONE -> Unit
     }
 
-    if (state.isTimelineSheetOpen) {
-        AdditiveTimelineSheet(
-            start = state.timelineStart,
-            steps = state.timelineSteps,
-            result = state.timelineResult,
-            allAbilities = state.allAbilities,
-            allItems = state.allItems,
-            onMoveStep = callbacks::onMoveTimelineStep,
-            onToggleStep = callbacks::onToggleTimelineStep,
-            onRemoveStep = callbacks::onRemoveTimelineStep,
-            onToggleFixedEvent = callbacks::onToggleFixedEventInQueue,
-            onEditHp = callbacks::onEditQueueHp,
-            onSaveTimeline = {
-                callbacks.onSaveTimelineResult()
-                Toast.makeText(context, "タイムライン結果を履歴に保存しました", Toast.LENGTH_SHORT).show()
-            },
-            onShareTimeline = {
-                callbacks.buildTimelineShareText()?.let { text ->
-                    sharePlainText(context, text, "加算タイムラインを共有")
-                }
-            },
-            onClearAll = callbacks::onClearTimeline,
-            onDismiss = callbacks::onDismissTimelineSheet
-        )
-    }
-
     if (state.isVoiceInputSheetOpen) {
         AlertDialog(
             onDismissRequest = callbacks::onDismissVoiceInputSheet,
@@ -405,39 +374,50 @@ fun CalcScreen(
 
 @Composable
 private fun SimpleTopHeaderBar(
+    queueEditNumber: Int?,
     onSwapSides: () -> Unit,
+    onCancelEdit: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val editing = queueEditNumber != null
+    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.15f
     AppTopHeaderBar(
         edgeToEdge = false,
-        contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
-        horizontalSpacing = 6.dp
+        contentPadding = PaddingValues(start = 12.dp, end = if (editing) 6.dp else 4.dp),
+        horizontalSpacing = 6.dp,
+        containerColor = if (editing) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     ) {
-        SlimPillButton(
-            label = "攻防交代",
-            iconRes = R.drawable.ic_swap_vert,
-            onClick = onSwapSides,
-            onClickLabel = "攻撃側と防御側を入れ替える"
-        )
-
-        AutoShrinkSingleLineText(
-            text = "ChampCalc",
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        if (queueEditNumber != null) {
             SlimPillButton(
-                label = "入力リセット",
-                iconRes = R.drawable.ic_restart_alt,
-                onClick = onReset,
-                onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット"
+                label = if (compact) "中止" else "キャンセル",
+                iconRes = R.drawable.ic_close,
+                onClick = onCancelEdit,
+                onClickLabel = "キュー行の編集をキャンセル"
             )
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(16.dp)
+                )
+                AutoShrinkSingleLineText(
+                    text = if (compact) "#$queueEditNumber 編集中" else "キュー #$queueEditNumber を編集中",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -445,8 +425,8 @@ private fun SimpleTopHeaderBar(
                     .clip(CircleShape)
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = "設定画面を開く",
-                        onClick = onOpenSettings
+                        onClickLabel = "入力をリセット",
+                        onClick = onReset
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -458,10 +438,63 @@ private fun SimpleTopHeaderBar(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = "設定",
+                            painter = painterResource(R.drawable.ic_restart_alt),
+                            contentDescription = "入力リセット",
                             modifier = Modifier.size(18.dp)
                         )
+                    }
+                }
+            }
+        } else {
+            SlimPillButton(
+                label = if (compact) "交代" else "攻防交代",
+                iconRes = R.drawable.ic_swap_vert,
+                onClick = onSwapSides,
+                onClickLabel = "攻撃側と防御側を入れ替える"
+            )
+
+            AutoShrinkSingleLineText(
+                text = "ChampCalc",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SlimPillButton(
+                    label = if (compact) "リセット" else "入力リセット",
+                    iconRes = if (compact) null else R.drawable.ic_restart_alt,
+                    onClick = onReset,
+                    onClickLabel = "選択中のポケモンとキューを残して計算入力をリセット"
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "設定画面を開く",
+                            onClick = onOpenSettings
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = "設定",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

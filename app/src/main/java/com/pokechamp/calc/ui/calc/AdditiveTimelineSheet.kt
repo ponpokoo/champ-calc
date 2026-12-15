@@ -1,11 +1,14 @@
 package com.pokechamp.calc.ui.calc
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,17 +17,30 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import android.widget.Toast
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
+import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.lazy.LazyListState
+import com.pokechamp.calc.ui.components.AppTopHeaderBar
+import com.pokechamp.calc.ui.components.sharePlainText
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,17 +54,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +79,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +88,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
@@ -98,12 +116,14 @@ import com.pokechamp.calc.ui.components.SlimPillButton
 import com.pokechamp.calc.ui.components.TypePillBadge
 import com.pokechamp.calc.ui.components.fixedEventItemId
 import com.pokechamp.calc.ui.theme.ChampUiTokens
+import com.pokechamp.calc.ui.theme.ExpressiveMotion
 import com.pokechamp.calc.ui.theme.ExpressiveTextStyles
 import com.pokechamp.calc.ui.theme.LocalBattleSemanticColors
 import com.pokechamp.calc.ui.theme.LocalSectionToneScheme
 import com.pokechamp.calc.ui.theme.SectionCardTone
 import com.pokechamp.calc.ui.theme.toVisualKey
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 @Immutable
@@ -119,10 +139,7 @@ val DAMAGE_QUICK_FIXED_EVENTS = listOf(
     QuickFixedEventChip(FixedEventType.FRACTION_1_8, "1/8"),
     QuickFixedEventChip(FixedEventType.FRACTION_1_6, "1/6"),
     QuickFixedEventChip(FixedEventType.FRACTION_1_4, "1/4"),
-    QuickFixedEventChip(FixedEventType.SANDSTORM, "砂嵐"),
     QuickFixedEventChip(FixedEventType.SALT_CURE, "しおづけ"),
-    QuickFixedEventChip(FixedEventType.BURN, "やけど"),
-    QuickFixedEventChip(FixedEventType.POISON, "どく"),
     QuickFixedEventChip(FixedEventType.LIFE_ORB_RECOIL, "珠ダメ")
 )
 
@@ -148,173 +165,165 @@ private fun remainingHpParts(
     return "残りHP $hp / $totalHp" to percent
 }
 
-/**
- * Additive Timeline ModalBottomSheet:
- * - Drag handle (`ic_drag_handle`) vertical drag-to-reorder with lift elevation & haptics
- * - Right-to-left `SwipeToDismissBox` delete
- * - Save & Share buttons for timeline results
- * - Non-destructive per-step ON/OFF switch
- * - Fixed-event chips toggle ON/OFF cleanly (no duplicate single-trigger events)
- */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun AdditiveTimelineSheet(
-    start: TimelineStart?,
-    steps: List<TimelineStep>,
-    result: TimelineResult?,
-    allAbilities: List<AbilityData> = emptyList(),
-    allItems: List<ItemData> = emptyList(),
-    onMoveStep: (fromIndex: Int, toIndex: Int) -> Unit,
-    onToggleStep: (stepId: String, enabled: Boolean) -> Unit,
-    onRemoveStep: (stepId: String) -> Unit,
-    onToggleFixedEvent: (FixedEventType) -> Unit,
-    onEditHp: (maxHp: Int, startHp: Int) -> Unit,
-    onSaveTimeline: () -> Unit,
-    onShareTimeline: () -> Unit,
-    onClearAll: () -> Unit,
-    onDismiss: () -> Unit
+internal fun QueueScreen(
+    state: CalcUiState,
+    model: CalcViewModel,
+    timelineListState: LazyListState,
+    onCalculate: () -> Unit,
+    onEdit: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp
 ) {
+    val start = state.timelineStart
+    val steps = state.timelineSteps
+    val result = state.timelineResult
+    val allAbilities = state.allAbilities
+    val allItems = state.allItems
+    val context = LocalContext.current
+    val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.1f
+    val onMoveStep = model::onMoveTimelineStep
+    val onToggleStep = model::onToggleTimelineStep
+    val onRemoveStep = model::onRemoveTimelineStep
+    val onToggleFixedEvent = model::onToggleFixedEventInQueue
+    val onEditHp = model::onEditQueueHp
+    val onSaveTimeline = {
+        model.onSaveTimelineResult()
+        Toast.makeText(context, "キューを履歴に保存しました", Toast.LENGTH_SHORT).show()
+    }
+    val onShareTimeline: () -> Unit = {
+        model.buildTimelineShareText()?.let { sharePlainText(context, it, "キューを共有") }
+    }
+    var clearRequested by remember { mutableStateOf(false) }
     val semantics = LocalBattleSemanticColors.current
     val haptics = LocalHapticFeedback.current
-    var savedFlash by remember { mutableStateOf(false) }
+    var savedFlash by remember(start, steps) { mutableStateOf(false) }
     var inspectedAttackStep by remember { mutableStateOf<TimelineStep.AttackSnapshot?>(null) }
     var editingHp by remember { mutableStateOf(false) }
 
     var draggingStepId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    val timelineListState = rememberLazyListState()
 
     val latestSteps by rememberUpdatedState(steps)
     val latestOnMoveStep by rememberUpdatedState(onMoveStep)
-
-    @Suppress("DEPRECATION")
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.86f)
-                .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
-        ) {
-            // Header + Save + Share + Clear All
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "加算タイムライン",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "追加済みの技 ${steps.manualAttackCount()}件",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-                if (steps.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        if (result != null) {
-                            IconButton(
-                                onClick = {
-                                    onSaveTimeline()
-                                    savedFlash = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (savedFlash) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
-                                    ),
-                                    contentDescription = "タイムラインを保存",
-                                    tint = if (savedFlash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = onShareTimeline,
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_share),
-                                    contentDescription = "タイムラインを共有",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        TextButton(
-                            onClick = onClearAll,
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+    val attackCount = steps.manualAttackCount()
+    Column(modifier.fillMaxSize()) {
+        AppTopHeaderBar {
+            AutoShrinkSingleLineText(
+                text = if (steps.isEmpty()) "キュー" else "キュー ($attackCount)",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (steps.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (result != null) {
+                        IconButton(
+                            onClick = {
+                                onSaveTimeline()
+                                savedFlash = true
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Text("全消去", color = MaterialTheme.colorScheme.error)
+                            Icon(
+                                painter = painterResource(
+                                    if (savedFlash) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
+                                ),
+                                contentDescription = "タイムラインを保存",
+                                tint = if (savedFlash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onShareTimeline,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = "タイムラインを共有",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
+                    SlimPillButton(
+                        label = "全消去",
+                        horizontalPadding = 9.dp,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        border = ChampUiTokens.subtleBorder(),
+                        onClickLabel = "キューをすべて削除",
+                        onClick = { clearRequested = true }
+                    )
                 }
             }
-
-            val sectionTones = LocalSectionToneScheme.current
-            if (start != null && result != null) {
-                val defTone = sectionTones.defense
-                val range = result.startHpRange
-                val hpText = if (range.hasMultipleCandidates) "${range.minHp}〜${range.maxHp}" else "${range.maxHp}"
+        }
+        if (steps.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
+                    .padding(
+                        start = ChampUiTokens.ListScreenHorizontalPadding,
+                        top = 12.dp,
+                        end = ChampUiTokens.ListScreenHorizontalPadding,
+                        bottom = 12.dp + bottomInset
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
                 Surface(
-                    shape = ChampUiTokens.SubCardShape,
-                    color = defTone.cardContainer,
-                    border = BorderStroke(ChampUiTokens.SubtleBorderWidth, defTone.border),
+                    shape = ChampUiTokens.CardShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = ChampUiTokens.subtleBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 26.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        PokemonSpriteIcon(
-                            species = start.defender.species,
-                            isMegaEvolved = start.defender.gimmick is GimmickState.MegaEvolved || start.defender.species.isMega,
-                            size = 40.dp
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_list),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(34.dp)
                         )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = start.defender.species.nameJa,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "開始HP $hpText/${start.maxHp}（${range.percent}%）",
-                                style = ExpressiveTextStyles.microNumeric.copy(fontSize = 12.sp, lineHeight = 15.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        Text(
+                            text = "キューに攻撃がありません",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "計算画面の「+ キュー追加」から攻撃を追加すると、連撃や定数ダメージ・回復を合算できます。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
                         SlimPillButton(
-                            onClick = { editingHp = true },
-                            label = "HP編集",
-                            border = BorderStroke(0.9.dp, defTone.border)
+                            label = "計算画面へ",
+                            iconRes = R.drawable.ic_calculate,
+                            horizontalPadding = 14.dp,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onCalculate
                         )
                     }
                 }
             }
-
+        } else Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(edgeToEdgeSystemInsets.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = ChampUiTokens.ListScreenHorizontalPadding, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(ChampUiTokens.CardSpacing)
+        ) {
             if (result != null && steps.isNotEmpty()) {
                 val tone = when (result.finalKoVerdict) {
                     KoVerdict.GUARANTEED_KO -> semantics.guaranteedKo
@@ -342,14 +351,14 @@ fun AdditiveTimelineSheet(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = ChampUiTokens.CardShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.3.dp, tone.accent.copy(alpha = 0.45f)),
+                    border = BorderStroke(ChampUiTokens.EmphasizedBorderWidth, tone.accent.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -366,7 +375,14 @@ fun AdditiveTimelineSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                if (compact) {
+                                    AutoShrinkSingleLineText(
+                                        "$remHpRangeText / ${result.defenderMaxHp}",
+                                        style = ExpressiveTextStyles.statNumeric,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(remPctRangeText, style = ExpressiveTextStyles.microNumeric)
+                                } else Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(
                                         text = remHpRangeText,
                                         style = MaterialTheme.typography.titleLarge.copy(
@@ -490,21 +506,41 @@ fun AdditiveTimelineSheet(
                 }
             }
 
-            if (steps.isNotEmpty()) {
-                Text(
-                    text = "≡ を上下ドラッグで並び替え ・ 長押しで攻撃詳細 ・ 左スワイプで削除",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             val outcomeById = result?.stepOutcomes?.associateBy { it.stepId }.orEmpty()
             LazyColumn(
                 state = timelineListState,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                contentPadding = PaddingValues(bottom = 12.dp)
+                contentPadding = PaddingValues(top = 2.dp, bottom = 14.dp + bottomInset)
             ) {
+                item(key = "adjustments") {
+                    QueuePanels(state, model, onEditHp = { editingHp = true })
+                }
+                item(key = "instructions") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, bottom = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "タイムライン (${steps.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        AutoShrinkSingleLineText(
+                            text = "長押しで移動 ・ 左スワイプで削除",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            minFontSize = 9.5.sp
+                        )
+                    }
+                }
                 itemsIndexed(steps, key = { _, step -> step.id }) { index, step ->
                     val outcome = outcomeById[step.id]
                     val isDragging = draggingStepId == step.id
@@ -545,27 +581,75 @@ fun AdditiveTimelineSheet(
                     }
 
                     val itemShape = ListItemDefaults.segmentedShapes(index = index, count = steps.size)
+                    var rowWidthPx by remember(step.id) { mutableFloatStateOf(0f) }
+                    var removed by remember(step.id) { mutableStateOf(false) }
+                    val dismissStateRef = remember(step.id) { arrayOfNulls<SwipeToDismissBoxState>(1) }
+                    @Suppress("DEPRECATION")
                     val dismissState = rememberSwipeToDismissBoxState(
                         confirmValueChange = { value ->
-                            if (value == SwipeToDismissBoxValue.EndToStart) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onRemoveStep(step.id)
-                                true
-                            } else {
-                                false
-                            }
-                        }
+                            if (value != SwipeToDismissBoxValue.EndToStart) return@rememberSwipeToDismissBoxState false
+                            val offsetPx = runCatching { dismissStateRef[0]?.requireOffset() ?: 0f }.getOrDefault(0f)
+                            val thresholdPx = (rowWidthPx * 0.35f).coerceAtLeast(1f)
+                            rowWidthPx > 0f && abs(offsetPx) >= thresholdPx
+                        },
+                        positionalThreshold = { totalDistance -> totalDistance * 0.42f }
                     )
+                    dismissStateRef[0] = dismissState
+                    LaunchedEffect(dismissState.currentValue) {
+                        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart && !removed) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            removed = true
+                            delay(220)
+                            onRemoveStep(step.id)
+                        }
+                    }
 
-                    Box(
+                    fun startReorderDrag() {
+                        draggingStepId = step.id
+                        dragOffsetY = 0f
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    fun finishReorderDrag() {
+                        draggingStepId = null
+                        dragOffsetY = 0f
+                    }
+                    fun handleReorderDrag(deltaY: Float) {
+                        dragOffsetY += deltaY
+                        val curList = latestSteps
+                        val curIndex = curList.indexOfFirst { it.id == step.id }
+                        if (curIndex < 0) return
+                        val direction = if (dragOffsetY > 0f) 1 else -1
+                        val targetIndex = curIndex + direction
+                        val target = curList.getOrNull(targetIndex) ?: return
+                        val layout = timelineListState.layoutInfo
+                        val rowSize = layout.visibleItemsInfo.firstOrNull { it.key == step.id }?.size ?: return
+                        val targetSize = layout.visibleItemsInfo.firstOrNull { it.key == target.id }?.size ?: rowSize
+                        val distance = targetSize + layout.mainAxisItemSpacing
+                        if (abs(dragOffsetY) > (distance * 0.72f).coerceAtLeast(48f)) {
+                            latestOnMoveStep(curIndex, targetIndex)
+                            dragOffsetY -= direction * distance
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !removed,
+                        exit = shrinkVertically(ExpressiveMotion.defaultEffects()) + fadeOut(ExpressiveMotion.fastEffects()),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem(
+                                fadeInSpec = ExpressiveMotion.fastEffects(),
+                                placementSpec = null,
+                                fadeOutSpec = null
+                            )
                             .zIndex(if (isDragging) 10f else 0f)
+                            .onSizeChanged { rowWidthPx = it.width.toFloat() }
                             .graphicsLayer {
                                 if (isDragging) {
                                     translationY = dragOffsetY
                                     scaleX = 1.02f
                                     scaleY = 1.02f
+                                    shape = itemShape.shape
                                     shadowElevation = 12f
                                 }
                             }
@@ -573,22 +657,50 @@ fun AdditiveTimelineSheet(
                         SwipeToDismissBox(
                             state = dismissState,
                             enableDismissFromStartToEnd = false,
-                            enableDismissFromEndToStart = draggingStepId == null,
+                            enableDismissFromEndToStart = draggingStepId == null && !removed,
                             backgroundContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(itemShape.shape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                        .padding(horizontal = 20.dp),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_delete_outline),
-                                        contentDescription = "削除",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                    val offsetPx = runCatching { dismissState.requireOffset() }.getOrDefault(0f)
+                                    val readyToDelete = rowWidthPx > 0f && abs(offsetPx) >= rowWidthPx * 0.35f
+                                    val contentColor = if (readyToDelete) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(itemShape.shape)
+                                            .background(
+                                                if (readyToDelete) {
+                                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                }
+                                            )
+                                            .padding(horizontal = 20.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = if (readyToDelete) "離して削除" else "削除",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = contentColor,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_delete_outline),
+                                                contentDescription = "削除",
+                                                tint = contentColor,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Box(modifier = Modifier.fillMaxSize())
                                 }
                             }
                         ) {
@@ -597,97 +709,80 @@ fun AdditiveTimelineSheet(
                                 color = when {
                                     isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
                                     step.isCalculationEnabled -> MaterialTheme.colorScheme.surfaceContainer
-                                    else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                                    else -> MaterialTheme.colorScheme.surfaceContainerLow
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(itemShape.shape)
-                                    .combinedClickable(
-                                        onClick = { if (!isCalculationExcluded) onToggleStep(step.id, !step.enabled) },
-                                        onLongClick = if (step is TimelineStep.AttackSnapshot) {
-                                            {
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                inspectedAttackStep = step
+                                    .clickable(enabled = !isCalculationExcluded) {
+                                        onToggleStep(step.id, !step.enabled)
+                                    }
+                                    .pointerInput(step.id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { startReorderDrag() },
+                                            onDragEnd = { finishReorderDrag() },
+                                            onDragCancel = { finishReorderDrag() },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                handleReorderDrag(dragAmount.y)
                                             }
-                                        } else {
-                                            null
-                                        }
-                                    )
+                                        )
+                                    }
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 8.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                                        .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    // Drag handle for vertical reorder
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .pointerInput(step.id) {
-                                                detectDragGestures(
-                                                    onDragStart = {
-                                                        draggingStepId = step.id
-                                                        dragOffsetY = 0f
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    },
-                                                    onDragEnd = {
-                                                        draggingStepId = null
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDragCancel = {
-                                                        draggingStepId = null
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDrag = { change, dragAmount ->
-                                                        change.consume()
-                                                        dragOffsetY += dragAmount.y
-                                                        val curList = latestSteps
-                                                        val curIndex = curList.indexOfFirst { it.id == step.id }
-                                                        if (curIndex < 0) return@detectDragGestures
-                                                        val direction = if (dragOffsetY > 0f) 1 else -1
-                                                        val targetIndex = curIndex + direction
-                                                        val target = curList.getOrNull(targetIndex) ?: return@detectDragGestures
-                                                        val layout = timelineListState.layoutInfo
-                                                        val rowSize = layout.visibleItemsInfo.firstOrNull { it.key == step.id }?.size
-                                                            ?: return@detectDragGestures
-                                                        val targetSize = layout.visibleItemsInfo.firstOrNull { it.key == target.id }?.size
-                                                            ?: rowSize
-                                                        val distance = targetSize + layout.mainAxisItemSpacing
-                                                        if (abs(dragOffsetY) > (distance * 0.72f).coerceAtLeast(48f)) {
-                                                            latestOnMoveStep(curIndex, targetIndex)
-                                                            dragOffsetY -= direction * distance
-                                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        if (compact) {
+                                            Box(Modifier.alpha(if (step.isCalculationEnabled) 1f else 0.55f)) {
+                                                TimelineStepLeadingIcon(step, index + 1)
+                                            }
+                                        }
+                                        // Drag handle for immediate vertical reorder
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .pointerInput(step.id) {
+                                                    detectDragGestures(
+                                                        onDragStart = { startReorderDrag() },
+                                                        onDragEnd = { finishReorderDrag() },
+                                                        onDragCancel = { finishReorderDrag() },
+                                                        onDrag = { change, dragAmount ->
+                                                            change.consume()
+                                                            handleReorderDrag(dragAmount.y)
                                                         }
-                                                    }
-                                                )
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_drag_handle),
-                                            contentDescription = "ドラッグして並び替え",
-                                            tint = if (isDragging) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(20.dp)
-                                        )
+                                                    )
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_drag_handle),
+                                                contentDescription = "ドラッグして並び替え",
+                                                tint = if (isDragging) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.size(2.dp))
+                                    if (!compact) {
+                                        Box(Modifier.alpha(if (step.isCalculationEnabled) 1f else 0.55f)) {
+                                            TimelineStepLeadingIcon(step, index + 1)
+                                        }
+                                        Spacer(Modifier.size(8.dp))
                                     }
 
-                                    Spacer(Modifier.size(4.dp))
-
-                                    TimelineStepLeadingIcon(
-                                        step = step,
-                                        orderNumber = index + 1
-                                    )
-
-                                    Spacer(Modifier.size(12.dp))
-
                                     Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .alpha(if (step.isCalculationEnabled) 1f else 0.58f),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Text(
                                             text = title,
@@ -712,22 +807,23 @@ fun AdditiveTimelineSheet(
                                                 )
                                             }
                                         }
+                                        if (step is TimelineStep.AttackSnapshot && start != null) {
+                                            QueueBadges(step, start, state.firstAttacker(step.attacker.species.queueIdentityKey))
+                                        }
                                         if (hpParts != null) {
                                             FlowRow(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                                 itemVerticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(
+                                                AutoShrinkSingleLineText(
                                                     text = hpParts.first,
                                                     style = ExpressiveTextStyles.microNumeric.copy(
                                                         fontSize = 13.sp,
                                                         lineHeight = 17.sp,
                                                         fontWeight = FontWeight.Bold
                                                     ),
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    softWrap = false
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = hpParts.second,
@@ -762,177 +858,226 @@ fun AdditiveTimelineSheet(
                                         }
                                     }
 
-                                    Spacer(Modifier.size(10.dp))
-
-                                    Switch(
-                                        checked = step.isCalculationEnabled,
-                                        enabled = !isCalculationExcluded,
-                                        onCheckedChange = { onToggleStep(step.id, it) }
-                                    )
+                                    if (compact) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            if (step is TimelineStep.AttackSnapshot) {
+                                                IconButton(onClick = { inspectedAttackStep = step }) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.ic_edit),
+                                                        contentDescription = "攻撃の詳細・編集",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                            Switch(
+                                                checked = step.isCalculationEnabled,
+                                                enabled = !isCalculationExcluded,
+                                                onCheckedChange = { onToggleStep(step.id, it) }
+                                            )
+                                        }
+                                    } else {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (step is TimelineStep.AttackSnapshot) {
+                                                IconButton(onClick = { inspectedAttackStep = step }) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.ic_edit),
+                                                        contentDescription = "攻撃の詳細・編集",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                            Switch(
+                                                checked = step.isCalculationEnabled,
+                                                enabled = !isCalculationExcluded,
+                                                onCheckedChange = { onToggleStep(step.id, it) }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
+                item(key = "fixed") {
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Quick fixed-event chips (FlowRow — single-instance ON/OFF vs repeatable +1 add)
-            val fixedCounts = remember(steps) {
-                steps.filterIsInstance<TimelineStep.FixedEvent>()
-                    .groupingBy { it.eventType }
-                    .eachCount()
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "定数ダメージ（ステロは切替）",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    DAMAGE_QUICK_FIXED_EVENTS.forEach { chip ->
-                        val count = fixedCounts[chip.type] ?: 0
-                        val isSingle = chip.type.isSingleInstanceEvent()
-                        val active = count > 0
-                        val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
-                        val highlighted = active && !atLimit
-                        val spriteItemId = fixedEventItemId(chip.type)
-                        val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
-                        val chipLabel = when {
-                            isSingle && active -> "✓ ${chip.shortLabel}"
-                            isSingle -> chip.shortLabel
-                            count > 0 -> "${chip.shortLabel} ×$count"
-                            else -> chip.shortLabel
+                        // Quick fixed-event chips (FlowRow — single-instance ON/OFF vs repeatable +1 add)
+                        val fixedCounts = remember(steps) {
+                            steps.filterIsInstance<TimelineStep.FixedEvent>()
+                                .groupingBy { it.eventType }
+                                .eachCount()
                         }
-                        val chipColor = if (atLimit) {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        } else {
-                            ChampUiTokens.neutralContainer(highlighted)
-                        }
-                        val chipContentColor = if (atLimit) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        } else {
-                            ChampUiTokens.neutralContent(highlighted)
-                        }
-                        Surface(
-                            shape = shape,
-                            color = chipColor,
-                            contentColor = chipContentColor,
-                            border = ChampUiTokens.neutralBorder(highlighted),
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(shape)
-                                .clickable(enabled = !atLimit) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleFixedEvent(chip.type)
-                                }
+                        Text(
+                            text = "定数ダメージ（ステロは切替）",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (spriteItemId != null) {
-                                    ItemSpriteIcon(
-                                        itemId = spriteItemId,
-                                        category = ItemCategory.FIXED_EVENT,
-                                        size = 16.dp,
-                                        tintFallback = chipContentColor
-                                    )
+                            DAMAGE_QUICK_FIXED_EVENTS.forEach { chip ->
+                                val count = fixedCounts[chip.type] ?: 0
+                                val isSingle = chip.type.isSingleInstanceEvent()
+                                val active = count > 0
+                                val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
+                                val highlighted = active && !atLimit
+                                val spriteItemId = if (chip.type == FixedEventType.LIFE_ORB_RECOIL) {
+                                    null
+                                } else {
+                                    fixedEventItemId(chip.type)
                                 }
-                                Text(
-                                    text = chipLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+                                val chipLabel = when {
+                                    isSingle && active -> "✓ ${chip.shortLabel}"
+                                    isSingle -> chip.shortLabel
+                                    count > 0 -> "${chip.shortLabel} ×$count"
+                                    else -> chip.shortLabel
+                                }
+                                val chipColor = if (atLimit) {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                } else {
+                                    ChampUiTokens.neutralContainer(highlighted)
+                                }
+                                val chipContentColor = if (atLimit) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                } else {
+                                    ChampUiTokens.neutralContent(highlighted)
+                                }
+                                Surface(
+                                    shape = shape,
+                                    color = chipColor,
+                                    contentColor = chipContentColor,
+                                    border = ChampUiTokens.neutralBorder(highlighted),
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clip(shape)
+                                        .clickable(enabled = !atLimit) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onToggleFixedEvent(chip.type)
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (spriteItemId != null) {
+                                            ItemSpriteIcon(
+                                                itemId = spriteItemId,
+                                                category = ItemCategory.FIXED_EVENT,
+                                                size = 16.dp,
+                                                tintFallback = chipContentColor
+                                            )
+                                        }
+                                        Text(
+                                            text = chipLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
-                }
 
-                Text(
-                    text = "回復",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
-                        val count = fixedCounts[chip.type] ?: 0
-                        val isSingle = chip.type.isSingleInstanceEvent()
-                        val active = count > 0
-                        val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
-                        val highlighted = active && !atLimit
-                        val spriteItemId = fixedEventItemId(chip.type)
-                        val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
-                        val chipLabel = when {
-                            isSingle && active -> "✓ ${chip.shortLabel}"
-                            isSingle -> chip.shortLabel
-                            count > 0 -> "${chip.shortLabel} ×$count"
-                            else -> chip.shortLabel
-                        }
-                        val chipColor = if (atLimit) {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        } else {
-                            ChampUiTokens.neutralContainer(highlighted)
-                        }
-                        val chipContentColor = if (atLimit) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        } else {
-                            ChampUiTokens.neutralContent(highlighted)
-                        }
-                        Surface(
-                            shape = shape,
-                            color = chipColor,
-                            contentColor = chipContentColor,
-                            border = ChampUiTokens.neutralBorder(highlighted),
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(shape)
-                                .clickable(enabled = !atLimit) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleFixedEvent(chip.type)
-                                }
+                        Text(
+                            text = "回復",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (spriteItemId != null) {
-                                    ItemSpriteIcon(
-                                        itemId = spriteItemId,
-                                        category = ItemCategory.SURVIVAL_BERRY,
-                                        size = 16.dp,
-                                        tintFallback = chipContentColor
-                                    )
+                            RECOVERY_QUICK_FIXED_EVENTS.forEach { chip ->
+                                val count = fixedCounts[chip.type] ?: 0
+                                val isSingle = chip.type.isSingleInstanceEvent()
+                                val active = count > 0
+                                val atLimit = !isSingle && count >= MAX_REPEATED_FIXED_EVENTS_PER_TYPE
+                                val highlighted = active && !atLimit
+                                val spriteItemId = fixedEventItemId(chip.type)
+                                val shape = if (active) RoundedCornerShape(10.dp) else CircleShape
+                                val chipLabel = when {
+                                    isSingle && active -> "✓ ${chip.shortLabel}"
+                                    isSingle -> chip.shortLabel
+                                    count > 0 -> "${chip.shortLabel} ×$count"
+                                    else -> chip.shortLabel
                                 }
-                                Text(
-                                    text = chipLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
+                                val chipColor = if (atLimit) {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                } else {
+                                    ChampUiTokens.neutralContainer(highlighted)
+                                }
+                                val chipContentColor = if (atLimit) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                } else {
+                                    ChampUiTokens.neutralContent(highlighted)
+                                }
+                                Surface(
+                                    shape = shape,
+                                    color = chipColor,
+                                    contentColor = chipContentColor,
+                                    border = ChampUiTokens.neutralBorder(highlighted),
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clip(shape)
+                                        .clickable(enabled = !atLimit) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onToggleFixedEvent(chip.type)
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (spriteItemId != null) {
+                                            ItemSpriteIcon(
+                                                itemId = spriteItemId,
+                                                category = ItemCategory.SURVIVAL_BERRY,
+                                                size = 16.dp,
+                                                tintFallback = chipContentColor
+                                            )
+                                        }
+                                        Text(
+                                            text = chipLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
     }
 
+    if (clearRequested) {
+        AlertDialog(
+            onDismissRequest = { clearRequested = false },
+            title = { Text("キューを全消去しますか？") },
+            confirmButton = {
+                TextButton(onClick = { clearRequested = false; model.onClearTimeline() }) {
+                    Text("全消去", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { clearRequested = false }) { Text("キャンセル") } }
+        )
+    }
     inspectedAttackStep?.let { targetStep ->
         AttackSnapshotDetailDialog(
             step = targetStep,
@@ -941,6 +1086,9 @@ fun AdditiveTimelineSheet(
             fallbackDefender = start?.defender,
             allAbilities = allAbilities,
             allItems = allItems,
+            canDuplicate = !steps.hasReachedManualAttackLimit() && targetStep.move.isDamageCalculable,
+            onDuplicate = { inspectedAttackStep = null; model.duplicate(targetStep.id) },
+            onEdit = { inspectedAttackStep = null; onEdit(targetStep.id) },
             onDismiss = { inspectedAttackStep = null }
         )
     }
@@ -1131,6 +1279,9 @@ private fun AttackSnapshotDetailDialog(
     fallbackDefender: BattleSide?,
     allAbilities: List<AbilityData>,
     allItems: List<ItemData>,
+    canDuplicate: Boolean,
+    onDuplicate: () -> Unit,
+    onEdit: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sectionTones = LocalSectionToneScheme.current
@@ -1183,23 +1334,45 @@ private fun AttackSnapshotDetailDialog(
         field.powerConditions.activeDefenderDamageCondition(move.id)?.let { add("防御側${it.labelJa}") }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        title = {
-            Text(
-                text = "攻撃スナップショット",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
-        },
-        text = {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "攻撃の詳細",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = "閉じる",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
                 // 1. Side-by-side Attacker & Defender Mini Cards
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1207,7 +1380,7 @@ private fun AttackSnapshotDetailDialog(
                 ) {
                     val atkStatLines = buildList {
                         if (!move.usesDefenderAttack) {
-                            add("${atkStatType.labelJa} ${atkStats[atkStatType]}$atkStageText")
+                            add("${statLabelJa(atkStatType)} ${atkStats[atkStatType]}$atkStageText")
                         }
                         if (atk.status != StatusCondition.NONE) add("状態: ${atk.status.labelJa}")
                     }
@@ -1239,7 +1412,7 @@ private fun AttackSnapshotDetailDialog(
                             " (${if (defRank > 0) "+$defRank" else "$defRank"})"
                         } else ""
                         val defStatLines = buildList {
-                            add("${primaryDefStat.labelJa} ${defStats[primaryDefStat]}$defRankText")
+                            add("${statLabelJa(primaryDefStat)} ${defStats[primaryDefStat]}$defRankText")
                             if (move.usesDefenderAttack) {
                                 val rank = defender.stages[atkStatType]
                                 val rankText = if (rank != 0) " (%+d)".format(rank) else ""
@@ -1367,14 +1540,35 @@ private fun AttackSnapshotDetailDialog(
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("閉じる")
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SlimPillButton(
+                        label = "計算画面で編集",
+                        iconRes = R.drawable.ic_edit,
+                        iconSize = 14.dp,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = onEdit
+                    )
+                    SlimPillButton(
+                        label = "同じ攻撃を追加",
+                        iconRes = R.drawable.ic_content_copy,
+                        iconSize = 14.dp,
+                        enabled = canDuplicate,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = ChampUiTokens.subtleBorder(),
+                        onClick = onDuplicate
+                    )
+                }
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -1508,12 +1702,16 @@ private fun TimelineStepLeadingIcon(
                 .align(Alignment.TopStart)
                 .size(18.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+                .background(
+                    if (step.isCalculationEnabled) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "$orderNumber",
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = if (step.isCalculationEnabled) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.5.sp,
                 lineHeight = 10.5.sp,
                 fontWeight = FontWeight.Black

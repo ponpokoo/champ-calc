@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,16 +42,11 @@ import com.pokechamp.calc.R
 import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.HpPercentRangeCalculator
 import com.pokechamp.calc.domain.engine.StatCalculator
-import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.BattleFormat
 import com.pokechamp.calc.domain.model.BattleSide
-import com.pokechamp.calc.domain.model.DamageResult
 import com.pokechamp.calc.domain.model.DefenderDamageCondition
-import com.pokechamp.calc.domain.model.FieldState
 import com.pokechamp.calc.domain.model.ItemCategory
-import com.pokechamp.calc.domain.model.ItemData
 import com.pokechamp.calc.domain.model.MoveData
-import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.StatType
 import com.pokechamp.calc.domain.model.TimelineStep
 import com.pokechamp.calc.ui.components.DefenderHpGauge
@@ -73,16 +67,18 @@ internal fun DefenseSectionCard(
     tone: SectionCardTone,
     defender: BattleSide,
     move: MoveData,
-    field: FieldState,
-    damageResult: DamageResult?,
-    defenderHpPercent: Int,
-    fixedSteps: List<TimelineStep>,
-    showBothDefenseStats: Boolean,
-    allSpecies: List<PokemonSpecies>,
-    allAbilities: List<AbilityData>,
-    allItems: List<ItemData>,
+    state: CalcUiState,
     callbacks: CalcScreenCallbacks
 ) {
+    val editing = state.queueEdit != null
+    val field = state.field
+    val damageResult = state.damageResult
+    val defenderHpPercent = state.defenderHpInput.percent
+    val fixedSteps = state.singleFixedSteps
+    val showBothDefenseStats = state.showBothDefenseStats
+    val allSpecies = state.allSpecies
+    val allAbilities = state.allAbilities
+    val allItems = state.allItems
     val haptics = LocalHapticFeedback.current
     val stats = StatCalculator.calculateAll(defender)
     val primaryDefStat = move.defenseStat
@@ -151,20 +147,35 @@ internal fun DefenseSectionCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentColor = tone.accent,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable { callbacks.onOpenPartyPicker(asAttacker = false) }
-                    ) {
-                        Text(
-                            text = "パーティから呼ぶ",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
+                    if (editing) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.78f),
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Text(
+                                text = "対象固定",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = tone.accent,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { callbacks.onOpenPartyPicker(asAttacker = false) }
+                        ) {
+                            Text(
+                                text = "パーティから呼ぶ",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -177,7 +188,7 @@ internal fun DefenseSectionCard(
                     side = defender,
                     tone = tone,
                     allSpecies = allSpecies,
-                    onOpenPokemonPicker = { callbacks.onOpenPicker(CalcPickerTarget.DEFENDER_POKEMON) },
+                    onOpenPokemonPicker = if (editing) null else ({ callbacks.onOpenPicker(CalcPickerTarget.DEFENDER_POKEMON) }),
                     onEditTypes = { callbacks.onOpenTypeEditor(asAttacker = false) },
                     onToggleMega = callbacks::onToggleDefenderMega,
                     onToggleBattleForm = { callbacks.onToggleBattleForm(asAttacker = false) }
@@ -260,28 +271,30 @@ internal fun DefenseSectionCard(
 
                 HorizontalDivider(color = tone.border.copy(alpha = 0.55f))
 
-                val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpPercent, stats.hp)
-                val boundaryInfo = damageResult
-                    ?.takeIf { it.hasHpBoundaryDivergence }
-                    ?.let { res ->
-                        HpBoundaryInfo(
-                            minHp = res.defenderStartHpRange.minHp,
-                            maxHp = res.defenderStartHpRange.maxHp,
-                            conservativeKoProbability = res.singleTurnKoProbability,
-                            optimisticKoProbability = res.singleTurnKoProbabilityOptimistic
-                        )
-                    }
-                DefenderHpGauge(
-                    state = DefenderHpGaugeState(
-                        startHpPercent = defenderHpPercent,
-                        maxHp = stats.hp,
-                        startHpMin = hpRange.minHp,
-                        startHpMax = hpRange.maxHp,
-                        hasRecoveryBerry = item?.id == BattleIds.SITRUS_BERRY || item?.id == BattleIds.ORAN_BERRY,
-                        boundaryInfo = boundaryInfo
-                    ),
-                    onHpPercentChange = callbacks::onDefenderHpPercentChange
-                )
+                if (!editing) {
+                    val hpRange = HpPercentRangeCalculator.hpRangeForPercent(defenderHpPercent, stats.hp)
+                    val boundaryInfo = damageResult
+                        ?.takeIf { it.hasHpBoundaryDivergence }
+                        ?.let { res ->
+                            HpBoundaryInfo(
+                                minHp = res.defenderStartHpRange.minHp,
+                                maxHp = res.defenderStartHpRange.maxHp,
+                                conservativeKoProbability = res.singleTurnKoProbability,
+                                optimisticKoProbability = res.singleTurnKoProbabilityOptimistic
+                            )
+                        }
+                    DefenderHpGauge(
+                        state = DefenderHpGaugeState(
+                            startHpPercent = defenderHpPercent,
+                            maxHp = stats.hp,
+                            startHpMin = hpRange.minHp,
+                            startHpMax = hpRange.maxHp,
+                            hasRecoveryBerry = item?.id == BattleIds.SITRUS_BERRY || item?.id == BattleIds.ORAN_BERRY,
+                            boundaryInfo = boundaryInfo
+                        ),
+                        onHpPercentChange = callbacks::onDefenderHpPercentChange
+                    )
+                }
 
                 // Defense Toggle Chips
                 FlowRow(
@@ -350,7 +363,7 @@ internal fun DefenseSectionCard(
                 }
 
                 // Fixed-Event Chips for 定数ダメージ (recovery events are handled in the Additive Queue sheet)
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (!editing) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = "定数ダメージ",
                         style = MaterialTheme.typography.labelSmall,

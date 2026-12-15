@@ -1,8 +1,6 @@
-# 計算画面と加算キューの仕様
+# 計算画面と技の仕様
 
-## 目的と対象
-
-ChampCalc の計算画面で対戦条件を試しながら、加算キューに追加した攻撃や回復の流れを保持できるようにする。両画面は共通の計算ルールを使い、入力と途中経過は画面ごとに管理する。
+単発ダメージの入力と、各技に共通する計算条件をまとめる。連続する攻撃・定数ダメージ・回復の扱いは[加算キュー仕様書](queue-spec.md)を参照。
 
 ## 計算画面
 
@@ -12,7 +10,7 @@ ChampCalc の計算画面で対戦条件を試しながら、加算キューに�
 
 ### 個別の技の扱い
 
-計算対象外の技はパーティ・図鑑のデータに残す。計算画面の技候補とキューへの新規追加から除外し、過去のキューにある行は「計算対象外」として残す。
+計算対象外の技はパーティ・図鑑のデータに残す。計算画面の技候補から除外する。
 
 | 系統 | 計算対象外の技 |
 | --- | --- |
@@ -36,7 +34,7 @@ ChampCalc の計算画面で対戦条件を試しながら、加算キューに�
 | ボディプレス | 攻撃側の「防御」を入力する。 |
 | イカサマ | 攻撃側カードの「攻撃(防御側)」で、防御側の攻撃を入力する。 |
 | サイコショック、サイコブレイク | 攻撃側の「特攻」と防御側の「防御」を入力する。 |
-| シェルアームズ | 自動・物理・特殊から選ぶ。自動では能力値とランクから物理・特殊の基礎ダメージを比較し、同値では特殊を使う。物理では攻撃と防御、特殊では特攻と特防を入力する。物理は接触技として扱う。加算キューには追加時に確定した分類を記録する。 |
+| シェルアームズ | 自動・物理・特殊から選ぶ。自動では能力値とランクから物理・特殊の基礎ダメージを比較し、同値では特殊を使う。物理では攻撃と防御、特殊では特攻と特防を入力する。物理は接触技として扱う。 |
 | ドラゴンアロー | シングルは2ヒット。ダブルは相手1体への1・2ヒットを選択でき、初期値は1。 |
 | ネズミざん | 命中した回数を1〜10から選択する。いかさまダイス有効時は4〜10。初期値は10で、撃破率は指定した回数を前提とする。 |
 | ポルターガイスト | 相手の持ち物の有無にかかわらず、技が成立した場合のダメージを計算する。 |
@@ -46,89 +44,14 @@ ChampCalc の計算画面で対戦条件を試しながら、加算キューに�
 
 ## 加算キュー
 
-### 対象と開始時の設定
-
-最初の行を追加するときに計算画面の防御側をキューの対象とし、最大HP と開始HP を引き継ぐ。キューでは対象を固定する。この時点で防御側がオボンのみかオレンのみを持っていれば、キューの初期持ち物に設定する。
-
-キューの上部に対象のポケモン、最大HP、開始HP、最終結果を表示する。キューの最大HP は、対象のポケモンが HP に SP を32振ったときの実数値を上限として編集できる。ヌケニンなど固定 HP のポケモンには固定値を上限として使う。開始HP の範囲は 0 からキューの最大HP までとする。
-
-### 行の追加と計算
-
-| 操作・状態 | 挙動 |
-| --- | --- |
-| 攻撃を追加する | キューの末尾に攻撃行を追加する。末尾が回復行の場合は、その後ろに追加する。 |
-| 回復を追加する | 回復させたい位置に回復行を置く。 |
-| 攻撃行の表示・長押し | 技名と攻撃側のポケモンを表示する。行を長押しすると保存した計算条件を確認できる。 |
-| 最大HP・開始HP の編集、行の並べ替え・無効化・削除 | キューの最大HP・開始HP・初期持ち物と保存済みの攻撃条件を使い、有効な行を先頭から計算し直す。 |
-
-攻撃行には追加時の技、天候、フィールド、味方の特性と、攻撃側・防御側のステータス、ランク、持ち物、特性などの計算条件を保存する。
-
-防御側の HP はキューで管理する。最初の有効な行を開始HP から処理し、乱数結果ごとに残りHP と初期持ち物のきのみの消費状態を次の行へ引き継ぐ。HP に応じて変わる技や効果の計算には、キューの最大HP と処理時点の残りHP を使う。
-
-各行と最終結果の残りHP は、実数値、割合の順に表示する。表示例は「残りHP 59〜76 / 187、31〜40%」。プレイヤーは実数値で次の攻撃に耐えられるかを判断でき、割合でゲーム内のHP表示と照らし合わせられる。
-
-## ランク変化・持ち物・回復
-
-### ランク変化と技の途中で消費する持ち物
-
-技の追加効果でランクが変わった場合は、次の攻撃を追加するときに変更後のランクを指定する。たとえば、ラティオスのラスターパージでアシレーヌの特防が下がった場合は、次のように指定する。
-
-| 特防が初めて下がった攻撃 | 各攻撃を追加するときの特防ランク |
-| --- | --- |
-| 1発目 | 1発目は±0、2発目は−1 |
-| 2発目 | 1・2発目は±0、3発目から−1 |
-
-半減きのみは条件を満たす最初のヒットにだけ適用し、ノーマルジュエルはその技1回に適用する。攻撃ごとに既存の道具欄で持ち物を指定する。次の攻撃で半減きのみやノーマルジュエルを持っていない想定なら、道具欄で「なし」を選んで追加する。
-
-### 持ち物による自動回復
-
-計算画面で防御側にオボンのみやオレンのみを持たせた場合は、ダメージを受けたあとに発動を判定する。キューでも自動発動を再現する場合は、最初の行を追加する前に防御側の持ち物欄できのみを選ぶ。
-
-キューは初期持ち物のきのみを未消費として処理を始める。開始HP が最大HP の半分以下の場合も、最初にダメージを受けた時点で発動を判定する。技の各ヒット後など、ダメージを受けるたびに乱数結果ごとに確認し、きのみが未消費で、ひんしになっておらず、残りHP が最大HP の半分以下なら発動する。
-
-| 持ち物 | 回復量 |
-| --- | --- |
-| オボンのみ | 最大HP の4分の1 |
-| オレンのみ | 10 |
-
-発動した乱数結果ではきのみを消費し、回復後の HP と消費状態を次のヒットや次の行へ引き継ぐ。攻撃行に発動したきのみを表示し、一部の乱数結果で発動した場合はその旨も表示する。
-
-### 手動回復
-
-キューで「オボン」を選ぶと、最大HP の4分の1を回復する行を追加する。「たべのこし」と同じように、行を置いた位置で回復する。手動のオボン行は防御側の持ち物にかかわらず適用し、残りHP が最大HP の半分を超えていても回復する。
-
-「この攻撃の後に回復」させる場合は、その攻撃行の直後に回復行を置く。攻撃の全ヒットとその間の自動発動を処理してから、ひんしになっていない乱数結果の残りHPに回復量を加える。回復後の HP はキューの最大HP を上限とする。
-
-手動回復で更新するのは残りHP だけとする。回復行を追加した場合も、初期持ち物のきのみは同じ条件で自動発動を判定する。たとえば、最大HP100の相手の残りHPが60のときに手動のオボン行を処理すると、25回復してHP85になる。
-
-## 画面間で引き継ぐ範囲
-
-| 操作・状態 | 挙動 |
-| --- | --- |
-| 計算画面でアシレーヌの HP を50%にして最初の行を追加する | その HP をキューの開始HP にする。 |
-| 同じ対象のキューがある状態で、計算画面の HPバーを50%にして攻撃を追加する | 前の有効な行の残りHP から処理する。先に処理する有効な行がなければ、キューの開始HP から処理する。 |
-| 計算画面のランク、持ち物、HP設定、防御側のポケモンを変更する | 追加済みの行には保存した条件を使う。キューの HP はキュー側で設定した最大HP と開始HP をもとに計算し、対象と初期持ち物にはキューの作成時の設定を使う。 |
-| キューで回復の位置を変えるか、行を並べ替える | キューの結果を再計算する。計算画面の HP と確定数には計算画面で指定した条件を使う。 |
-
-### 対象が異なる場合の上書き
-
-計算画面の防御側がキューの対象と異なる状態で攻撃を追加しようとすると、確認ダイアログを表示する。
-
-> 対象のポケモンが異なります。キューを上書きしますか？
-> 上書きすると、現在のキューの行がすべて削除されます。
-
-| 操作 | 挙動 |
-| --- | --- |
-| 「上書きして追加」を選ぶ | 現在のキューの行をすべて削除する。計算画面から対象・最大HP・開始HP・初期持ち物を引き継いで新しいキューを作り、選択中の攻撃を最初の行として追加する。 |
-| 「キャンセル」を選ぶかダイアログを閉じる | 現在のキューを保持する。 |
+「+ キュー追加」で現在の攻撃を追加する。タブ操作、個体の同期、行の上書き、開始HP、きのみ、履歴の仕様と検証例は[加算キュー仕様書](queue-spec.md)にまとめている。
 
 ## 検証と実装の参照先
 
-- 計算画面と加算キューの表示・操作は [CalcScreen.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcScreen.kt) と [AdditiveTimelineSheet.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/AdditiveTimelineSheet.kt) を参照。
+- 計算画面の表示と操作は [CalcScreen.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcScreen.kt) を参照。
 - [CalcViewModel.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcViewModel.kt) が操作を受け付け、画面状態を更新する。[CalcViewModelTest.kt](../app/src/test/java/com/pokechamp/calc/ui/calc/CalcViewModelTest.kt) で入力変更、キューの独立性、履歴の復元を検証する。
 - 初期値・種族・技候補は [CalcBattleInputs.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcBattleInputs.kt)、特性・持ち物・フォルムは [CalcSideEdits.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcSideEdits.kt)、技ごとの入力条件は [CalcMoveConditions.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcMoveConditions.kt) を参照。
 - [CalcRecalculation.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcRecalculation.kt) では通常の入力変更時に条件を更新して単発計算を行う。[CalcHistoryRestore.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcHistoryRestore.kt) からスナップショットを復元するときは保存済みの条件で再計算する。
-- キューの追加・編集と再計算の呼び出しは [CalcQueue.kt](../app/src/main/java/com/pokechamp/calc/ui/calc/CalcQueue.kt)、HP 分布と累計撃破率の計算は [TimelineSimulator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/TimelineSimulator.kt) を参照。
 - 単発計算は [DamageCalculator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/DamageCalculator.kt) が結果を組み立て、[KoSummaryCalculator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/KoSummaryCalculator.kt) が撃破までの攻撃回数と HP 境界による判定の差を求める。天候・フィールドの影響の表示は [EnvironmentImpacts.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/EnvironmentImpacts.kt) を参照。
 - 単発計算とキューの各攻撃は [DamageRollCalculator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/DamageRollCalculator.kt) で同じ手順で16通りの乱数を計算する。技のタイプと威力は [MovePowerResolver.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/MovePowerResolver.kt)、攻撃・防御の実数値補正は [StatModifierCalculator.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/StatModifierCalculator.kt)、タイプ一致や半減きのみなどの補正は [DamageModifiers.kt](../app/src/main/java/com/pokechamp/calc/domain/engine/DamageModifiers.kt) を参照。
-- 計算エンジンの既存テストは [DamageCalculatorTest.kt](../app/src/test/java/com/pokechamp/calc/domain/DamageCalculatorTest.kt) と [TimelineAndBenchmarkTest.kt](../app/src/test/java/com/pokechamp/calc/domain/TimelineAndBenchmarkTest.kt) を参照。
+- 計算エンジンの既存テストは [DamageCalculatorTest.kt](../app/src/test/java/com/pokechamp/calc/domain/DamageCalculatorTest.kt) を参照。
