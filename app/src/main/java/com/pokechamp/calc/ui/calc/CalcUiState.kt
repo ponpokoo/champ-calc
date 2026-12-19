@@ -1,6 +1,7 @@
 package com.pokechamp.calc.ui.calc
 
 import androidx.compose.runtime.Immutable
+import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.data.master.MasterDataSnapshot
 import com.pokechamp.calc.domain.model.BattlePowerConditions
 import com.pokechamp.calc.domain.model.BattleSide
@@ -158,6 +159,8 @@ data class CalcUiState(
     val isDetailDialogOpen: Boolean = false,
     val queueEdit: QueueEdit? = null,
     val isVoiceInputSheetOpen: Boolean = false,
+    val isVoiceFollowUp: Boolean = false,
+    val liveVoiceInput: ParsedVoiceCommand? = null,
     val showBothDefenseStats: Boolean = false,
     val recentlySaved: Boolean = false,
     val parties: List<PartyUiItem> = emptyList(),

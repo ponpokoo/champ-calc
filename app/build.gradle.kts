@@ -43,6 +43,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    if (providers.gradleProperty("hubertBenchmark").orNull == "true") {
+        buildTypes.getByName("debug").applicationIdSuffix = ".benchmark"
+        defaultConfig.testInstrumentationRunner = "com.pokechamp.calc.ui.components.HubertBenchmark"
+        sourceSets.getByName("androidTest") {
+            kotlin.directories.add("src/hubertTest/java")
+            assets.directories.add(rootProject.file(".haas/phone/samples").absolutePath)
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
@@ -113,6 +122,7 @@ ksp {
 }
 
 dependencies {
+    implementation(libs.ort.android)
     // Core AndroidX
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

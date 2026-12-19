@@ -1,10 +1,14 @@
 package com.pokechamp.calc.domain
 
 import com.pokechamp.calc.domain.engine.VoiceCommandParser
+import com.pokechamp.calc.domain.engine.VoiceSwitch
+import com.pokechamp.calc.domain.model.Terrain
+import com.pokechamp.calc.domain.model.Weather
 import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.FormType
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatType
@@ -206,5 +210,102 @@ class VoiceCommandParserTest {
             movesList = movesList
         )
         assertTrue(empty.isEmpty)
+    }
+
+    @Test
+    fun fieldAliasesAndNegationWorkInCombinedCommands() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        val command = parser.parse("ガブ地震ドラン 飴 グラス 捨てろ リフレク 光壁")
+        assertTrue(command.warnings.toString(), command.warnings.isEmpty())
+        assertEquals(Weather.RAIN, command.field.weather)
+        assertEquals(Terrain.GRASSY, command.field.terrain)
+        assertEquals(mapOf(VoiceSwitch.ROCK to true, VoiceSwitch.REFLECT to true, VoiceSwitch.LIGHT to true),
+            command.field.switches)
+        for (name in listOf("エレキ", "グラス", "サイコ", "ミストフィールド")) {
+            val off = parser.parse("$name 無し 雨なし 捨てろなし 光壁なし リフレクなし")
+            assertTrue(off.warnings.toString(), off.warnings.isEmpty())
+            assertEquals(Terrain.NONE, off.field.terrain)
+            assertEquals(Weather.NONE, off.field.weather)
+            assertEquals(3, off.field.switches.size)
+            assertTrue(off.field.switches.values.none { it })
+        }
+    }
+
+    @Test
+    fun fuzzyFieldMatchingKeepsNegationAndRejectsUncertainCommands() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        val on = parser.parseField("リフレクタ オーロラベイル グラスフィルド")
+        assertTrue(on.warnings.toString(), on.warnings.isEmpty())
+        assertEquals(Terrain.GRASSY, on.field.terrain)
+        assertEquals(true, on.field.switches[VoiceSwitch.REFLECT])
+        assertEquals(true, on.field.switches[VoiceSwitch.VEIL])
+        assertEquals(false, parser.parseField("リフレ クタ 無し").field.switches[VoiceSwitch.REFLECT])
+        assertEquals(false, parser.parseField("ステロなし").field.switches[VoiceSwitch.ROCK])
+        assertEquals(false, parser.parseField("スデロなし").field.switches[VoiceSwitch.ROCK])
+        assertTrue(parser.parse("リフレクタ").warnings.isNotEmpty())
+        assertEquals(false, parser.parseField("雨 リフレクタ なし").field.switches[VoiceSwitch.REFLECT])
+        for (text in listOf("雨 晴れ", "リフレクタ なし あり", "サイコショック", "ミス", "ステロな", "リフレクな", "なし")) {
+            assertTrue(text, parser.parseField(text).warnings.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun fullCommandsKeepNaturesAndStagesWhenMoveComesLast() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        for (text in listOf(
+            "ガブリアス ようき A+2 じしん ヒードラン ずぶとい B-1",
+            "ようき ガブリアス A+2 相手 ずぶとい ヒードラン B-1 じしん",
+            "ガブリアス じしん A+2 ようき ヒードラン B-1 ずぶとい"
+        )) {
+            val command = parser.parse(text)
+            assertTrue("$text ${command.warnings}", command.warnings.isEmpty())
+            assertEquals(garchomp, command.attackerSpecies)
+            assertEquals(heatran, command.defenderSpecies)
+            assertEquals(earthquake, command.move)
+            assertEquals(Nature.JOLLY, command.attack.nature)
+            assertEquals(Nature.BOLD, command.defense.nature)
+            assertEquals(mapOf(StatType.ATK to 2), command.attack.stages)
+            assertEquals(mapOf(StatType.DEF to -1), command.defense.stages)
+        }
+    }
+
+    @Test
+    fun spokenHpAndRankPreserveSignAndPercent() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        for (hp in listOf("エーチ", "エイチピー", "エッチピー")) {
+            val command = parser.parse("ガブ Aランクプラス2 地震 ドラン $hp 32 20 Bランクマイナス1")
+            assertTrue(command.warnings.toString(), command.warnings.isEmpty())
+            assertEquals(2, command.attack.stages[StatType.ATK])
+            assertEquals(-1, command.defense.stages[StatType.DEF])
+            assertEquals(mapOf(StatType.HP to 32, StatType.DEF to 20), command.defense.sp)
+        }
+        assertEquals(80, parser.parse("エイチピー80％").defenderHpPercent)
+        assertTrue(parser.parse("Aランクプラス7").warnings.isNotEmpty())
+    }
+
+    @Test
+    fun distinguishesExplicitUnitsRanksAndPercentages() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        val command = parser.parse("ガ ブのエー百八十二 地 震 ドラン ＨＳＰ３２ ２０ Ｂマイナス一 残り八十％")
+        assertTrue(command.warnings.isEmpty())
+        assertEquals(182, command.attackerActualStats[StatType.ATK])
+        assertEquals(mapOf(StatType.HP to 32, StatType.DEF to 20), command.defense.sp)
+        assertEquals(-1, command.defense.stages[StatType.DEF])
+        assertEquals(80, command.defenderHpPercent)
+        assertEquals(20, parser.parse("実数値B20").attackerActualStats[StatType.DEF])
+        assertTrue(parser.parse("防御H32 20").warnings.isNotEmpty())
+        assertEquals(20, parser.parse("防御H32 20", earthquake).defense.sp[StatType.DEF])
+    }
+
+    @Test
+    fun ambiguousShortNamesOfferDistinctFullNames() {
+        val other = heatran.copy(searchKeys = heatran.searchKeys + "ガブ")
+        val parser = VoiceCommandParser.IndexedParser(listOf(garchomp, other), movesList)
+        val ambiguous = parser.parse("ガブ地震")
+        assertTrue(ambiguous.warnings.isNotEmpty())
+        assertEquals(setOf("garchomp", "heatran"), ambiguous.alternatives.map {
+            parser.parse(it).attackerSpecies?.id
+        }.toSet())
+        assertTrue(parser.parse("ガブリアスの地震").warnings.isEmpty())
     }
 }

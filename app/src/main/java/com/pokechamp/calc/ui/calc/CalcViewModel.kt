@@ -145,15 +145,54 @@ class CalcViewModel(
         _uiState.update { it.copy(isDetailDialogOpen = false, critDamageResult = null) }
     }
 
-    override fun onOpenVoiceInputSheet() {
-        _uiState.update { it.copy(isVoiceInputSheetOpen = true) }
+    private var voiceEditStart: CalcUiState? = null
+    private var previousVoiceEdit: CalcUiState? = null
+
+    override fun onBeginVoiceEdit() {
+        voiceEditStart = _uiState.value
+    }
+
+    override fun onUndoVoiceEdit() {
+        if (_uiState.value.queueEdit != null) return
+        val before = previousVoiceEdit ?: return
+        previousVoiceEdit = null
+        _uiState.update { current ->
+            recalculate(current.restoreVoiceInputs(before)).copy(
+                liveVoiceInput = before.liveVoiceInput, isVoiceFollowUp = before.isVoiceFollowUp
+            )
+        }
+        val restored = _uiState.value
+        voiceEditStart = restored
+        voiceUndo = if (restored.liveVoiceInput == null) null else voiceUndo?.let { it.first to restored }
+    }
+
+    override fun onOpenVoiceInputSheet(followUp: Boolean) {
+        if (_uiState.value.queueEdit != null) return
+        _uiState.update { it.copy(isVoiceInputSheetOpen = true, isVoiceFollowUp = followUp, liveVoiceInput = null) }
+        previousVoiceEdit = null
+        onBeginVoiceEdit()
     }
 
     override fun onDismissVoiceInputSheet() {
-        _uiState.update { it.copy(isVoiceInputSheetOpen = false) }
+        voiceEditStart = null
+        previousVoiceEdit = null
+        _uiState.update { it.copy(isVoiceInputSheetOpen = false, isVoiceFollowUp = false, liveVoiceInput = null) }
     }
 
-    override fun onApplyVoiceCommand(parsed: ParsedVoiceCommand): String {
+    private var voiceUndo: Pair<CalcUiState, CalcUiState>? = null
+
+    override fun onUndoVoiceCommand() {
+        if (_uiState.value.queueEdit != null) return
+        val (before, after) = voiceUndo ?: return
+        voiceUndo = null
+        _uiState.update { current ->
+            if (current.restoreVoiceInputs(after) == current) recalculate(current.restoreVoiceInputs(before))
+            else current
+        }
+    }
+
+    override fun onApplyVoiceCommand(parsed: ParsedVoiceCommand, keepListening: Boolean): String {
+        if (_uiState.value.queueEdit != null || parsed.isEmpty || _uiState.value.missingVoiceFields(parsed).isNotEmpty()) return ""
         parsed.attackerSpecies?.let { recordRecentPokemon(it.id) }
         parsed.defenderSpecies?.let { recordRecentPokemon(it.id) }
         parsed.move?.let { move ->
@@ -162,7 +201,19 @@ class CalcViewModel(
             }
         }
 
-        updateAndRecalc { it.withVoiceCommand(parsed) }
+        val before = _uiState.value
+        val after = _uiState.updateAndGet { current ->
+            val calculated = recalculateAfterEdit(current, current.previewVoice(parsed).state)
+            calculated.copy(
+                isVoiceInputSheetOpen = keepListening,
+                isVoiceFollowUp = keepListening,
+                liveVoiceInput = parsed.takeIf { keepListening }
+            )
+        }
+        previousVoiceEdit = voiceEditStart
+        // One undo restores all confirmed segments of this microphone session.
+        val original = if (before.liveVoiceInput != null) voiceUndo?.first ?: before else before
+        voiceUndo = original to after
         return parsed.toSummaryJa()
     }
 

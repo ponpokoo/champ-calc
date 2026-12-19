@@ -248,9 +248,9 @@ fun PokeChampAppRoot(
                                     onOpenQueue = { openTab(AppDestination.QUEUE) },
                                     onFinishEdit = { finishEdit(it) },
                                     onOpenSettings = { isSettingsOpen = true },
-                                    modifier = Modifier
-                                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
-                                        .padding(bottom = navPillFootprint),
+                                    modifier = if (calcState.isVoiceInputSheetOpen) Modifier.fillMaxSize()
+                                        else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
+                                            .padding(bottom = navPillFootprint),
                                     scrollState = if (calcState.queueEdit != null) editScrollState else calcScrollState
                                 )
 
@@ -329,7 +329,7 @@ fun PokeChampAppRoot(
                         if (currentDestination != AppDestination.CALC) {
                             SystemNavigationBarProtection(Modifier.matchParentSize())
                         }
-                        if (!hideNavForSearch) {
+                        if (!hideNavForSearch && !(currentDestination == AppDestination.CALC && calcState.isVoiceInputSheetOpen)) {
                             FloatingTabNavBar(
                                 current = currentDestination,
                                 queueCount = calcState.timelineSteps.manualAttackCount(),

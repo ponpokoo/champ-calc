@@ -85,3 +85,7 @@ python scripts/fetch_sprites.py
   - [Pokémon Showdown Sprites](https://play.pokemonshowdown.com/sprites/)
   - [PokeAPI/sprites](https://github.com/PokeAPI/sprites)
   - [msikma/pokesprite](https://github.com/msikma/pokesprite)
+
+## 音声入力の辞書とモデル
+
+[音声入力仕様](voice-input-spec.md)にモデルの取得元、変換、配布手順を記載。表記ゆれは `app/src/main/assets/data/voice-aliases.json` で管理する。音素辞書は `app/src/main/assets/voice/grammar.bin` に同梱する。種族・技・別名を更新した際は pyopenjtalk を使える環境で `python scripts/hubert_grammar.py` を実行し、差分と音声入力テストを確認する。

@@ -1,4 +1,5 @@
 [versions]
+ortAndroid = "1.23.2"
 agp = "9.4.1"
 kotlin = "2.4.21"
 ksp = "2.3.6"
@@ -18,6 +19,7 @@ junit4 = "4.13.2"
 junit5 = "5.11.4"
 
 [libraries]
+ort-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "ortAndroid" }
 # Core AndroidX
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }

@@ -1,5 +1,6 @@
 package com.pokechamp.calc.data.master
 
+import com.pokechamp.calc.domain.engine.VoiceCommandParser
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.AbilityEffectPhase
 import com.pokechamp.calc.domain.model.BaseStats
@@ -40,13 +41,18 @@ data class MasterDataSnapshot(
     val abilitiesList: List<AbilityData>,
     val abilityById: Map<String, AbilityData>,
     val itemsList: List<ItemData>,
-    val itemById: Map<String, ItemData>
+    val itemById: Map<String, ItemData>,
+    val voiceAliases: Map<String, String> = emptyMap()
 ) {
     internal val pokemonSearchIndex = PokemonSearchIndex(pokemonList)
     internal val pickerPokemonList = if (pokemonSearchIndex.hasLegalPokemon) {
         pokemonList.filter { it.legalInCurrentReg }
     } else {
         pokemonList
+    }
+
+    internal val voiceParser by lazy {
+        VoiceCommandParser.IndexedParser(pickerPokemonList, movesList, itemsList, voiceAliases)
     }
 
     internal val moveSearchIndex = MoveSearchIndex(movesList)
@@ -254,6 +260,7 @@ class MasterDataRepository(
             abilitiesList = abilitiesList,
             abilityById = abilitiesList.associateBy { it.id },
             itemsList = itemsList,
+            voiceAliases = json.decodeFromString(source.readVoiceAliasesJson()),
             itemById = itemsList.associateBy { it.id }
         )
     }

@@ -1,10 +1,26 @@
 package com.pokechamp.calc.ui.calc
 
 import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import com.pokechamp.calc.ui.components.VoiceInputCallbacks
+import com.pokechamp.calc.ui.components.VoiceInputSheet
+import com.pokechamp.calc.ui.components.VoiceModelDialog
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,8 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -105,7 +119,40 @@ fun CalcScreen(
         )
     }
 
-    Column(
+    var checkModel by rememberSaveable { mutableStateOf(false) }
+    val messages = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    if (checkModel && state.queueEdit == null) {
+        VoiceModelDialog(
+            onReady = {
+                checkModel = false
+                messages.currentSnackbarData?.dismiss()
+                callbacks.onOpenVoiceInputSheet()
+            },
+            onDismiss = { checkModel = false }
+        )
+    }
+    if (state.isVoiceInputSheetOpen && state.queueEdit == null) {
+        VoiceInputSheet(
+            committed = state,
+            modifier = modifier,
+            callbacks = VoiceInputCallbacks(
+                onSwap = callbacks::onSwapSides,
+                onBeginEdit = callbacks::onBeginVoiceEdit,
+                onUndoEdit = callbacks::onUndoVoiceEdit,
+                onApplyCommand = callbacks::onApplyVoiceCommand,
+                onApplied = { summary ->
+                    scope.launch {
+                        if (messages.showSnackbar(summary, "元に戻す", duration = SnackbarDuration.Short) ==
+                            SnackbarResult.ActionPerformed) callbacks.onUndoVoiceCommand()
+                    }
+                },
+                onDismiss = callbacks::onDismissVoiceInputSheet,
+                onOpenDetailDialog = callbacks::onOpenDetailDialog,
+                calcCallbacks = callbacks
+            )
+        )
+    } else Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
@@ -115,6 +162,7 @@ fun CalcScreen(
         // ============================================================
         SimpleTopHeaderBar(
             queueEditNumber = state.queueEdit?.number,
+            onOpenVoice = { checkModel = true },
             onSwapSides = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 callbacks.onSwapSides()
@@ -175,6 +223,7 @@ fun CalcScreen(
         // 3. BOTTOM FLOATING RESULT & QUEUE BAR (Fixed Height, Zero Jitter!)
         //    Tap main row -> CalcDetailDialog (Normal + Crit + 16 Rolls + Trace)
         // ============================================================
+        SnackbarHost(messages)
         BottomFloatingResultBar(
             attacker = attacker,
             defender = defender,
@@ -352,25 +401,12 @@ fun CalcScreen(
         CalcPickerTarget.NONE -> Unit
     }
 
-    if (state.isVoiceInputSheetOpen) {
-        AlertDialog(
-            onDismissRequest = callbacks::onDismissVoiceInputSheet,
-            title = { Text("音声入力は現在未対応です") },
-            text = {
-                Text("音声認識機能を調整中のため、このバージョンでは利用できません。今後のアップデートで対応予定です。")
-            },
-            confirmButton = {
-                TextButton(onClick = callbacks::onDismissVoiceInputSheet) {
-                    Text("閉じる")
-                }
-            }
-        )
-    }
 }
 
 @Composable
 private fun SimpleTopHeaderBar(
     queueEditNumber: Int?,
+    onOpenVoice: () -> Unit,
     onSwapSides: () -> Unit,
     onCancelEdit: () -> Unit,
     onReset: () -> Unit,
@@ -429,17 +465,28 @@ private fun SimpleTopHeaderBar(
                 onClickLabel = "攻撃側と防御側を入れ替える"
             )
 
-            AutoShrinkSingleLineText(
-                text = "ChampCalc",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                val showTitle = maxWidth >= 48.dp + 62.dp * LocalDensity.current.fontScale
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (showTitle) {
+                        AutoShrinkSingleLineText(
+                            text = "ChampCalc",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    HeaderIconButton(
+                        iconRes = R.drawable.ic_mic,
+                        contentDescription = "音声入力",
+                        onClickLabel = "音声入力を開く",
+                        onClick = onOpenVoice
+                    )
+                }
+            }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 HeaderPillButton(
                     label = if (compact) "リセット" else "入力リセット",
                     iconRes = if (compact) null else R.drawable.ic_restart_alt,
