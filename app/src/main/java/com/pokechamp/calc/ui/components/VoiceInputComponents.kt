@@ -1700,6 +1700,7 @@ internal fun VoiceSlidingTargetSelector(
 @Composable
 internal fun VoiceEdgeProgressLine(
     deadline: Long?,
+    silenceRemaining: Float?,
     durationMs: Long,
     indeterminate: Boolean,
     accentColor: Color,
@@ -1766,8 +1767,8 @@ internal fun VoiceEdgeProgressLine(
                     )
                 }
             }
-        } else if (deadline != null) {
-            val w = size.width * fraction.coerceIn(0f, 1f)
+        } else if (deadline != null || silenceRemaining != null) {
+            val w = size.width * (silenceRemaining ?: fraction).coerceIn(0f, 1f)
             if (w > 0f) {
                 drawRoundRect(
                     color = accentColor,

@@ -206,6 +206,7 @@ private fun VoiceInputContent(
     val earlyRetry = remember { EarlySpeechRetry() }
     var ending by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<VoiceFeedback?>(null) }
     var audioLevel by remember { mutableFloatStateOf(0f) }
     var segmented by remember { mutableStateOf(false) }
     var deadline by remember { mutableStateOf<Long?>(null) }
@@ -243,6 +244,9 @@ private fun VoiceInputContent(
     val defending = manualSide ?: live?.endsOnDefense ?: false
     val draftNow by rememberUpdatedState(parsed)
     val isListening = phase == VoicePhase.LISTENING
+    // Suppress short syllable gaps. The bar tracks the real silence timeout.
+    val silence = (feedback as? VoiceFeedback.Silence)?.fraction
+        ?.takeIf { isListening && speaking && it >= 0.2f }
     val statusMessage = if (restart) "マイクを再開中…" else when (phase) {
         VoicePhase.IDLE -> when {
             missing.isNotEmpty() -> "あと " + missing.joinToString("・") { it.label }
@@ -252,8 +256,13 @@ private fun VoiceInputContent(
         }
         VoicePhase.PERMISSION -> "マイクの許可を待っています"
         VoicePhase.STARTING -> "マイクを準備中…"
-        VoicePhase.LISTENING -> if (speaking) "聞き取り中…" else if (state.isVoiceFollowUp) "追加の条件を受付中" else "発話を受付中"
-        VoicePhase.PROCESSING -> "音声を文字に変換中…"
+        VoicePhase.LISTENING -> when {
+            silence != null -> "発話の終了待ち…"
+            speaking -> "聞き取り中…"
+            state.isVoiceFollowUp -> "追加の条件を受付中"
+            else -> "発話を受付中"
+        }
+        VoicePhase.PROCESSING -> (feedback as? VoiceFeedback.Stage)?.label ?: "音声を文字に変換中…"
     }
 
     fun releaseRecognizer(cancel: Boolean) {
@@ -373,7 +382,7 @@ private fun VoiceInputContent(
         if (!restart) earlyRetry.reset()
         trace?.start(inputTarget, currentState)
         val options = trace?.options ?: VoiceOptions()
-        val hints = if (options.engine != VoiceEngine.WHISPER && options.hints && android.os.Build.VERSION.SDK_INT >= 33)
+        val hints = if (!options.engine.bundled && options.hints && android.os.Build.VERSION.SDK_INT >= 33)
             currentState.recognitionHints(inputTarget, draftNow) else emptyList()
         val request = VoiceRequest(options.engine, hints)
         trace?.requested(request)
@@ -386,7 +395,7 @@ private fun VoiceInputContent(
         phase = VoicePhase.STARTING
 
         val sr = runCatching {
-            if (request.engine == VoiceEngine.WHISPER) requireNotNull(trace).whisper(context)
+            if (request.engine.bundled) requireNotNull(trace).whisper(context)
             else createRecognizer(context, request)
         }.getOrElse {
             trace?.end("開始失敗")
@@ -398,6 +407,10 @@ private fun VoiceInputContent(
             return
         }
         recognizer = sr
+        feedback = null
+        sr.setFeedbackListener { update ->
+            if (recognizer === sr && request.engine == VoiceEngine.HUBERT) feedback = update
+        }
         val startedAt = SystemClock.elapsedRealtime()
         var speechAt: Long? = null
         var receivedText = false
@@ -456,6 +469,10 @@ private fun VoiceInputContent(
                     editableText = best?.rawText ?: "$editableText ${answers.first()}".trim()
                     val side = best ?: segments.state.parseVoice(editableText)
                     if (inputTarget == null && side.sideSpecified) manualSide = side.endsOnDefense
+                    if (side.alternatives.isNotEmpty() || batch.hasChoices(result)) {
+                        pauseInput("候補確認")
+                        return
+                    }
                 }
                 if (!ending) {
                     phase = VoicePhase.LISTENING
@@ -580,9 +597,15 @@ private fun VoiceInputContent(
                         if (!restart && stateNow.isVoiceFollowUp) finishInput()
                     } else {
                         val result = stateNow.chooseVoiceCommand(commands, inputTarget)
-                        val decision = result.withRepair(batch.chosen(result))
+                        val repaired = result.withRepair(batch.chosen(result))
+                        val held = request.engine == VoiceEngine.HUBERT &&
+                            results?.getBoolean("hubert.hold") == true
+                        val decision = if (held) repaired.copy(autoApply = false, ambiguous = true,
+                            alternatives = results.getStringArrayList("hubert.options").orEmpty()) else repaired
                         trace?.decided(stateNow, batch, decision)
-                        accept(decision, candidates.first(), voice = true)
+                        // Keep the draft visible for selection, even if no token parsed.
+                        accept(decision, candidates.first(), voice = !batch.hasChoices(result) &&
+                            decision.best?.alternatives.isNullOrEmpty())
                     }
                     if (!restart) trace?.end("認識確定")
                 }
@@ -622,8 +645,8 @@ private fun VoiceInputContent(
                     SpeechRecognizer.ERROR_NO_MATCH,
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "音声を聞き取れませんでした。もう一度話すか、手入力してください。"
                     SpeechRecognizer.ERROR_AUDIO -> "マイクの入力に失敗しました。手入力も使えます。"
-                    SpeechRecognizer.ERROR_CLIENT -> if (request.engine == VoiceEngine.WHISPER)
-                        "Whisper Tinyの処理に失敗しました。集計で通常認識に戻せます。" else "音声認識に失敗しました。"
+                    SpeechRecognizer.ERROR_CLIENT -> if (request.engine.bundled)
+                        request.engine.label + "の処理に失敗しました。集計で通常認識に戻せます。" else "音声認識に失敗しました。"
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "マイクの使用が許可されていません。手入力も使えます。"
                     SpeechRecognizer.ERROR_NETWORK,
                     SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "音声認識サービスに接続できません。通信を確認するか、手入力してください。"
@@ -749,7 +772,7 @@ private fun VoiceInputContent(
 
     LaunchedEffect(phase, recognizer) {
         if (phase == VoicePhase.STARTING || phase == VoicePhase.PROCESSING) {
-            delay(if (trace?.options?.engine == VoiceEngine.WHISPER) 30_000L else 8000L)
+            delay(if (trace?.options?.engine?.bundled == true) 30_000L else 8000L)
             pauseInput("応答タイムアウト")
             discardNewDraft()
             errorMessage = "音声認識が応答しません。再試行するか、手入力してください。"
@@ -1115,6 +1138,7 @@ private fun VoiceInputContent(
                     if (busy) {
                         VoiceEdgeProgressLine(
                             deadline = if (isListening) deadline else null,
+                            silenceRemaining = silence?.let { 1f - it },
                             durationMs = windowMs,
                             indeterminate = phase == VoicePhase.STARTING || phase == VoicePhase.PROCESSING || restart,
                             accentColor = animatedAccentColor,

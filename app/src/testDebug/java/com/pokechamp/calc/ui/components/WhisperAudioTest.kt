@@ -7,6 +7,20 @@ class WhisperAudioTest {
     private val silence = ShortArray(WhisperAudio.FRAME)
     private val speech = ShortArray(WhisperAudio.FRAME) { 2000 }
 
+    @Test fun silenceProgressTracksActualEndpointAndResetsOnSpeech() {
+        val audio = WhisperAudio()
+        repeat(60) { audio.append(silence) }
+        assertEquals(0f, audio.silenceFraction, 0f)
+        repeat(3) { audio.append(speech) }
+        repeat(30) { audio.append(silence) }
+        assertEquals(0.5f, audio.silenceFraction, 0f)
+        audio.append(speech)
+        assertEquals(0f, audio.silenceFraction, 0f)
+        repeat(60) { audio.append(silence) }
+        assertTrue(audio.finished)
+        assertEquals(1f, audio.silenceFraction, 0f)
+    }
+
     @Test fun preRollRetainsQuietOnsetAndStopsAfterSustainedSilence() {
         val audio = WhisperAudio()
         repeat(100) { audio.append(silence) }

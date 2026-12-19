@@ -9,7 +9,8 @@ import com.pokechamp.calc.ui.calc.missingVoiceFields
 import com.pokechamp.calc.ui.calc.quickMovesFor
 
 internal enum class VoiceEngine(val label: String) {
-    SYSTEM("通常"), DEVICE("端末内"), WHISPER("Whisper Tiny")
+    SYSTEM("通常"), DEVICE("端末内"), WHISPER("Whisper Tiny"), HUBERT("HuBERT");
+    val bundled get() = this == WHISPER || this == HUBERT
 }
 
 internal data class VoiceOptions(val engine: VoiceEngine = VoiceEngine.SYSTEM, val hints: Boolean = true)

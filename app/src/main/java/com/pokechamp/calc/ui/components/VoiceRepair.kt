@@ -32,6 +32,8 @@ internal fun repairAnswer(
 internal data class VoiceCandidates(val answers: List<String>, val fixes: List<VoiceRepair?>) {
     val includesDraft = fixes.indices.filter { fixes[it]?.includesDraft == true }.toSet()
     fun chosen(decision: VoiceDecision) = fixes.getOrNull(decision.sourceIndex)
+    fun hasChoices(decision: VoiceDecision): Boolean =
+        !fixes.getOrNull(decision.sourceIndex.coerceAtLeast(0))?.alternatives.isNullOrEmpty()
 }
 
 internal fun repairCandidates(

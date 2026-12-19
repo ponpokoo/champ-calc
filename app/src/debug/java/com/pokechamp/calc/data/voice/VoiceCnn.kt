@@ -91,6 +91,8 @@ internal class VoiceCnn(input: InputStream) {
             .map { it.name.dropLast(1) }.toSet()
     }
 
+    fun hasMegaVariants(name: String) = name in ambiguousMega || name.last() in "XYZ" && name.dropLast(1) in ambiguousMega
+
     fun search(query: String, move: Boolean? = null): Match? {
         if (!query.matches(Regex("[ぁ-ゖー]{4,24}"))) return null
         val vector = embed(query)

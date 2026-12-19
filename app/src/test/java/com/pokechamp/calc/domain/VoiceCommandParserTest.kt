@@ -8,6 +8,7 @@ import com.pokechamp.calc.domain.model.BaseStats
 import com.pokechamp.calc.domain.model.FormType
 import com.pokechamp.calc.domain.model.MoveCategory
 import com.pokechamp.calc.domain.model.MoveData
+import com.pokechamp.calc.domain.model.Nature
 import com.pokechamp.calc.domain.model.PokemonSpecies
 import com.pokechamp.calc.domain.model.PokemonType
 import com.pokechamp.calc.domain.model.StatType
@@ -245,6 +246,26 @@ class VoiceCommandParserTest {
         assertEquals(false, parser.parseField("雨 リフレクタ なし").field.switches[VoiceSwitch.REFLECT])
         for (text in listOf("雨 晴れ", "リフレクタ なし あり", "サイコショック", "ミス", "ステロな", "リフレクな", "なし")) {
             assertTrue(text, parser.parseField(text).warnings.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun fullCommandsKeepNaturesAndStagesWhenMoveComesLast() {
+        val parser = VoiceCommandParser.IndexedParser(speciesList, movesList)
+        for (text in listOf(
+            "ガブリアス ようき A+2 じしん ヒードラン ずぶとい B-1",
+            "ようき ガブリアス A+2 相手 ずぶとい ヒードラン B-1 じしん",
+            "ガブリアス じしん A+2 ようき ヒードラン B-1 ずぶとい"
+        )) {
+            val command = parser.parse(text)
+            assertTrue("$text ${command.warnings}", command.warnings.isEmpty())
+            assertEquals(garchomp, command.attackerSpecies)
+            assertEquals(heatran, command.defenderSpecies)
+            assertEquals(earthquake, command.move)
+            assertEquals(Nature.JOLLY, command.attack.nature)
+            assertEquals(Nature.BOLD, command.defense.nature)
+            assertEquals(mapOf(StatType.ATK to 2), command.attack.stages)
+            assertEquals(mapOf(StatType.DEF to -1), command.defense.stages)
         }
     }
 

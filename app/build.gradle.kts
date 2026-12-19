@@ -9,7 +9,8 @@ plugins {
 
 val whisperDir = rootProject.file(".whisper")
 val whisperAar = whisperDir.resolve("sherpa-${libs.versions.sherpaOnnx.get()}.aar")
-val withWhisper = whisperAar.isFile && providers.gradleProperty("whisperTiny").orNull != "false"
+val withHubert = providers.gradleProperty("hubert").orNull == "true"
+val withWhisper = !withHubert && whisperAar.isFile && providers.gradleProperty("whisperTiny").orNull != "false"
 
 android {
     namespace = "com.pokechamp.calc"
@@ -23,6 +24,7 @@ android {
         versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        if (withHubert) testInstrumentationRunner = "com.pokechamp.calc.ui.components.HubertBenchmark"
     }
 
     buildTypes {
@@ -35,6 +37,7 @@ android {
             )
         }
         debug {
+            if (withHubert) applicationIdSuffix = ".hubert"
             isMinifyEnabled = false
         }
     }
@@ -50,11 +53,24 @@ android {
     }
 
     sourceSets.getByName("debug") {
-        kotlin.directories.add(if (withWhisper) "src/whisper/java" else "src/noWhisper/java")
+        kotlin.directories.add(when {
+            withHubert -> "src/hubert/java"
+            withWhisper -> "src/whisper/java"
+            else -> "src/noWhisper/java"
+        })
+        if (withHubert) {
+            assets.directories.add(rootProject.file(".haas/phone/model").absolutePath)
+            res.directories.add("src/hubert/res")
+        }
         if (withWhisper) {
             assets.directories.add(whisperDir.resolve("assets").absolutePath)
             assets.directories.add("src/whisper/licenses")
         }
+    }
+
+    if (withHubert) sourceSets.getByName("androidTest") {
+        kotlin.directories.add("src/hubertTest/java")
+        assets.directories.add(rootProject.file(".haas/phone/samples").absolutePath)
     }
 
     testOptions {
@@ -121,6 +137,7 @@ dependencies {
 
     // Debug tooling
     if (withWhisper) debugImplementation(files(whisperAar))
+    if (withHubert) debugImplementation(libs.ort.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Unit Tests (supports both JUnit 4 and JUnit 5)

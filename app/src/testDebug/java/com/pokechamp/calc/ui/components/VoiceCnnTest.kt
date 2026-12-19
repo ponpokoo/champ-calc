@@ -15,6 +15,48 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VoiceCnnTest {
+    @Test fun postposedMegaUsesTheCurrentSpeciesAndPreservesLongerWords() = runBlocking {
+        val catalog = MasterDataRepository(DirectoryOverrideMasterDataSource(src.resolve("main/assets/data"))).load()
+        val state = CalcUiState(isLoading = false, catalog = catalog, isVoiceInputSheetOpen = true)
+        fun decide(line: String) = VoiceSegments(state).resolve("", listOf(line), null)
+        for (name in listOf("ボーマンダ メガ", "ボーマンダメガ", "メガボーマンダ")) {
+            val result = decide("$name すてみタックル ガブリアス")
+            assertTrue(name, result.autoApply)
+            assertEquals("メガボーマンダ", result.best?.attackerSpecies?.nameJa)
+            assertNull(result.best?.attack?.item)
+        }
+        assertEquals("メガボーマンダ", decide("ガブリアス 地震 ボーマンダ メガ").best?.defenderSpecies?.nameJa)
+        val ambiguous = decide("リザードン メガ すてみタックル ガブリアス")
+        assertFalse(ambiguous.autoApply)
+        val options = ambiguous.best!!.alternatives
+        assertEquals(setOf("メガリザードンX","メガリザードンY"), options.map { state.parseVoice(it).attackerSpecies?.nameJa }.toSet())
+        assertFalse(decide("ボーマンダ メガ メガ 地震 ガブリアス").autoApply)
+        assertEquals("choice_specs", state.parseVoice("ボーマンダ メガネ").attack.item?.id)
+        assertEquals("メガホーン", state.parseVoice("ボーマンダ メガホーン").move?.nameJa)
+        assertEquals("メガボーマンダ", state.parseVoice("ガブリアス メガボーマンダ").defenderSpecies?.nameJa)
+    }
+
+    @Test fun voiceEndingsAndCnnChoicesDoNotGuessFormsOrNumbers() = runBlocking {
+        val catalog = MasterDataRepository(DirectoryOverrideMasterDataSource(src.resolve("main/assets/data"))).load()
+        val state = CalcUiState(isLoading = false, catalog = catalog, isVoiceInputSheetOpen = true)
+        for (input in listOf("レイビー", "冷ビー", "鉢巻き", "八巻き")) {
+            val parsed = state.parseVoice(input)
+            assertTrue(input, parsed.warnings.isEmpty())
+            if (input.endsWith("ー")) assertEquals("れいとうビーム", parsed.move?.nameJa)
+            else assertEquals("choice_band", parsed.attack.item?.id)
+        }
+        for ((raw, option) in listOf("メカボマンダ" to "メガボーマンダ", "エートビーム" to "れいとうビーム",
+            "メカボマンダ A182 地震 ガブリアス" to "メガボーマンダ A182 地震 ガブリアス")) {
+            val batch = repairCandidates("", listOf(raw)) { repairWords(state, it, cnn) }
+            val result = VoiceSegments(state).resolve("", batch.answers, null)
+            assertFalse(result.autoApply)
+            assertTrue(raw, batch.hasChoices(result))
+            assertEquals(raw, batch.answers.single())
+            assertEquals(listOf(option), batch.fixes.single()?.alternatives)
+        }
+        assertNull(repairWords(state, "ボーマンダ", cnn))
+    }
+
     @Test fun laterRecognitionCanRecoverDefenderWithoutCreatingTerrain() = runBlocking {
         val catalog = MasterDataRepository(DirectoryOverrideMasterDataSource(src.resolve("main/assets/data"))).load()
         val state = CalcUiState(isLoading = false, catalog = catalog, isVoiceInputSheetOpen = true)

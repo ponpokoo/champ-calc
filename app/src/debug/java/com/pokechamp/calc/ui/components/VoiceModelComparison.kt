@@ -129,11 +129,19 @@ private fun repairSpans(
                 edits.add(Edit(range, hit.name, if (hit.move) Kind.MOVE else Kind.SPECIES))
             } else if (condition != null) {
                 edits.add(Edit(range, condition, Kind.CONDITION))
-            } else if (hit != null && hit.score >= .70f && hit.gap < .15f && alternatives.isEmpty()) {
-                for (name in listOf(hit.name, hit.secondName)) {
-                    if (name.startsWith("メガ") == query.startsWith("めが")) {
-                        alternatives.add(source.replaceRange(range, name))
-                    }
+            } else if (hit != null && hit.score >= .70f && alternatives.isEmpty()) {
+                // A confident first choice can still fail the automatic edit / form checks.
+                // Allow a misheard メカ prefix only as an explicit user choice.
+                val names = if (hit.gap < .15f) listOf(hit.name, hit.secondName) else listOf(hit.name)
+                for (name in names) {
+                    val mega = name.startsWith("メガ")
+                    if (mega != query.startsWith("めが") && !(mega && query.startsWith("めか"))) continue
+                    if (mega && cnn.hasMegaVariants(name) && hit.gap >= .15f) continue
+                    val option = source.replaceRange(range, name)
+                    val candidate = state.parseVoice(option)
+                    if (candidate.warnings.isEmpty() && candidate.alternatives.isEmpty() &&
+                        name in listOf(candidate.attackerSpecies?.nameJa, candidate.defenderSpecies?.nameJa, candidate.move?.nameJa)
+                    ) alternatives.add(option)
                 }
             }
         }

@@ -64,11 +64,11 @@ private fun RecognitionSettings() {
     }
     if (!available) Text("この端末では端末内認識を利用できません", style = MaterialTheme.typography.bodySmall)
     if (WhisperSupport.available) {
-        FilterChip(selected = settings.engine == VoiceEngine.WHISPER, onClick = {
-            VoiceJournal.options.value = settings.copy(engine = VoiceEngine.WHISPER)
-        }, label = { Text("Whisper Tiny（試作）") })
+        FilterChip(selected = settings.engine == WhisperSupport.engine, onClick = {
+            VoiceJournal.options.value = settings.copy(engine = WhisperSupport.engine)
+        }, label = { Text(WhisperSupport.engine.label + "（試作）") })
     }
-    if (settings.engine == VoiceEngine.WHISPER) {
+    if (settings.engine.bundled) {
         Text("端末内で話し終えてから文字に変換します。語句ヒントは使いません。", style = MaterialTheme.typography.bodySmall)
     } else if (Build.VERSION.SDK_INT >= 33) {
         FilterChip(selected = settings.hints, onClick = {

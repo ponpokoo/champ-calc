@@ -106,7 +106,7 @@ object VoiceCommandParser {
         IndexedParser(speciesList, movesList).parse(rawText)
 
     private data class Word(val key: String, val name: String, val value: Any, val primary: Boolean, val correction: Boolean)
-    private enum class Marker { DEFENDER, ATTACKER, REMOVE_ITEM, BURN, END_BURN }
+    private enum class Marker { DEFENDER, ATTACKER, REMOVE_ITEM, BURN, END_BURN, MEGA }
 
     internal class IndexedParser(
         speciesList: List<PokemonSpecies>,
@@ -114,6 +114,10 @@ object VoiceCommandParser {
         items: List<ItemData> = emptyList(),
         aliases: Map<String, String> = emptyMap()
     ) {
+        private val megaForms = speciesList.filter {
+            it.formType == FormType.MEGA || it.formType == FormType.MEGA_Z
+        }.groupBy { it.baseSpeciesId }
+
         private val index = buildList<Word> {
             val extra = aliases.entries.groupBy({ it.value }, { it.key })
             fun word(value: Any, name: String, keys: List<String> = emptyList()) {
@@ -122,6 +126,7 @@ object VoiceCommandParser {
                 val corrections = extra[name].orEmpty().map(::normalize)
                 (original + corrections).forEach { key ->
                     if (key.isEmpty()) return@forEach
+                    if (value is ItemData && key == "めが") return@forEach
                     if (key.length < 2 && key !in corrections && key !in listOf("珠", "襷", "雨", "飴", "雪", "砂")) return@forEach
                     if (key.length < 3 && key.all { it in 'a'..'z' }) return@forEach
                     val correction = key !in original && (value is MoveData || value is PokemonSpecies)
@@ -156,6 +161,7 @@ object VoiceCommandParser {
             word(VoiceSwitch.VEIL, "オーロラベール")
             word(Marker.DEFENDER, "防御", listOf("防御側", "ぼうぎょ", "受け", "うけ", "相手", "あいて"))
             word(Marker.ATTACKER, "攻撃", listOf("攻撃側", "こうげき"))
+            word(Marker.MEGA, "メガ")
             word(Marker.REMOVE_ITEM, "持ち物なし", listOf("もちものなし", "道具なし"))
             word(Marker.BURN, "やけど", listOf("火傷"))
             word(Marker.END_BURN, "やけどなし", listOf("火傷なし"))
@@ -260,6 +266,7 @@ object VoiceCommandParser {
             var sideSpecified = false
             var pos = 0
             var unknownEnd = -1
+            var lastSpeciesRange = IntRange.EMPTY
             fun conflict(exists: Boolean) {
                 if (exists) warnings.add("同じ項目に複数の指定があります")
             }
@@ -338,6 +345,7 @@ object VoiceCommandParser {
                         if (side === attack && (attack.species != null || (move != null && !explicitAttacker))) side = defense
                         conflict(side.species != null)
                         side.species = value
+                        lastSpeciesRange = pos - word.key.length until pos
                     }
                     is MoveData -> {
                         conflict(move != null)
@@ -380,6 +388,21 @@ object VoiceCommandParser {
                         side = attack
                         sideSpecified = true
                         explicitAttacker = true
+                    }
+                    Marker.MEGA -> {
+                        // Longer tokens (メガネ, メガホーン, メガ＋種族名) win in the index.
+                        val base = side.species
+                        val forms = if (base?.formType == FormType.BASE &&
+                            lastSpeciesRange.last + 1 == pos - word.key.length
+                        ) megaForms[base.id].orEmpty() else emptyList()
+                        when (forms.size) {
+                            0 -> warnings.add("メガシンカするポケモンを確認してください")
+                            1 -> side.species = forms.single()
+                            else -> {
+                                warnings.add("メガシンカの候補を選んでください")
+                                forms.forEach { alternatives.add(text.replaceRange(lastSpeciesRange.first, pos, it.nameJa)) }
+                            }
+                        }
                     }
                     Marker.REMOVE_ITEM -> {
                         conflict(side.item != null)

@@ -125,7 +125,8 @@ internal data class VoiceExport(val summary: VoiceSummary, val entries: List<Voi
 
 // The system document picker temporarily stops the activity during manual export.
 internal object VoiceJournal : DefaultLifecycleObserver {
-    val options = MutableStateFlow(VoiceOptions())
+    val options = MutableStateFlow(if (WhisperSupport.engine == VoiceEngine.HUBERT)
+        VoiceOptions(engine = VoiceEngine.HUBERT) else VoiceOptions())
     val book = MutableStateFlow(VoiceBook())
     var choosingDestination = false
 

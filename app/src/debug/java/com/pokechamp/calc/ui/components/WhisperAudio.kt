@@ -9,6 +9,7 @@ internal class WhisperAudio {
         const val FRAME = RATE / 50
         private const val PRE = 20 * FRAME
         private const val MAX = RATE * 25
+        private const val END_FRAMES = 60
     }
 
     private val samples = ShortArray(MAX)
@@ -18,7 +19,8 @@ internal class WhisperAudio {
     private var noise = 70.0
     var speaking = false
         private set
-    val finished get() = size >= MAX || quiet >= 60
+    val finished get() = size >= MAX || quiet >= END_FRAMES
+    val silenceFraction get() = quiet.toFloat() / END_FRAMES
     var rms = 0.0
         private set
 
