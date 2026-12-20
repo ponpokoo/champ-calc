@@ -128,6 +128,12 @@ SOFTWARE."""
 
     val bundledAssets: List<LicenseCreditItem> = listOf(
         LicenseCreditItem(
+            name = "VOICEVOX:四国めたん",
+            licenseName = "VOICEVOX 音源利用規約",
+            copyrightOrSource = "https://zunko.jp/con_ongen_kiyaku.html",
+            descriptionJa = "音声入力時の計算結果と操作案内に使用しています。"
+        ),
+        LicenseCreditItem(
             name = "Material Icons",
             licenseName = "Apache License 2.0",
             copyrightOrSource = "Copyright Google LLC",

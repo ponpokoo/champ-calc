@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pokechamp.calc.R
+import com.pokechamp.calc.data.local.VoiceSound
 import com.pokechamp.calc.ui.components.AppTopHeaderBar
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.theme.ChampUiTokens
@@ -66,6 +67,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSetDefaultDoubles: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onSetVoiceSound: (VoiceSound, Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,6 +110,7 @@ fun SettingsScreen(
                     bottomInset = bottomInset,
                     onSetDefaultDoubles = onSetDefaultDoubles,
                     onSetDynamicColor = onSetDynamicColor,
+                    onSetVoiceSound = onSetVoiceSound,
                     onOpenAppLicense = { currentPage = SettingsSubPage.APP_LICENSE },
                     onOpenOssAndAssets = { currentPage = SettingsSubPage.OSS_AND_ASSETS }
                 )
@@ -166,6 +169,7 @@ private fun SettingsMainContent(
     bottomInset: Dp,
     onSetDefaultDoubles: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
+    onSetVoiceSound: (VoiceSound, Boolean) -> Unit,
     onOpenAppLicense: () -> Unit,
     onOpenOssAndAssets: () -> Unit
 ) {
@@ -206,6 +210,30 @@ private fun SettingsMainContent(
                     enabled = supportsDynamicColor,
                     onCheckedChange = onSetDynamicColor
                 )
+            }
+        }
+
+        item {
+            SettingsSection(title = "音声入力") {
+                VoiceSound.entries.forEachIndexed { index, sound ->
+                    if (index > 0) HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    )
+                    val (title, subtitle) = when (sound) {
+                        VoiceSound.RESULT -> "計算結果の読み上げ" to "音声入力で確定した撃破判定と確率を読み上げます"
+                        VoiceSound.GUIDANCE -> "音声操作の案内" to "再入力や候補の確認を音声で案内します"
+                        VoiceSound.READY -> "マイク起動音" to "話し始められるタイミングを音で知らせます"
+                    }
+                    SettingsSwitchRow(
+                        iconRes = R.drawable.ic_mic,
+                        title = title,
+                        subtitle = subtitle,
+                        checked = sound in state.voiceSounds,
+                        enabled = true,
+                        onCheckedChange = { onSetVoiceSound(sound, it) }
+                    )
+                }
             }
         }
 

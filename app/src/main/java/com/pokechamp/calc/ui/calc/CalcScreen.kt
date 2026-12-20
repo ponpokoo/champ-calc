@@ -2,25 +2,13 @@ package com.pokechamp.calc.ui.calc
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SnackbarDuration
 import com.pokechamp.calc.ui.components.VoiceInputCallbacks
 import com.pokechamp.calc.ui.components.VoiceInputSheet
-import com.pokechamp.calc.ui.components.VoiceModelDialog
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -119,19 +107,6 @@ fun CalcScreen(
         )
     }
 
-    var checkModel by rememberSaveable { mutableStateOf(false) }
-    val messages = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    if (checkModel && state.queueEdit == null) {
-        VoiceModelDialog(
-            onReady = {
-                checkModel = false
-                messages.currentSnackbarData?.dismiss()
-                callbacks.onOpenVoiceInputSheet()
-            },
-            onDismiss = { checkModel = false }
-        )
-    }
     if (state.isVoiceInputSheetOpen && state.queueEdit == null) {
         VoiceInputSheet(
             committed = state,
@@ -141,12 +116,6 @@ fun CalcScreen(
                 onBeginEdit = callbacks::onBeginVoiceEdit,
                 onUndoEdit = callbacks::onUndoVoiceEdit,
                 onApplyCommand = callbacks::onApplyVoiceCommand,
-                onApplied = { summary ->
-                    scope.launch {
-                        if (messages.showSnackbar(summary, "元に戻す", duration = SnackbarDuration.Short) ==
-                            SnackbarResult.ActionPerformed) callbacks.onUndoVoiceCommand()
-                    }
-                },
                 onDismiss = callbacks::onDismissVoiceInputSheet,
                 onOpenDetailDialog = callbacks::onOpenDetailDialog,
                 calcCallbacks = callbacks
@@ -162,7 +131,6 @@ fun CalcScreen(
         // ============================================================
         SimpleTopHeaderBar(
             queueEditNumber = state.queueEdit?.number,
-            onOpenVoice = { checkModel = true },
             onSwapSides = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 callbacks.onSwapSides()
@@ -223,7 +191,6 @@ fun CalcScreen(
         // 3. BOTTOM FLOATING RESULT & QUEUE BAR (Fixed Height, Zero Jitter!)
         //    Tap main row -> CalcDetailDialog (Normal + Crit + 16 Rolls + Trace)
         // ============================================================
-        SnackbarHost(messages)
         BottomFloatingResultBar(
             attacker = attacker,
             defender = defender,
@@ -406,7 +373,6 @@ fun CalcScreen(
 @Composable
 private fun SimpleTopHeaderBar(
     queueEditNumber: Int?,
-    onOpenVoice: () -> Unit,
     onSwapSides: () -> Unit,
     onCancelEdit: () -> Unit,
     onReset: () -> Unit,
@@ -465,26 +431,13 @@ private fun SimpleTopHeaderBar(
                 onClickLabel = "攻撃側と防御側を入れ替える"
             )
 
-            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                val showTitle = maxWidth >= 48.dp + 62.dp * LocalDensity.current.fontScale
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (showTitle) {
-                        AutoShrinkSingleLineText(
-                            text = "ChampCalc",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    HeaderIconButton(
-                        iconRes = R.drawable.ic_mic,
-                        contentDescription = "音声入力",
-                        onClickLabel = "音声入力を開く",
-                        onClick = onOpenVoice
-                    )
-                }
-            }
+            AutoShrinkSingleLineText(
+                text = "ChampCalc",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HeaderPillButton(

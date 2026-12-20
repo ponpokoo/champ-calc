@@ -7,6 +7,27 @@ class VoiceAudioTest {
     private val silence = ShortArray(VoiceAudio.FRAME)
     private val speech = ShortArray(VoiceAudio.FRAME) { 2000 }
 
+    @Test fun readyToneDoesNotTriggerSpeechOrHideAnImmediateVoice() {
+        val wav = java.io.File("src/main/assets/voice/output/mic_ready.wav").readBytes()
+        val pcm = java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        // The bundled cue is 48 kHz mono, input frames are 16 kHz.
+        val cue = ShortArray((wav.size - 44) / 6) { pcm.getShort(44 + it * 6) }
+        for (offset in listOf(0, 80, 160, 240)) {
+            val audio = VoiceAudio(expectReadyTone = true)
+            repeat(15) { frame ->
+                audio.append(ShortArray(VoiceAudio.FRAME) {
+                    cue.getOrNull(frame * VoiceAudio.FRAME + it - offset) ?: 0
+                })
+            }
+            assertFalse(audio.speaking)
+            repeat(3) { audio.append(speech) }
+            assertTrue(audio.speaking)
+        }
+        val immediate = VoiceAudio(expectReadyTone = true)
+        repeat(3) { immediate.append(speech) }
+        assertTrue(immediate.speaking)
+    }
+
     @Test fun silenceProgressTracksActualEndpointAndResetsOnSpeech() {
         val audio = VoiceAudio()
         repeat(60) { audio.append(silence) }

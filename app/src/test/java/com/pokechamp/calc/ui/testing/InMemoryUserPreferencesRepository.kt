@@ -3,6 +3,7 @@ package com.pokechamp.calc.ui.testing
 import com.pokechamp.calc.data.local.ThemeMode
 import com.pokechamp.calc.data.local.UserPreferences
 import com.pokechamp.calc.data.local.UserPreferencesRepository
+import com.pokechamp.calc.data.local.VoiceSound
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,6 +19,10 @@ internal class InMemoryUserPreferencesRepository : UserPreferencesRepository {
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         state.update { it.copy(themeMode = mode) }
+    }
+
+    override suspend fun setVoiceSound(sound: VoiceSound, enabled: Boolean) {
+        state.update { it.copy(voiceSounds = if (enabled) it.voiceSounds + sound else it.voiceSounds - sound) }
     }
 
     override suspend fun setDynamicColor(enabled: Boolean) {

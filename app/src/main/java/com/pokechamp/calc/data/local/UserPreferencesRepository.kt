@@ -24,6 +24,10 @@ enum class ThemeMode {
     DARK
 }
 
+enum class VoiceSound(val key: String) {
+    RESULT("voice_result"), GUIDANCE("voice_guidance"), READY("voice_ready")
+}
+
 data class UserPreferences(
     val battleFormat: String = "SINGLES",
     val themeMode: ThemeMode = ThemeMode.LIGHT,
@@ -32,7 +36,8 @@ data class UserPreferences(
     val legalOnlyInCurrentReg: Boolean = true,
     val activePartyId: Long? = null,
     val recentPokemonIds: List<String> = emptyList(),
-    val recentMoveIds: List<String> = emptyList()
+    val recentMoveIds: List<String> = emptyList(),
+    val voiceSounds: Set<VoiceSound> = VoiceSound.entries.toSet()
 )
 
 interface UserPreferencesRepository {
@@ -40,6 +45,7 @@ interface UserPreferencesRepository {
 
     suspend fun setBattleFormat(format: String)
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setVoiceSound(sound: VoiceSound, enabled: Boolean)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setRegulationFilter(regulationId: String)
     suspend fun setLegalOnlyInCurrentReg(legalOnly: Boolean)
@@ -79,6 +85,7 @@ class DataStoreUserPreferencesRepository(
             UserPreferences(
                 battleFormat = prefs[Keys.BATTLE_FORMAT] ?: "SINGLES",
                 themeMode = themeMode,
+                voiceSounds = VoiceSound.entries.filterTo(mutableSetOf()) { prefs[booleanPreferencesKey(it.key)] != false },
                 dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
                 regulationFilter = prefs[Keys.REGULATION_FILTER] ?: "M-D",
                 legalOnlyInCurrentReg = prefs[Keys.LEGAL_ONLY] ?: true,
@@ -95,6 +102,10 @@ class DataStoreUserPreferencesRepository(
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    override suspend fun setVoiceSound(sound: VoiceSound, enabled: Boolean) {
+        dataStore.edit { it[booleanPreferencesKey(sound.key)] = enabled }
     }
 
     override suspend fun setDynamicColor(enabled: Boolean) {

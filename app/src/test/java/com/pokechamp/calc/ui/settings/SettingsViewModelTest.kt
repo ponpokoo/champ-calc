@@ -2,6 +2,7 @@ package com.pokechamp.calc.ui.settings
 
 import com.pokechamp.calc.ui.testing.InMemoryUserPreferencesRepository
 import com.pokechamp.calc.BuildConfig
+import com.pokechamp.calc.data.local.VoiceSound
 import com.pokechamp.calc.domain.model.BattleFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -92,6 +93,25 @@ class SettingsViewModelTest {
         assertEquals("SINGLES", fakePrefs.preferences.first().battleFormat)
         assertEquals(listOf(BattleFormat.DOUBLES, BattleFormat.SINGLES), notified)
 
+        collector.cancel()
+    }
+
+    @Test
+    fun voiceSwitchesDefaultOnAndPersistIndependently() = runTest(testDispatcher) {
+        val vm = SettingsViewModel(fakePrefs)
+        val collector = backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val all = VoiceSound.entries.toSet()
+        assertEquals(all, vm.uiState.value.voiceSounds)
+        for (sound in all) {
+            vm.setVoiceSound(sound, false)
+            advanceUntilIdle()
+            assertEquals(all - sound, vm.uiState.value.voiceSounds)
+            assertEquals(all - sound, fakePrefs.preferences.first().voiceSounds)
+            vm.setVoiceSound(sound, true)
+            advanceUntilIdle()
+            assertEquals(all, vm.uiState.value.voiceSounds)
+        }
         collector.cancel()
     }
 

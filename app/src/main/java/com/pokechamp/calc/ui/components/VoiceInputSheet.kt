@@ -129,9 +129,9 @@ internal data class VoiceInputCallbacks(
     val onBeginEdit: () -> Unit,
     val onUndoEdit: () -> Unit,
     val onApplyCommand: (ParsedVoiceCommand, Boolean) -> String,
-    val onApplied: (String) -> Unit,
     val onDismiss: () -> Unit,
     val onOpenDetailDialog: () -> Unit = {},
+    val onConsumeInitialDraft: () -> Unit = {},
     val calcCallbacks: CalcScreenCallbacks? = null
 )
 
@@ -140,13 +140,13 @@ internal data class VoiceInputCallbacks(
 internal fun VoiceInputSheet(
     committed: CalcUiState,
     modifier: Modifier,
-    callbacks: VoiceInputCallbacks
+    callbacks: VoiceInputCallbacks,
+    initialDraft: VoiceInitialDraft? = null
 ) {
     val onSwap = callbacks.onSwap
     val onBeginEdit = callbacks.onBeginEdit
     val onUndoEdit = callbacks.onUndoEdit
     val onApplyCommand = callbacks.onApplyCommand
-    val onApplied = callbacks.onApplied
     val onDismiss = callbacks.onDismiss
     val onOpenDetailDialog = callbacks.onOpenDetailDialog
     val context = LocalContext.current
@@ -167,16 +167,16 @@ internal fun VoiceInputSheet(
     val state = remember(committed, newDraft) {
         if (newDraft) committed.voiceDraftFor(null) else committed
     }
-    var typing by rememberSaveable { mutableStateOf(false) }
-    var canUndo by rememberSaveable { mutableStateOf(false) }
-    var editableText by rememberSaveable { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var typing by rememberSaveable { mutableStateOf(initialDraft?.startTyping == true) }
+    var canUndo by rememberSaveable { mutableStateOf(committed.isVoiceFollowUp) }
+    var editableText by rememberSaveable { mutableStateOf(initialDraft?.text.orEmpty()) }
+    var errorMessage by remember { mutableStateOf(initialDraft?.errorMessage) }
     var recognizer by remember { mutableStateOf<VoiceRecognizer?>(null) }
-    var keyboardRequested by remember { mutableStateOf(false) }
+    var keyboardRequested by remember { mutableStateOf(initialDraft?.startTyping == true) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val textFocus = remember { FocusRequester() }
-    var choices by remember { mutableStateOf(emptyList<String>()) }
+    var choices by remember { mutableStateOf(initialDraft?.choices.orEmpty()) }
     val currentState by rememberUpdatedState(state)
     var picker by remember { mutableStateOf<VoiceFieldNeeded?>(null) }
     var restart by remember { mutableStateOf(false) }
@@ -264,7 +264,6 @@ internal fun VoiceInputSheet(
     fun leaveMode() {
         pauseInput("通常表示へ")
         onDismiss()
-        committed.liveVoiceInput?.let { onApplied(it.toSummaryJa()) }
     }
 
     fun commit(command: ParsedVoiceCommand, haptic: Boolean = false) {
@@ -622,7 +621,9 @@ internal fun VoiceInputSheet(
     }
 
     LaunchedEffect(Unit) {
-        if (editableText.isBlank() && !state.isVoiceFollowUp && !typing) {
+        val shouldAutoListen = initialDraft?.autoListen != false
+        if (initialDraft != null) callbacks.onConsumeInitialDraft()
+        if (shouldAutoListen && editableText.isBlank() && !state.isVoiceFollowUp && !typing) {
             startOrRequestPermission()
         }
     }
@@ -1125,7 +1126,8 @@ internal fun VoiceInputSheet(
                                 }
                             } else {
                                 val correctionLine = live?.corrections?.joinToString("　").orEmpty()
-                                val hasUpperContent = message != null || (ready && correctionLine.isNotBlank()) || ready
+                                val missingHint = if (!ready && missing.isNotEmpty()) statusMessage else null
+                                val hasUpperContent = message != null || missingHint != null || (ready && correctionLine.isNotBlank()) || ready
                                 if (hasUpperContent) {
                                     Column(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1138,6 +1140,14 @@ internal fun VoiceInputSheet(
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.error
+                                            )
+                                        } else if (missingHint != null) {
+                                            Text(
+                                                text = missingHint,
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         if (ready && correctionLine.isNotBlank()) {

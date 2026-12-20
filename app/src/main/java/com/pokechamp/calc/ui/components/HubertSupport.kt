@@ -12,7 +12,7 @@ internal object HubertSupport {
     private var model: HubertEngine? = null
     private var expiry: Job? = null
 
-    fun create(context: Context): VoiceRecognizer {
+    fun create(context: Context): OfflineMicrophone {
         val app = context.applicationContext as PokeChampApp
         return OfflineMicrophone { audio ->
             val report = this::reportStage

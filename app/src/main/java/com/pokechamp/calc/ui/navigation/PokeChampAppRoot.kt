@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,11 @@ import com.pokechamp.calc.ui.calc.CalcScreen
 import com.pokechamp.calc.ui.calc.CalcViewModel
 import com.pokechamp.calc.ui.components.AutoShrinkSingleLineText
 import com.pokechamp.calc.ui.components.SystemNavigationBarProtection
+import com.pokechamp.calc.ui.calc.CalcUiState
+import com.pokechamp.calc.ui.calc.restoreVoiceInputs
+import com.pokechamp.calc.ui.components.rememberVoicePlayer
+import com.pokechamp.calc.ui.components.VoiceDialogCallbacks
+import com.pokechamp.calc.ui.components.VoiceInputDialog
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.history.CalcHistoryScreen
 import com.pokechamp.calc.ui.history.CalcHistoryViewModel
@@ -115,6 +121,7 @@ fun PokeChampAppRoot(
     var tabHistory by rememberSaveable { mutableStateOf(arrayListOf(AppDestination.CALC)) }
     val currentDestination = tabHistory.last()
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var voiceDialogOpen by remember { mutableStateOf(false) }
     var openedPartyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var boxSearchFocused by remember { mutableStateOf(false) }
     val density = LocalDensity.current
@@ -168,7 +175,25 @@ fun PokeChampAppRoot(
     val calcState by calcViewModel.uiState.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
 
+    val voicePlayer = rememberVoicePlayer(prefs.voiceSounds)
+    var spokenInputs by remember { mutableStateOf<CalcUiState?>(null) }
+    LaunchedEffect(calcState, currentDestination, isSettingsOpen) {
+        val spoken = spokenInputs ?: return@LaunchedEffect
+        if (currentDestination != AppDestination.CALC || isSettingsOpen || calcState.queueEdit != null ||
+            calcState.restoreVoiceInputs(spoken) != calcState) {
+            voicePlayer.stopResult()
+            spokenInputs = null
+        }
+    }
+
     var pendingTab by rememberSaveable { mutableStateOf<AppDestination?>(null) }
+
+    LaunchedEffect(calcState.queueEdit) {
+        if (calcState.queueEdit != null) {
+            voicePlayer.stop()
+            voiceDialogOpen = false
+        }
+    }
 
     fun finishEdit(save: Boolean, destination: AppDestination = AppDestination.QUEUE) {
         if (!calcViewModel.finishEdit(save)) return
@@ -189,6 +214,29 @@ fun PokeChampAppRoot(
         themeMode = AppThemeMode.LIGHT,
         dynamicColor = prefs.dynamicColor
     ) {
+        if (voiceDialogOpen && calcState.queueEdit == null) {
+            VoiceInputDialog(
+                player = voicePlayer,
+                state = calcState,
+                callbacks = VoiceDialogCallbacks(
+                    onCommitCommand = { command ->
+                        voiceDialogOpen = false
+                        voicePlayer.stop()
+                        val summary = calcViewModel.onApplyVoiceCommand(command, keepListening = false)
+                        if (summary.isNotEmpty()) {
+                            val applied = calcViewModel.uiState.value
+                            spokenInputs = applied
+                            applied.damageResult?.let { voicePlayer.result(it.koSummaryJa) }
+                        }
+                        openTab(AppDestination.CALC)
+                    },
+                    onDismiss = {
+                        voicePlayer.stop()
+                        voiceDialogOpen = false
+                    }
+                )
+            )
+        }
         pendingTab?.let { destination ->
             AlertDialog(
                 onDismissRequest = { pendingTab = null },
@@ -218,6 +266,7 @@ fun PokeChampAppRoot(
                         SettingsScreen(
                             state = settingsState,
                             onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
+                            onSetVoiceSound = settingsViewModel::setVoiceSound,
                             onSetDynamicColor = settingsViewModel::setDynamicColor,
                             onBack = { isSettingsOpen = false }
                         )
@@ -247,7 +296,10 @@ fun PokeChampAppRoot(
                                     callbacks = calcViewModel,
                                     onOpenQueue = { openTab(AppDestination.QUEUE) },
                                     onFinishEdit = { finishEdit(it) },
-                                    onOpenSettings = { isSettingsOpen = true },
+                                    onOpenSettings = {
+                                        voiceDialogOpen = false
+                                        isSettingsOpen = true
+                                    },
                                     modifier = if (calcState.isVoiceInputSheetOpen) Modifier.fillMaxSize()
                                         else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical))
                                             .padding(bottom = navPillFootprint),
@@ -333,6 +385,12 @@ fun PokeChampAppRoot(
                             FloatingTabNavBar(
                                 current = currentDestination,
                                 queueCount = calcState.timelineSteps.manualAttackCount(),
+                                showVoiceButton = calcState.queueEdit == null,
+                                voiceEnabled = !calcState.isLoading && calcState.catalog != null,
+                                onOpenVoice = {
+                                    voicePlayer.stop()
+                                    voiceDialogOpen = true
+                                },
                                 modifier = Modifier.align(Alignment.BottomCenter),
                                 onSelect = { destination ->
                                     if (destination != tabHistory.last()) {
@@ -370,6 +428,9 @@ fun PokeChampAppRoot(
 private fun FloatingTabNavBar(
     current: AppDestination,
     queueCount: Int,
+    showVoiceButton: Boolean,
+    voiceEnabled: Boolean,
+    onOpenVoice: () -> Unit,
     onSelect: (AppDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -402,88 +463,154 @@ private fun FloatingTabNavBar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppDestination.entries.forEach { dest ->
-                    val selected = dest == current
-                    val showQueueBadge = dest == AppDestination.QUEUE && queueCount > 0
-                    val bgColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        animationSpec = ExpressiveMotion.fastEffects(),
-                        label = "navPillBg"
-                    )
-                    val fgColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = ExpressiveMotion.fastEffects(),
-                        label = "navPillFg"
-                    )
+                FloatingTabNavItem(
+                    dest = AppDestination.CALC,
+                    selected = current == AppDestination.CALC,
+                    queueCount = queueCount,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f)
+                )
+                FloatingTabNavItem(
+                    dest = AppDestination.QUEUE,
+                    selected = current == AppDestination.QUEUE,
+                    queueCount = queueCount,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f)
+                )
 
+                if (showVoiceButton) {
                     Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 1.dp,
+                        shadowElevation = 1.dp,
+                        border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
+                            .size(52.dp)
                             .clip(CircleShape)
                             .semantics(mergeDescendants = true) {
-                                contentDescription = if (showQueueBadge) {
-                                    "${dest.labelJa}、${queueCount}件"
-                                } else {
-                                    dest.labelJa
-                                }
+                                contentDescription = "音声入力を開く"
                             }
-                            .clickable { onSelect(dest) },
-                        shape = CircleShape,
-                        color = bgColor,
-                        contentColor = fgColor
+                            .clickable(enabled = voiceEnabled, onClick = onOpenVoice)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-                        ) {
-                            BadgedBox(badge = {
-                                if (showQueueBadge) {
-                                    Badge(
-                                        modifier = Modifier.offset(x = 6.dp, y = (-2).dp),
-                                        containerColor = MaterialTheme.colorScheme.inverseSurface,
-                                        contentColor = MaterialTheme.colorScheme.inverseOnSurface
-                                    ) {
-                                        Text(
-                                            text = queueCount.toString(),
-                                            style = ExpressiveTextStyles.microNumeric.copy(
-                                                fontSize = 10.sp,
-                                                lineHeight = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }) {
-                                Icon(
-                                    painter = painterResource(dest.iconRes),
-                                    contentDescription = null,
-                                    tint = fgColor,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            AutoShrinkSingleLineText(
-                                text = dest.labelJa,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = fgColor,
-                                minFontSize = 9.5.sp
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_mic),
+                                contentDescription = null,
+                                tint = if (voiceEnabled) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                },
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
                 }
+
+                FloatingTabNavItem(
+                    dest = AppDestination.HISTORY,
+                    selected = current == AppDestination.HISTORY,
+                    queueCount = queueCount,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f)
+                )
+                FloatingTabNavItem(
+                    dest = AppDestination.PARTY,
+                    selected = current == AppDestination.PARTY,
+                    queueCount = queueCount,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f)
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun FloatingTabNavItem(
+    dest: AppDestination,
+    selected: Boolean,
+    queueCount: Int,
+    onSelect: (AppDestination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val showQueueBadge = dest == AppDestination.QUEUE && queueCount > 0
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = ExpressiveMotion.fastEffects(),
+        label = "navPillBg"
+    )
+    val fgColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = ExpressiveMotion.fastEffects(),
+        label = "navPillFg"
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (showQueueBadge) {
+                    "${dest.labelJa}、${queueCount}件"
+                } else {
+                    dest.labelJa
+                }
+            }
+            .clickable { onSelect(dest) },
+        shape = CircleShape,
+        color = bgColor,
+        contentColor = fgColor
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+        ) {
+            BadgedBox(badge = {
+                if (showQueueBadge) {
+                    Badge(
+                        modifier = Modifier.offset(x = 6.dp, y = (-2).dp),
+                        containerColor = MaterialTheme.colorScheme.inverseSurface,
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                    ) {
+                        Text(
+                            text = queueCount.toString(),
+                            style = ExpressiveTextStyles.microNumeric.copy(
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }) {
+                Icon(
+                    painter = painterResource(dest.iconRes),
+                    contentDescription = null,
+                    tint = fgColor,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            AutoShrinkSingleLineText(
+                text = dest.labelJa,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                color = fgColor,
+                minFontSize = 9.5.sp
+            )
         }
     }
 }

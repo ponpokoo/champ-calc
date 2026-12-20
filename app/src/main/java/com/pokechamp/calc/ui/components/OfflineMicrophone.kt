@@ -13,6 +13,7 @@ import kotlin.math.log10
 internal class OfflineMicrophone(
     private val recognize: suspend OfflineMicrophone.(FloatArray) -> Bundle
 ) : VoiceRecognizer {
+    var expectReadyTone = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var events: RecognitionListener
     @Volatile private var stopping = false
@@ -61,12 +62,12 @@ internal class OfflineMicrophone(
         check(min > 0)
         val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, VoiceAudio.RATE,
             channel, pcm, maxOf(min, VoiceAudio.RATE))
-        val audio = VoiceAudio()
         val frame = ShortArray(VoiceAudio.FRAME)
         try {
             mic.startRecording()
             check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING)
             withContext(Dispatchers.Main) { events.onReadyForSpeech(null) }
+            val audio = VoiceAudio(expectReadyTone)
             var frames = 0
             var lastSilence = 0f
             while (!stopping && !audio.finished) {
@@ -89,9 +90,9 @@ internal class OfflineMicrophone(
                     events.onRmsChanged((8 * log10(audio.rms.coerceAtLeast(1.0) / 100)).toFloat())
                 }
             }
+            if (audio.speaking) audio.waveform() else null
         } finally {
             mic.release()
         }
-        if (audio.speaking) audio.waveform() else null
     }
 }
