@@ -119,6 +119,52 @@ def kana(s):
     return "".join(chr(ord(c) + 96) if "ぁ" <= c <= "ゖ" else c for c in s)
 
 
+# Emit the move separately so all moves with the same parameter share a suffix trie.
+def parameter(move):
+    rule = move.get("specialRule") or ""
+    if rule in ("LAST_RESPECTS", "RAGE_FIST", "SPIT_UP", "STORED_POWER"):
+        return rule
+    if rule in ("HP_SCALING_USER", "LOW_HP_SCALING_USER"):
+        return "hp"
+    if rule.endswith("_DOUBLE") or rule in ("CHAINED_ROUND", "FICKLE_BEAM", "FACADE"):
+        return "double"
+    if rule == "KNOCK_OFF":
+        return "item"
+    if move["id"] == "population_bomb":
+        return "ten"
+    return {"VARIABLE_2_TO_5": "five", "TRIPLE_AXEL_SCALING": "three"}.get(move.get("hitRule"))
+
+
+counters = ["", "イッカイ", "ニカイ", "サンカイ", "ヨンカイ", "ゴカイ", "ロッカイ",
+            "ナナカイ", "ハチカイ", "キュウカイ", "ジュッカイ"]
+for after in "DS":
+    for kind in ("LAST_RESPECTS", "RAGE_FIST", "SPIT_UP", "STORED_POWER", "hp",
+                 "double", "item", "three", "five", "ten"):
+        start = kind + after
+        roots[start] = node()
+        if kind == "hp":
+            for n in range(1, 101):
+                add(start, str(n) + "パーセント", f"{n}%", after)
+            remaining = "remaining" + after
+            roots[remaining] = node()
+            add(start, "ノコリ", "残り", remaining)
+            for n in range(1, 401):
+                add(remaining, str(n), str(n), after)
+        elif kind == "double":
+            add(start, "ニバイ", "2倍", after)
+        elif kind == "item":
+            add(start, "モチモノナシ", "持ち物なし", after)
+        elif kind in ("three", "five", "ten"):
+            lo, hi = {"three": (1, 3), "five": (2, 5), "ten": (1, 10)}[kind]
+            for n in range(lo, hi + 1):
+                add(start, counters[n], f"{n}回", after)
+        else:
+            lo, hi = {"LAST_RESPECTS": (0, 100), "RAGE_FIST": (0, 6),
+                      "SPIT_UP": (0, 3), "STORED_POWER": (20, 860)}[kind]
+            for n in range(lo, hi + 1):
+                add(start, str(n), str(n), after)
+
+
 for kind, items in [("P", mons), ("M", moves)]:
     base = {kana(x["nameJa"]) for x in items}
     for x in items:
@@ -146,12 +192,39 @@ for kind, items in [("P", mons), ("M", moves)]:
             )
             for start, after in paths:
                 add(start, s, name, after)
+                if kind == "M" and (suffix := parameter(x)):
+                    add(start, s, name, suffix + after)
 
 for start, after in [("A", "M"), ("X", "Y"), ("F", "S")]:
     add(start, "メガ", "メガ", after)
 for start, after in [("A", "R"), ("M", "R"), ("D", "Q")]:
     for form in ["アイテ", "ボウギョガワ", "ウケ"]:
         add(start, form, "相手", after)
+
+# Keep short aliases out of the opening species position.
+items_spoken = {
+    "こだわりハチマキ": ["ハチマキ"], "こだわりメガネ": ["メガネ"],
+    "いのちのたま": ["タマ"], "とつげきチョッキ": ["チョッキ"],
+    "タイプ強化": [], "たつじんのおび": ["オビ"], "半減きのみ": ["ハンゲン"],
+    "しんかのきせき": ["キセキ"], "いかさまダイス": ["ダイス"],
+    "ノーマルジュエル": ["ジュエル"], "持ち物なし": [],
+}
+abilities = ["もうか", "げきりゅう", "しんりょく", "むしのしらせ", "こんじょう",
+             "もらいび", "もらいび発動", "アナライズ", "てきおうりょく", "ちからもち",
+             "テクニシャン", "きれあじ", "ちからずく", "かたやぶり", "サンパワー",
+             "マルチスケイル", "マルチスケイルなし", "マルスケ", "マルスケなし", "てんねん", "特性なし"]
+spoken_readings = {
+    "タイプ強化": "タイプキョウカ", "半減きのみ": "ハンゲンキノミ", "持ち物なし": "モチモノナシ",
+    "もらいび発動": "モライビハツドウ", "特性なし": "トクセイナシ",
+}
+for start, after in [("A", "M"), ("M", "M"), ("X", "Y"), ("Y", "Y"), ("F", "S"), ("S", "S")]:
+    for name in [*items_spoken, *abilities]:
+        add(start, spoken_readings.get(name, kana(name)), name, after)
+        for alias in items_spoken.get(name, []):
+            add(start, alias, name, after)
+    if start in "AM":
+        for n in range(6):
+            add(start, "ソウダイショウ" + str(n), f"そうだいしょう{n}", after)
 
 stats = (root / "app/src/main/java/com/pokechamp/calc/domain/model/Stats.kt").read_text(
     "utf8"

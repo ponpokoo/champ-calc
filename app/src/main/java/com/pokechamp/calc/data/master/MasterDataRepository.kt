@@ -1,5 +1,6 @@
 package com.pokechamp.calc.data.master
 
+import com.pokechamp.calc.domain.engine.BattleIds
 import com.pokechamp.calc.domain.engine.VoiceCommandParser
 import com.pokechamp.calc.domain.model.AbilityData
 import com.pokechamp.calc.domain.model.AbilityEffectPhase
@@ -419,6 +420,13 @@ class MasterDataRepository(
     )
 
     private fun consolidatedGenericItems(): List<ItemData> = listOf(
+        ItemData(
+            id = BattleIds.UNSPECIFIED_REMOVABLE_ITEM,
+            nameJa = "持ち物あり",
+            nameEn = "Unspecified removable item",
+            category = ItemCategory.UTILITY,
+            searchKeys = listOf("もちものあり")
+        ),
         ItemData(
             id = "type_boost_item",
             nameJa = "タイプ強化（1.2倍）",

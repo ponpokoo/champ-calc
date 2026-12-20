@@ -89,7 +89,7 @@ internal fun CalcUiState.voicePreviewResult(command: ParsedVoiceCommand): CalcUi
     if (missingVoiceFields(command).isNotEmpty() || command.isEmpty) return null
     val preview = previewVoice(command)
     if (preview.warnings.isNotEmpty()) return null
-    return recalculateAfterEdit(this, preview.state)
+    return recalculate(preview.state)
 }
 
 // Segment callbacks can arrive back-to-back before Compose observes the last calculation.
@@ -220,7 +220,7 @@ internal fun CalcUiState.previewVoice(command: ParsedVoiceCommand): VoicePreview
         val active = singleFixedSteps.any { it is TimelineStep.FixedEvent && it.eventType == type && it.enabled }
         if (active != enabled) next = next.toggleSingleFixedEvent(type)
     }
-    return VoicePreview(next, warnings)
+    return VoicePreview(resetInvalidatedConditions(this, next).withVoiceConditions(command, warnings), warnings)
 }
 
 internal fun CalcUiState.restoreVoiceInputs(old: CalcUiState) = copy(

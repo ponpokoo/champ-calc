@@ -182,6 +182,7 @@ object BattleIds {
     const val THICK_CLUB = "thick_club"
 
     // Consolidated generic picker item IDs
+    const val UNSPECIFIED_REMOVABLE_ITEM = "unspecified_removable_item"
     const val GENERIC_TYPE_BOOST_ITEM = "type_boost_item"
     const val GENERIC_TYPE_RESIST_BERRY = "type_resist_berry"
     const val MEGA_STONE_COMPATIBLE = "mega_stone_compatible"

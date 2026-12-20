@@ -72,6 +72,7 @@ class SpriteAssetsTest {
         assertTrue(itemSpritesDir.isDirectory, "Missing sprites/items directory")
 
         val genericVirtualItemIds = setOf(
+            "unspecified_removable_item",
             "type_boost_item",
             "type_resist_berry",
             "mega_stone_compatible",

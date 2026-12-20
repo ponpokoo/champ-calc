@@ -7,6 +7,7 @@ import com.pokechamp.calc.data.local.entity.SavedPokemonEntity
 import com.pokechamp.calc.data.master.DirectoryOverrideMasterDataSource
 import com.pokechamp.calc.data.master.MasterDataRepository
 import com.pokechamp.calc.domain.engine.BattleIds
+import com.pokechamp.calc.domain.engine.HpPercentRangeCalculator
 import com.pokechamp.calc.domain.engine.ParsedVoiceCommand
 import com.pokechamp.calc.domain.engine.StatCalculator
 import com.pokechamp.calc.domain.model.BattleFormat
@@ -210,6 +211,155 @@ class CalcViewModelTest {
         assertEquals(original.timelineSteps, state.timelineSteps)
         assertEquals(original.timelineResult?.finalKoProbability, state.timelineResult?.finalKoProbability)
         assertEquals(saved.shareTextJa, vm.buildTimelineShareText())
+    }
+
+    @Test
+    fun voiceAppliesEquipmentAbilitiesAndEntryCountTogether() {
+        speak("ドドゲザン そうだいしょう2 ハチマキ ドゲザン カイリュー マルスケなし 半減")
+        assertEquals(BattleIds.SUPREME_OVERLORD, state.attacker?.abilityId)
+        assertEquals(2, state.field.powerConditions.alliedFaintCountOnEntry)
+        assertEquals("choice_band", state.attacker?.itemId)
+        assertNull(state.defender?.abilityId)
+        assertEquals("type_resist_berry", state.defender?.itemId)
+        speak("ドドゲザン そうだいしょう0 ドゲザン カイリュー マルスケ")
+        assertEquals(0, state.field.powerConditions.alliedFaintCountOnEntry)
+        assertEquals("multiscale", state.defender?.abilityId)
+        speak("リザードン もうか かえんほうしゃ ヒードラン 特性なし")
+        assertTrue(state.attacker!!.isAbilityBoosted)
+        assertNull(state.defender?.abilityId)
+        speak("カイリキー こんじょう からげんき 2倍 カイリュー")
+        assertEquals(true, state.attacker?.statusAbilityOverride)
+        assertEquals("POISON", state.attacker?.status?.name)
+        speak("ヒードラン もらいび かえんほうしゃ ガブリアス")
+        assertFalse(state.attacker!!.isAbilityBoosted)
+        speak("ヒードラン もらいび発動 かえんほうしゃ ガブリアス")
+        assertTrue(state.attacker!!.isAbilityBoosted)
+    }
+
+    @Test
+    fun voiceItemNamesResolveWithoutAmbiguity() {
+        for ((name, id) in mapOf(
+            "ハチマキ" to "choice_band", "メガネ" to "choice_specs", "たま" to "life_orb",
+            "チョッキ" to "assault_vest", "タイプ強化" to "type_boost_item", "おび" to "expert_belt",
+            "半減きのみ" to "type_resist_berry", "きせき" to "eviolite", "ダイス" to "loaded_dice",
+            "ジュエル" to "normal_gem", "持ち物なし" to null
+        )) {
+            val text = "ガブリアス $name じしん カイリュー"
+            val command = voice.parse(text)
+            assertEquals(text, emptyList<String>(), state.previewVoice(command).warnings)
+            assertEquals(text, id, command.attack.item?.id)
+            assertEquals(text, id == null, command.attack.removeItem)
+        }
+    }
+
+    @Test
+    fun voiceMoveArgumentsSurviveEditsAndResetOnRepeat() {
+        speak("イダイトウ♂ てきおうりょく おはかまいり 2 カイリュー")
+        assertEquals(2, state.field.powerConditions.alliedFaintCount)
+        speak("イダイトウ♂ おはかまいり カイリュー")
+        assertEquals(0, state.field.powerConditions.alliedFaintCount)
+        speak("コノヨザル カイリュー ふんどのこぶし3")
+        assertEquals(3, state.field.powerConditions.hitsTakenSinceEntry)
+        speak("ガブリアス はきだす3 カイリュー")
+        assertEquals(3, state.field.powerConditions.stockpileCount)
+        speak("ラティアス アシストパワー140 カイリュー")
+        assertEquals(140, state.field.powerConditions.storedPowerBasePower)
+        speak("コータス ふんか 50% カイリュー H32")
+        val max = StatCalculator.calculateAll(state.attacker!!).hp
+        assertEquals(HpPercentRangeCalculator.hpRangeForPercent(50, max).maxHp,
+            state.field.powerConditions.attackerCurrentHp)
+        assertEquals(100, state.defenderHpInput.percent)
+        speak("ガブリアス じたばた 残り 1 カイリュー")
+        assertEquals(1, state.field.powerConditions.attackerCurrentHp)
+        repeat(2) {
+            speak("ガブリアス じだんだ 2倍 カイリュー")
+            assertTrue(state.field.powerConditions.previousMoveFailed)
+        }
+        speak("ガブリアス じだんだ カイリュー")
+        assertFalse(state.field.powerConditions.previousMoveFailed)
+        speak("ガブリアス たたりめ2倍 カイリュー")
+        assertTrue(state.field.powerConditions.targetHasStatusForMove)
+        speak("ガブリアス ベノムショック2倍 カイリュー")
+        assertTrue(state.field.powerConditions.targetIsPoisonedForMove)
+    }
+
+    @Test
+    fun voiceHitCountsAndKnockOffAreScopedToSpokenChoices() {
+        speak("ガブリアス スケイルショット カイリュー")
+        assertEquals(5, state.field.manualHitCount)
+        speak("ガブリアス ダイス スケイルショット4回 カイリュー")
+        assertEquals(4, state.field.manualHitCount)
+        speak("ガブリアス トリプルアクセル カイリュー")
+        assertEquals(3, state.field.manualHitCount)
+        speak("ガブリアス ネズミざん カイリュー")
+        assertEquals(10, state.field.manualHitCount)
+        speak("ガブリアス ネズミざん8回 カイリュー")
+        assertEquals(8, state.field.manualHitCount)
+        speak("ガブリアス はたきおとす カイリュー 特性なし")
+        val boosted = state.damageResult!!.minDamage
+        assertEquals(BattleIds.UNSPECIFIED_REMOVABLE_ITEM, state.defender?.itemId)
+        speak("ガブリアス はたきおとす 持ち物なし カイリュー 特性なし")
+        assertNull(state.defender?.itemId)
+        assertTrue(boosted > state.damageResult!!.minDamage)
+        speak("ガブリアス はたきおとす メガフシギバナ")
+        assertEquals("venusaurite", state.defender?.itemId)
+        for (text in listOf("コノヨザル ふんどのこぶし7 カイリュー",
+            "ガブリアス ダイス スケイルショット3回 カイリュー",
+            "ドドゲザン そうだいしょう6 じしん カイリュー",
+            "コータス ふんか 101% カイリュー")) {
+            assertFalse(text, state.chooseVoiceCommand(listOf(voice.parse(text))).autoApply)
+        }
+    }
+
+    @Test
+    fun spokenAbilitiesAndMoveVariantsUseTheExistingConditionControls() {
+        val abilities = mapOf(
+            "もうか" to "blaze", "げきりゅう" to "torrent", "しんりょく" to "overgrow",
+            "むしのしらせ" to "swarm", "こんじょう" to "guts", "もらいび" to "flash_fire",
+            "アナライズ" to "analytic", "てきおうりょく" to "adaptability", "ちからもち" to "huge_power",
+            "テクニシャン" to "technician", "きれあじ" to "sharpness", "ちからずく" to "sheer_force",
+            "かたやぶり" to "mold_breaker", "サンパワー" to "solar_power", "てんねん" to "unaware",
+            "マルチスケイル" to "multiscale", "特性なし" to null, "総大将5" to "supreme_overlord"
+        )
+        for ((name, id) in abilities) {
+            val command = voice.parse("ガブリアス $name じしん カイリュー")
+            val preview = state.previewVoice(command)
+            assertEquals(name, emptyList<String>(), preview.warnings)
+            assertEquals(name, id, preview.state.attacker?.abilityId)
+        }
+        for (name in listOf("たたりめ", "ひゃっきやこう", "ベノムショック", "どくばりセンボン",
+            "からげんき", "じだんだ", "やけっぱち", "ゆきなだれ", "ダメおし", "しっぺがえし",
+            "うっぷんばらし", "りんしょう", "きまぐレーザー")) {
+            val base = "ガブリアス $name"
+            val normal = state.voicePreviewResult(voice.parse("$base ガブリアス"))!!
+            val boosted = state.voicePreviewResult(voice.parse("$base 2倍 ガブリアス"))!!
+            assertTrue(name, boosted.damageResult!!.maxDamage > normal.damageResult!!.maxDamage)
+        }
+        for (name in listOf("スケイルショット", "つららばり", "タネマシンガン", "ロックブラスト",
+            "みずしゅりけん", "ミサイルばり", "スイープビンタ", "ボーンラッシュ")) {
+            val command = voice.parse("ガブリアス $name カイリュー")
+            assertEquals(name, 5, state.voicePreviewResult(command)?.field?.manualHitCount)
+        }
+        for (name in listOf("ふんか", "しおふき", "ドラゴンエナジー", "じたばた", "きしかいせい")) {
+            val command = voice.parse("ガブリアス $name 残り1 カイリュー")
+            assertEquals(name, 1, state.voicePreviewResult(command)?.field?.powerConditions?.attackerCurrentHp)
+        }
+    }
+
+    @Test
+    fun voiceDefaultsDoNotAffectManualMoveSelection() {
+        val initial = state.withSpecies(state.allSpecies.first { it.id == "garchomp" }, true)
+            .withSpecies(state.allSpecies.first { it.id == "dragonite" }, false)
+        val manual = recalculateAfterEdit(initial, initial.copy(
+            selectedMove = initial.allMoves.first { it.id == "scale_shot" }
+        ))
+        assertNull(manual.field.manualHitCount)
+        val knock = recalculateAfterEdit(manual, manual.copy(
+            selectedMove = initial.allMoves.first { it.id == "knock_off" }
+        ))
+        assertNull(knock.defender!!.itemId)
+        val spoken = knock.voicePreviewResult(voice.parse("ガブリアス はたきおとす カイリュー"))!!
+        assertTrue(spoken.damageResult!!.maxDamage > knock.damageResult!!.maxDamage)
     }
 
     private val voice get() = requireNotNull(state.catalog).voiceParser

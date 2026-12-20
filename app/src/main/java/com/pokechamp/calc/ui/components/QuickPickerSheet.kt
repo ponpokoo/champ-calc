@@ -740,7 +740,7 @@ internal fun filterAndSortPickerItems(
     val norm = normalizeJaSearch(query)
     val priorityMap = if (compatibleMegaStoneIds.isNotEmpty()) ITEM_PICKER_PRIORITY_MEGA else ITEM_PICKER_PRIORITY_DEFAULT
     val consolidated = items.filter { item ->
-        if (item.id == "none") return@filter false
+        if (item.id == "none" || item.id == BattleIds.UNSPECIFIED_REMOVABLE_ITEM) return@filter false
         if (item.category == ItemCategory.MEGA_STONE &&
             item.id !in compatibleMegaStoneIds &&
             item.id != BattleIds.MEGA_STONE_INCOMPATIBLE

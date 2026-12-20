@@ -20,7 +20,8 @@ data class ParsedVoiceCommand(
     val alternatives: List<String> = emptyList(),
     val corrections: List<String> = emptyList(),
     val endsOnDefense: Boolean = false,
-    val sideSpecified: Boolean = false
+    val sideSpecified: Boolean = false,
+    val moveArgument: VoiceMoveArgument? = null
 ) {
     val isEmpty: Boolean
         get() = attackerSpecies == null &&
@@ -45,7 +46,7 @@ data class ParsedVoiceCommand(
             attackerSpecies?.let { add(it.nameJa) }
             attackerActualStats.forEach { (stat, value) -> add("${stat.shortLabel}$value") }
             addAll(attack.labels)
-            move?.let { add(it.nameJa) }
+            move?.let { add(it.nameJa + (moveArgument?.label ?: "")) }
         }
         val defParts = buildList {
             defenderSpecies?.let { add(it.nameJa) }
@@ -70,10 +71,12 @@ data class VoiceSide(
     val removeItem: Boolean = false,
     val sp: Map<StatType, Int> = emptyMap(),
     val stages: Map<StatType, Int> = emptyMap(),
-    val burn: Boolean? = null
+    val burn: Boolean? = null,
+    val ability: VoiceAbility? = null
 ) {
     val labels get() = buildList {
         nature?.let { add(it.labelJa) }
+        ability?.let { add(it.label) }
         item?.let { add(it.nameJa) }
         if (removeItem) add("持ち物なし")
         sp.forEach { (stat, value) -> add("${stat.shortLabel} SP$value") }
@@ -144,6 +147,9 @@ object VoiceCommandParser {
             }
             movesList.filter { it.isDamageCalculable }.forEach { word(it, it.nameJa, it.searchKeys + it.nameEn) }
             items.filterNot { it.id == "mega_stone_compatible" }.forEach { word(it, it.nameJa, it.searchKeys + it.nameEn) }
+            items.firstOrNull { it.id == BattleIds.GENERIC_TYPE_BOOST_ITEM }?.let { word(it, "タイプ強化") }
+            items.firstOrNull { it.id == BattleIds.GENERIC_TYPE_RESIST_BERRY }?.let { word(it, "半減") }
+            voiceAbilities.forEach { (name, ability) -> word(ability, name) }
             Nature.entries.forEach { word(it, it.labelJa) }
             Terrain.entries.forEach {
                 if (it == Terrain.NONE) word(it, "フィールドなし")
@@ -256,6 +262,7 @@ object VoiceCommandParser {
             var side = if (startOnDefense) defense else attack
             var field = VoiceField()
             var move: MoveData? = null
+            var moveArgument: VoiceMoveArgument? = null
             var percent: Int? = null
             var extraSp: Int? = null
             val warnings = mutableListOf<String>()
@@ -350,6 +357,16 @@ object VoiceCommandParser {
                     is MoveData -> {
                         conflict(move != null)
                         move = value
+                        moveArgument = VoiceMoveArgument.read(value, text.substring(pos))
+                        pos += moveArgument?.label?.length ?: 0
+                        // Between Knock Off and the defender, "持ち物なし" describes the target.
+                        if (value.specialRule == MoveSpecialRule.KNOCK_OFF &&
+                            (text.startsWith("持ち物なし", pos) || text.startsWith("もちものなし", pos))
+                        ) side = defense
+                    }
+                    is VoiceAbility -> {
+                        conflict(side.ability != null)
+                        side.ability = value
                     }
                     is Nature -> {
                         conflict(side.nature != null)
@@ -429,7 +446,7 @@ object VoiceCommandParser {
             return ParsedVoiceCommand(
                 rawText, attack.species, attack.actual, move, defense.species, defense.actual, percent,
                 attack.build(), defense.build(), field, warnings.distinct(), alternatives.distinct(), corrections,
-                endsOnDefense = side === defense, sideSpecified = sideSpecified
+                endsOnDefense = side === defense, sideSpecified = sideSpecified, moveArgument = moveArgument
             )
         }
     }
@@ -440,10 +457,11 @@ object VoiceCommandParser {
         var item: ItemData? = null
         var removeItem = false
         var burn: Boolean? = null
+        var ability: VoiceAbility? = null
         val sp = linkedMapOf<StatType, Int>()
         val actual = linkedMapOf<StatType, Int>()
         val stages = linkedMapOf<StatType, Int>()
-        fun build() = VoiceSide(nature, item, removeItem, sp, stages, burn)
+        fun build() = VoiceSide(nature, item, removeItem, sp, stages, burn, ability)
     }
 
     internal fun standaloneSp(text: String): Int? = normalize(text).toIntOrNull()?.takeIf { it in 0..StatSpread.MAX_PER_STAT }

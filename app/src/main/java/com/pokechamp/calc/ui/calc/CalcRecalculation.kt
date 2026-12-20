@@ -8,7 +8,10 @@ import com.pokechamp.calc.domain.model.MoveSpecialRule
 import com.pokechamp.calc.domain.model.StatusCondition
 
 /** Ordinary edits clear only the manual inputs invalidated by changing a move, species or ability. */
-internal fun recalculateAfterEdit(cur: CalcUiState, next: CalcUiState): CalcUiState {
+internal fun recalculateAfterEdit(cur: CalcUiState, next: CalcUiState): CalcUiState =
+    recalculate(resetInvalidatedConditions(cur, next))
+
+internal fun resetInvalidatedConditions(cur: CalcUiState, next: CalcUiState): CalcUiState {
     val moveChanged = next.selectedMove?.id != cur.selectedMove?.id
     val attackerChanged = next.attacker?.species?.id != cur.attacker?.species?.id
     val defenderChanged = next.defender?.species?.id != cur.defender?.species?.id
@@ -43,7 +46,7 @@ internal fun recalculateAfterEdit(cur: CalcUiState, next: CalcUiState): CalcUiSt
         shellSideArmCategory = next.field.shellSideArmCategory.takeUnless { moveChanged },
         powerConditions = updated
     )
-    return recalculate(next.copy(attacker = attacker, field = field))
+    return next.copy(attacker = attacker, field = field)
 }
 
 internal fun recalculate(state: CalcUiState): CalcUiState {

@@ -203,7 +203,7 @@ class CalcViewModel(
 
         val before = _uiState.value
         val after = _uiState.updateAndGet { current ->
-            val calculated = recalculateAfterEdit(current, current.previewVoice(parsed).state)
+            val calculated = recalculate(current.previewVoice(parsed).state)
             calculated.copy(
                 isVoiceInputSheetOpen = keepListening,
                 isVoiceFollowUp = keepListening,
