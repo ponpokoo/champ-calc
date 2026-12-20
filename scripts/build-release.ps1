@@ -1,5 +1,6 @@
 param(
-    [string]$DpapiFile = ""
+    [string]$DpapiFile = "",
+    [string]$Abi = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -63,17 +64,30 @@ try {
     $env:RELEASE_KEY_PASSWORD = $password
     $password = $null
 
-    & (Join-Path $repoRoot "gradlew.bat") :app:assembleRelease
+    $gradleArgs = @(":app:assembleRelease")
+    if (-not [string]::IsNullOrWhiteSpace($Abi)) {
+        $gradleArgs += "-PreleaseAbi=$Abi"
+    }
+
+    & (Join-Path $repoRoot "gradlew.bat") @gradleArgs
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }
 
-    $apkPath = Join-Path $repoRoot "app\build\outputs\apk\release\app-release.apk"
+    $apkDir = Join-Path $repoRoot "app\build\outputs\apk\release"
+    $apkPath = Join-Path $apkDir "app-release.apk"
     if (-not (Test-Path $apkPath)) {
         throw "Signed release APK was not generated at: $apkPath"
     }
 
-    $apkInfo = Get-Item $apkPath
+    $outputPath = $apkPath
+    if (-not [string]::IsNullOrWhiteSpace($Abi)) {
+        $abiSuffix = ($Abi -replace '[^a-zA-Z0-9._-]', '-')
+        $outputPath = Join-Path $apkDir "app-$abiSuffix-release.apk"
+        Copy-Item -Path $apkPath -Destination $outputPath -Force
+    }
+
+    $apkInfo = Get-Item $outputPath
     Write-Host "Built signed APK: $($apkInfo.FullName) ($($apkInfo.Length) bytes)"
 } finally {
     $password = $null

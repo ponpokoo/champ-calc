@@ -63,10 +63,22 @@ android {
         }
     }
 
+    val releaseAbiFilters = providers.gradleProperty("releaseAbi")
+        .orNull
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        .orEmpty()
+
     buildTypes {
         release {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+            if (releaseAbiFilters.isNotEmpty()) {
+                ndk {
+                    abiFilters += releaseAbiFilters
+                }
             }
             isMinifyEnabled = true
             isShrinkResources = true
