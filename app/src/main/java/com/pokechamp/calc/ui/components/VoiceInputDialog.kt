@@ -114,7 +114,8 @@ data class VoiceInitialDraft(
 
 internal data class VoiceDialogCallbacks(
     val onCommitCommand: (ParsedVoiceCommand) -> Unit,
-    val onDismiss: () -> Unit
+    val onDismiss: () -> Unit,
+    val onOpenGuide: () -> Unit = {}
 )
 
 private enum class VoiceSlotAttention {
@@ -748,16 +749,35 @@ internal fun VoiceInputDialog(
                             }
                         }
                     }
-                    IconButton(
-                        onClick = { cancelAndDismiss("閉じる") },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = "音声入力を閉じる",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (phase != VoiceDialogPhase.CHECKING_MODEL && phase != VoiceDialogPhase.DOWNLOADING) {
+                            IconButton(
+                                onClick = {
+                                    stopListeningSilently("ガイドを開く")
+                                    player.stop()
+                                    currentCallbacks.onOpenGuide()
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_help_outline),
+                                    contentDescription = "音声入力ガイドを開く",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { cancelAndDismiss("閉じる") },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = "音声入力を閉じる",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 

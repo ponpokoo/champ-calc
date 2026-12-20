@@ -68,6 +68,7 @@ fun SettingsScreen(
     onSetDefaultDoubles: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onSetVoiceSound: (VoiceSound, Boolean) -> Unit,
+    onOpenVoiceGuide: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -111,6 +112,7 @@ fun SettingsScreen(
                     onSetDefaultDoubles = onSetDefaultDoubles,
                     onSetDynamicColor = onSetDynamicColor,
                     onSetVoiceSound = onSetVoiceSound,
+                    onOpenVoiceGuide = onOpenVoiceGuide,
                     onOpenAppLicense = { currentPage = SettingsSubPage.APP_LICENSE },
                     onOpenOssAndAssets = { currentPage = SettingsSubPage.OSS_AND_ASSETS }
                 )
@@ -170,6 +172,7 @@ private fun SettingsMainContent(
     onSetDefaultDoubles: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onSetVoiceSound: (VoiceSound, Boolean) -> Unit,
+    onOpenVoiceGuide: () -> Unit,
     onOpenAppLicense: () -> Unit,
     onOpenOssAndAssets: () -> Unit
 ) {
@@ -234,6 +237,16 @@ private fun SettingsMainContent(
                         onCheckedChange = { onSetVoiceSound(sound, it) }
                     )
                 }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                )
+                SettingsNavigationRow(
+                    iconRes = R.drawable.ic_help_outline,
+                    title = "音声入力ガイド",
+                    subtitle = "話し方の例・持ち物や特性の指定方法",
+                    onClick = onOpenVoiceGuide
+                )
             }
         }
 

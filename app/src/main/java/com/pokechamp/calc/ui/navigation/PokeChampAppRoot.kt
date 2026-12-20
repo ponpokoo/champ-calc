@@ -76,6 +76,7 @@ import com.pokechamp.calc.ui.calc.restoreVoiceInputs
 import com.pokechamp.calc.ui.components.rememberVoicePlayer
 import com.pokechamp.calc.ui.components.VoiceDialogCallbacks
 import com.pokechamp.calc.ui.components.VoiceInputDialog
+import com.pokechamp.calc.ui.components.VoiceInputGuideScreen
 import com.pokechamp.calc.ui.components.edgeToEdgeSystemInsets
 import com.pokechamp.calc.ui.history.CalcHistoryScreen
 import com.pokechamp.calc.ui.history.CalcHistoryViewModel
@@ -104,6 +105,12 @@ enum class AppDestination(
 private val NavPillHeight = 60.dp
 private val NavPillVerticalPadding = 6.dp
 
+private enum class RootOverlay {
+    MAIN,
+    SETTINGS,
+    VOICE_GUIDE
+}
+
 /**
  * Root Composable entry point for MainActivity.
  * Features a sleek Material 3 Expressive Floating 4-Tab Bottom Pill Navigation
@@ -121,6 +128,7 @@ fun PokeChampAppRoot(
     var tabHistory by rememberSaveable { mutableStateOf(arrayListOf(AppDestination.CALC)) }
     val currentDestination = tabHistory.last()
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var isVoiceGuideOpen by rememberSaveable { mutableStateOf(false) }
     var voiceDialogOpen by remember { mutableStateOf(false) }
     var openedPartyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var boxSearchFocused by remember { mutableStateOf(false) }
@@ -138,8 +146,9 @@ fun PokeChampAppRoot(
     }
 
     val isPartyDetailOpen = currentDestination == AppDestination.PARTY && openedPartyId != null
-    BackHandler(enabled = isSettingsOpen || isPartyDetailOpen || tabHistory.size > 1) {
+    BackHandler(enabled = isVoiceGuideOpen || isSettingsOpen || isPartyDetailOpen || tabHistory.size > 1) {
         when {
+            isVoiceGuideOpen -> isVoiceGuideOpen = false
             isSettingsOpen -> isSettingsOpen = false
             tabHistory.last() == AppDestination.PARTY && openedPartyId != null -> openedPartyId = null
             tabHistory.size > 1 -> tabHistory = ArrayList(tabHistory.dropLast(1))
@@ -177,9 +186,9 @@ fun PokeChampAppRoot(
 
     val voicePlayer = rememberVoicePlayer(prefs.voiceSounds)
     var spokenInputs by remember { mutableStateOf<CalcUiState?>(null) }
-    LaunchedEffect(calcState, currentDestination, isSettingsOpen) {
+    LaunchedEffect(calcState, currentDestination, isSettingsOpen, isVoiceGuideOpen) {
         val spoken = spokenInputs ?: return@LaunchedEffect
-        if (currentDestination != AppDestination.CALC || isSettingsOpen || calcState.queueEdit != null ||
+        if (currentDestination != AppDestination.CALC || isSettingsOpen || isVoiceGuideOpen || calcState.queueEdit != null ||
             calcState.restoreVoiceInputs(spoken) != calcState) {
             voicePlayer.stopResult()
             spokenInputs = null
@@ -208,13 +217,13 @@ fun PokeChampAppRoot(
         if (calcState.hasQueueEdits) pendingTab = destination else finishEdit(false, destination)
     }
 
-    BackHandler(enabled = calcState.queueEdit != null && !isSettingsOpen) { leaveEditor(AppDestination.QUEUE) }
+    BackHandler(enabled = calcState.queueEdit != null && !isSettingsOpen && !isVoiceGuideOpen) { leaveEditor(AppDestination.QUEUE) }
 
     ChampionsCalcTheme(
         themeMode = AppThemeMode.LIGHT,
         dynamicColor = prefs.dynamicColor
     ) {
-        if (voiceDialogOpen && calcState.queueEdit == null) {
+        if (voiceDialogOpen && !isVoiceGuideOpen && calcState.queueEdit == null) {
             VoiceInputDialog(
                 player = voicePlayer,
                 state = calcState,
@@ -233,6 +242,11 @@ fun PokeChampAppRoot(
                     onDismiss = {
                         voicePlayer.stop()
                         voiceDialogOpen = false
+                    },
+                    onOpenGuide = {
+                        voicePlayer.stop()
+                        voiceDialogOpen = false
+                        isVoiceGuideOpen = true
                     }
                 )
             )
@@ -253,26 +267,51 @@ fun PokeChampAppRoot(
             modifier = modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface
         ) {
+            val activeOverlay = when {
+                isVoiceGuideOpen -> RootOverlay.VOICE_GUIDE
+                isSettingsOpen -> RootOverlay.SETTINGS
+                else -> RootOverlay.MAIN
+            }
             AnimatedContent(
-                targetState = isSettingsOpen,
+                targetState = activeOverlay,
                 transitionSpec = {
                     fadeIn(ExpressiveMotion.fastEffects()) togetherWith
                         fadeOut(ExpressiveMotion.fastEffects())
                 },
-                label = "settingsOverlayTransition"
-            ) { showSettings ->
-                if (showSettings) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        SettingsScreen(
-                            state = settingsState,
-                            onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
-                            onSetVoiceSound = settingsViewModel::setVoiceSound,
-                            onSetDynamicColor = settingsViewModel::setDynamicColor,
-                            onBack = { isSettingsOpen = false }
-                        )
-                        SystemNavigationBarProtection(Modifier.matchParentSize())
+                label = "rootOverlayTransition"
+            ) { overlay ->
+                when (overlay) {
+                    RootOverlay.VOICE_GUIDE -> {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            VoiceInputGuideScreen(
+                                onBack = { isVoiceGuideOpen = false },
+                                canTryVoice = calcState.queueEdit == null && !calcState.isLoading && calcState.catalog != null,
+                                onTryVoice = {
+                                    isVoiceGuideOpen = false
+                                    isSettingsOpen = false
+                                    voicePlayer.stop()
+                                    voiceDialogOpen = true
+                                }
+                            )
+                            SystemNavigationBarProtection(Modifier.matchParentSize())
+                        }
                     }
-                } else {
+
+                    RootOverlay.SETTINGS -> {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            SettingsScreen(
+                                state = settingsState,
+                                onSetDefaultDoubles = settingsViewModel::setDefaultDoubles,
+                                onSetVoiceSound = settingsViewModel::setVoiceSound,
+                                onSetDynamicColor = settingsViewModel::setDynamicColor,
+                                onOpenVoiceGuide = { isVoiceGuideOpen = true },
+                                onBack = { isSettingsOpen = false }
+                            )
+                            SystemNavigationBarProtection(Modifier.matchParentSize())
+                        }
+                    }
+
+                    RootOverlay.MAIN -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val listBottomInset = if (hideNavForSearch) {
                             0.dp
@@ -417,6 +456,7 @@ fun PokeChampAppRoot(
                                 }
                             )
                         }
+                    }
                     }
                 }
             }
